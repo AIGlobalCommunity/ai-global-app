@@ -74,3 +74,25 @@ assert.ok(advance.getFiles('soc')['/policy/baseline.csv']);
 assert.ok(advance.getFiles('workstation')['/evidence/recovery.csv']);
 advance.stop();
 console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics and OP007/008 network/Linux data.');
+
+const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
+const nice = JSON.parse(file('web/genesis-nice-official.json'));
+const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
+for (const mission of [1, 2]) {
+  const rows = requirements.filter(row => row.mission === mission);
+  const kinds = new Set();
+  for (const row of rows) {
+    if (row.framework === 'nice') {
+      const element = nice.elements.find(e => e.element_identifier === row.element_id);
+      assert.ok(element && element.text);
+      kinds.add(element.element_type);
+      assert.ok(nice.relationships.some(rel => rel.dest_element_identifier === row.element_id && (rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-'))));
+    } else {
+      const [type, statement] = row.element_id.split(':');
+      assert.ok(ecsf.roles.some(role => role[type]?.includes(statement)));
+      kinds.add('ecsf');
+    }
+  }
+  assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
+}
+console.log('PASS: OP001/002 catalog identifiers, work roles, T/K/S and ECSF coverage.');

@@ -233,6 +233,18 @@ jobs:
       - id: deployment
         name: Deploy public preview
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+      - name: Verify deployed foundation assessment assets against this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in genesis-cyber-war.html genesis-cyber-competencies.js genesis-cyber-op02.js genesis-cyber-legacy-progress.js; do
+            for attempt in $(seq 1 18); do
+              if curl -fsSL --max-time 20 "https://thegenesisera.com/${file}?release=${GITHUB_SHA}&attempt=${attempt}" -o /tmp/live-asset && cmp -s "/tmp/live-asset" "web/$file"; then break; fi
+              if [ "$attempt" = 18 ]; then echo "Live asset mismatch: $file"; exit 1; fi
+              sleep 10
+            done
+          done
       - name: Confirm live Cyber War R16 and specialist assets
         shell: bash
         run: |

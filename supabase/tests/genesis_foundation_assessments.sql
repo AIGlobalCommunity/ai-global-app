@@ -1,0 +1,50 @@
+begin;
+do $test$
+declare u uuid:=gen_random_uuid(); v jsonb; a text; secret1 text; flag1 text; digest1 text; sid text; flag2 text; digest2 text; blocked boolean; idx int:=0;
+begin
+ insert into auth.users(id,is_anonymous) values(u,false);
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ perform public.agc_ctf('unlock',1);
+ select substr(secret,1,8) into secret1 from agc_ctf_private.progress where member_id=u and mission=1;
+ flag1:='GENESIS{'||secret1||'}'; digest1:=encode(sha256(convert_to(secret1,'UTF8')),'hex');
+ blocked:=false; begin perform public.agc_ctf('submit',1,flag1); exception when others then if sqlerrm='Ukończ raport OP001' then blocked:=true; else raise; end if; end;
+ if not blocked then raise exception 'OP001 gate'; end if;
+ foreach a in array array['HEX',secret1,'8',digest1,'HEX|8|'||digest1||'|PRESERVE'] loop
+   v:=public.agc_ctf_foundation('answer','wrong'); if (v->>'accepted')::boolean then raise exception 'bad answer'; end if;
+   v:=public.agc_ctf_foundation('answer',a); if not (v->>'accepted')::boolean then raise exception 'OP001 stage'; end if;
+ end loop;
+ if not (public.agc_ctf('submit',1,flag1)->>'solved')::boolean then raise exception 'OP001 flag'; end if;
+ v:=public.agc_ctf('unlock',2); sid:=v->>'signal_id'; flag2:=convert_from(decode(v->>'clue','base64'),'UTF8'); digest2:=encode(sha256(convert_to(v->>'clue','UTF8')),'hex');
+ blocked:=false; begin perform public.agc_ctf('submit',2,flag2); exception when others then if sqlerrm='Ukończ raport OP002' then blocked:=true; else raise; end if; end;
+ if not blocked then raise exception 'OP002 gate'; end if;
+ foreach a in array array[sid,'BASE64',digest2,flag2,sid||'|'||digest2||'|PRESERVE'] loop
+   v:=public.agc_ctf_signal_stage('answer',idx,'wrong'); if (v->>'accepted')::boolean then raise exception 'bad answer'; end if;
+   v:=public.agc_ctf_signal_stage('answer',idx,a); if not (v->>'accepted')::boolean then raise exception 'OP002 stage'; end if;
+   v:=public.agc_ctf_signal_stage('answer',idx,a); if (v->>'accepted')::boolean then raise exception 'replay'; end if;
+   idx:=idx+1;
+ end loop;
+ if not (public.agc_ctf('submit',2,flag2)->>'solved')::boolean then raise exception 'OP002 flag'; end if;
+ if jsonb_array_length(public.agc_ctf_competency_progress())<8 then raise exception 'passport evidence'; end if;
+ if jsonb_array_length(public.agc_ctf_career('recommend','nice','IN-WRL-001',array['T1324'])->'recommendations')<>2 then raise exception 'role path'; end if;
+ if public.agc_ctf_help(2,'review')->>'text' is null then raise exception 'review'; end if;
+ blocked:=false; begin perform public.agc_ctf_career('save','nice','fabricated-role',array['T1324']); exception when others then if sqlerrm='Rola spoza katalogu' then blocked:=true; else raise; end if; end;
+ if not blocked then raise exception 'invalid role'; end if;
+ u:=gen_random_uuid();
+ insert into auth.users(id,is_anonymous) values(u,false);
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ if public.agc_ctf_competency_progress()<>'[]'::jsonb then raise exception 'cross-account evidence'; end if;
+ perform public.agc_ctf('unlock',1);
+ if (public.agc_ctf_foundation('state')->>'stage')::int<>0 then raise exception 'cross-account stage'; end if;
+ blocked:=false; begin perform public.agc_ctf_help(1,'review'); exception when others then if sqlerrm like 'Omówienie dostępne%' then blocked:=true;else raise;end if;end;
+ if not blocked then raise exception 'review unlocked early'; end if;
+ insert into public.agc_coin_ledger(member_id,amount,reason,request_id) values(u,20,'transactional test',gen_random_uuid());
+ for idx in 1..4 loop perform public.agc_ctf_help(1,'hint'||idx);perform public.agc_ctf_help(1,'hint'||idx);end loop;
+ if public.agc_coin_balance()<>9 then raise exception 'hint debit or duplicate purchase';end if;
+ perform public.agc_ctf_foundation('answer','HEX');
+ if not exists(select 1 from agc_ctf_private.assessment_stage_evidence where member_id=u and assistance='assisted') then raise exception 'missing assisted evidence';end if;
+ if (public.agc_ctf_foundation_report(1)->>'hints')::int<>4 then raise exception 'report hints';end if;
+ if has_function_privilege('anon','public.agc_ctf_signal_stage(text,integer,text)','execute') then raise exception 'anonymous access'; end if;
+end $test$;
+rollback;
