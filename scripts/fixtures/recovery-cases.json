@@ -1,0 +1,34 @@
+{
+  "13": {
+    "files": {
+      "/evidence/policy.txt": "Release requires a matching digest and two signed receipts. Missing receipt: HOLD. Changed content: isolate the copy.",
+      "/evidence/manifest.csv": "id,sha256\nEVD-841E06C397,cdfe1f0938998397e820c44b206242b9be8a96f5bc8c365abe395659f1439932\nEVD-E892C367B1,e866ac651b2e2d6192e7d05f08dadb80052cd7364769f7ad1452caa8e3810614\nEVD-620EC65854,c9a5a98c4e0fc257e4a4221beade657a27604e4e096f802b2b5fc326abd066e5\nEVD-E16032A493,23ee5b74f5ca86054c9bf6ec51f7d8ee6f88b2f323ccb369452c57f50eb76fb7",
+      "/evidence/transfers.csv": "id,dispatch,receipt\nEVD-841E06C397,SIGNED,SIGNED\nEVD-E892C367B1,SIGNED,MISSING\nEVD-620EC65854,SIGNED,SIGNED\nEVD-E16032A493,SIGNED,SIGNED",
+      "/evidence/EVD-620EC65854.txt": "FIRST SIGNAL / EVD-620EC65854 / SAMPLE 01479eeaa898f529",
+      "/evidence/EVD-841E06C397.txt": "FIRST SIGNAL / EVD-841E06C397 / SAMPLE 7d6101479eeaa898",
+      "/evidence/EVD-E16032A493.txt": "FIRST SIGNAL / EVD-E16032A493 / SAMPLE 479eeaa898f52947 DUPLICATE",
+      "/evidence/EVD-E892C367B1.txt": "FIRST SIGNAL / EVD-E892C367B1 / SAMPLE 6101479eeaa898f5"
+    },
+    "answers": [
+      "EVD-E892C367B1",
+      "e866ac651b2e2d6192e7d05f08dadb80052cd7364769f7ad1452caa8e3810614",
+      "EVD-E892C367B1|MISSING_RECEIPT|HOLD"
+    ]
+  },
+  "14": {
+    "files": {
+      "/evidence/policy.txt": "Post-incident recovery drill: RPO <= 30 min, RTO <= 20 min. Select the freshest verified PASS snapshot meeting both objectives. Confirm the digest before RESTORE.",
+      "/evidence/trials.csv": "id,age_minutes,restore_minutes,verification\nBKP-FFA6BB08D7,8,26,PASS\nBKP-647DD0BE35,29,17,FAIL\nBKP-709B07D680,40,12,PASS\nBKP-5014DA70A6,14,14,PASS",
+      "/evidence/manifest.csv": "id,sha256\nBKP-FFA6BB08D7,3e0f11f591c334568587cf0068fab3588c92fc19b01cbb6b8ba5c51c54b2b0e3\nBKP-647DD0BE35,79df5b20631da15354c5f8a4c0f575edc3829b550118446538cf11365c165e65\nBKP-709B07D680,424136031d3fc077e4240102a9d2c60b2f223e756c36dcd1c85f20f657866ceb\nBKP-5014DA70A6,909b3fd4cddcf7e58a32341bfcc60a07354338a9a14c187cd90abe9574e459b9",
+      "/evidence/BKP-5014DA70A6.txt": "FIRST SIGNAL / BKP-5014DA70A6 / SAMPLE 7754727bf5bd6d2c",
+      "/evidence/BKP-647DD0BE35.txt": "FIRST SIGNAL / BKP-647DD0BE35 / SAMPLE 3e407754727bf5bd",
+      "/evidence/BKP-709B07D680.txt": "FIRST SIGNAL / BKP-709B07D680 / SAMPLE 407754727bf5bd6d",
+      "/evidence/BKP-FFA6BB08D7.txt": "FIRST SIGNAL / BKP-FFA6BB08D7 / SAMPLE 6c3e407754727bf5"
+    },
+    "answers": [
+      "BKP-5014DA70A6",
+      "909b3fd4cddcf7e58a32341bfcc60a07354338a9a14c187cd90abe9574e459b9",
+      "BKP-5014DA70A6|14|14|RESTORE"
+    ]
+  }
+}

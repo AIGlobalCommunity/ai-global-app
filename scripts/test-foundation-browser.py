@@ -10,18 +10,22 @@ with sync_playwright() as pw:
  for w in (360,768,1440):
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages=dict.fromkeys(range(1,13),0)
+  stages=dict.fromkeys(range(1,15),0)
+  cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
-   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':12,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':14,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
    elif fn=='agc_ctf_competency_progress': d=[]
    elif fn in ('agc_ctf_foundation','agc_ctf_signal_stage','agc_ctf_operation_stage'):
     mission=m if fn=='agc_ctf_operation_stage' else (1 if fn=='agc_ctf_foundation' else 2)
-    if a['p_action']=='answer': stages[mission]+=1
+    if a['p_action']=='answer':
+     if mission>=13: assert a['p_answer']==cases[str(m)]['answers'][stages[m]]
+     stages[mission]+=1
     d={'stage':stages[mission],'accepted':a['p_action']=='answer','artifact':'6162' if mission==1 else ''}
    elif fn=='agc_ctf_lab':
     if a['p_action']!='state': stages[m]+=1
@@ -34,17 +38,26 @@ with sync_playwright() as pw:
   page.route('**/rest/v1/rpc/*',rpc)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.locator('#unified-center [data-mode="campaign"]').click()
-  for m in range(1,13):
-   page.wait_for_function("window.genesisProgressSnapshot?.loaded"); page.evaluate('(m)=>window.genesisOpenMission(m)',m)
+  for m in range(1,15):
+   page.wait_for_function("window.genesisProgressSnapshot?.loaded")
+   if m>=13:
+    page.locator('.chronicle-node').filter(has_text=f'OP {m:03}').click()
+   else: page.evaluate('(m)=>window.genesisOpenMission(m)',m)
    tracking=page.locator('#mission-competencies summary')
    tracking.wait_for()
    assert ('6 mapowań' if m==1 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    tracking.click()
-   if m<=8:
+   if m in (13,14):
+    case=cases[str(m)]
+    path='/evidence/'+case['answers'][0]+'.txt'
+    page.get_by_label('Materiał sprawy').select_option(path)
+    page.get_by_role('button',name='Oblicz SHA-256 pliku').click()
+    page.get_by_text(case['answers'][1],exact=True).wait_for()
+   if m<=8 or m>=13:
     f=page.locator('.stage-assessment form')
     total=5 if m<=2 else 3
     for step in range(1,total+1):
-     f.locator('input').fill('fixture answer')
+     f.locator('input').fill(cases[str(m)]['answers'][step-1] if m>=13 else 'fixture answer')
      f.locator('button').click()
      page.get_by_text(f'Raport operacyjny · {step}/{total}').wait_for()
     page.get_by_text('Potwierdzone elementy NICE:',exact=False).wait_for()
@@ -59,5 +72,5 @@ with sync_playwright() as pw:
    assert page.locator('#lab').evaluate('(x)=>x.scrollWidth <= x.clientWidth+1'),(w,m)
    page.locator('#mission-close').click()
   assert not errors,errors
-  print(w,'PASS OP001–OP012')
+  print(w,'PASS OP001–OP014')
   page.close()

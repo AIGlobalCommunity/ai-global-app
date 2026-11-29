@@ -13,6 +13,8 @@ const catalog={
 9:['Classified Report',['TA'],['CTI'],['DE.AE','RS.AN'],['Ocena wiarygodności źródeł','Analiza metadanych dokumentów','Rekonstrukcja chronologii']],
 10:['Fragmented Signal',['DF','DE'],['DF'],['RS.AN'],['Analiza HEX i offsetów','Weryfikacja integralności','Rekonstrukcja bloków']],
 11:['Phantom Identity',['DC','IR'],['IR','CI'],['PR.AA','DE.AE','RS.AN'],['Korelacja zdarzeń IAM','Analiza MFA i zmian ról','Reakcja na naruszenie tożsamości']],
+13:['Broken Custody',['DF'],['DF'],['RS.AN'],['Łańcuch dowodowy','Integralność materiału']],
+14:['Recovery Window',['SS'],['IR'],['RC.RP'],['Weryfikacja kopii','Ocena próby odtworzenia']],
 12:['Malware Autopsy',['DF','DE','IR'],['DF','IR'],['DE.AE','RS.AN'],['Analiza statycznych raportów','Identyfikacja IOC','Ocena reakcji na incydent']]
 };
 const tks={"K0805":"Narzędzia i techniki konsoli","K0793":"Rozszerzenia plików","K1281":"Typy i cechy danych","K0817":"Narzędzia korelacji zdarzeń","K1152":"Techniki ekstrakcji dowodów","K1155":"Techniki zachowania dowodów","K1193":"Techniki analizy pakietów","S0156":"Analiza pakietów","K0792":"Konfiguracje sieci","K0837":"Techniki hardeningu","K0724":"Zasady reagowania na incydenty","K0809":"Charakterystyka danych śledczych","K0751":"Zagrożenia systemowe","K0829":"Procedury tworzenia kont"}, coded={"1":["K0805","K1281"],"2":["K0805","K1281"],"3":["K0805","K1152"],"4":["K0805","K1281","K1152"],"5":["K0817","K0724"],"6":["K0793","K1155","K0809"],"7":["K1193","S0156","K0792"],"8":["K0837","K0805"],"9":["K0809","K0817"],"10":["K1152","K1281","K0809"],"11":["K0817","K0724","K0751"],"12":["K0751","K0724","K0809"]}, ecsfRefs={"DF":["ECSF 2.11","2529.2 (ESCO)"],"IR":["ECSF 2.2","2529.7 (ESCO)"],"CI":["ECSF 2.8"],"CTI":["ECSF 2.4"]}; 
@@ -46,6 +48,8 @@ const questions = {
   2: ['Odczytaj gateway:/logs/transmissions.log i podaj zaakceptowany identyfikator.', 'Rozpoznaj kodowanie zaakceptowanego pliku.', 'Oblicz SHA-256 pliku w vault:/signals i porównaj z manifestem SOC. Podaj skrót.', 'Odkoduj wybraną transmisję i podaj pełną treść.', 'Złóż raport ID|SHA-256|DECYZJA. Wybierz PRESERVE lub DISCARD.']
 };
 Object.assign(questions,{
+  13:['Porównaj rejestr przekazania z polityką. Podaj ID dowodu, którego odbiorca nie pokwitował.', 'Oblicz SHA-256 pliku o tym ID i porównaj z manifestem. Podaj obliczony skrót.', 'Złóż raport ID|PRZYCZYNA|DECYZJA. Przyczyny: MISSING_RECEIPT lub HASH_MISMATCH. Decyzje: RELEASE lub HOLD.'],
+  14:['Wybierz najświeższą poprawnie przetestowaną kopię zgodną z RPO i RTO. Podaj jej ID.', 'Sprawdź integralność wybranej kopii względem manifestu. Podaj rzeczywisty SHA-256 pliku.', 'Złóż raport ID|WIEK_MIN|CZAS_ODTWORZENIA_MIN|DECYZJA. Wybierz RESTORE lub REJECT.'],
   3:['Z dziennika gateway:/logs/capture.log odczytaj ID odrzuconego fragmentu.','Użyj soc:/evidence/order.csv. Połącz treści zaakceptowanych fragmentów bez separatorów i podaj strumień przed transformacją.','Zapisz raport METODA|FLAGA. Dla odwrócenia znaków użyj nazwy REVERSE.'],
   4:['Wskaż ID fragmentu odrzuconego w dzienniku przechwycenia.','Według order.csv połącz treści w jeden strumień HEX. Podaj wynik przed dekodowaniem.','Zapisz raport METODA+METODA|FLAGA. Nazwy operacji to HEX dla dekodowania i REVERSE dla odwrócenia znaków.'],
   5:['Podaj identyfikator żądania wspólny dla trzech powiązanych zdarzeń.','Wypisz trzy źródła zdarzeń w porządku czasowym, małymi literami, oddzielając je przecinkami.','Złóż raport AKTOR|REQ-ID|DECYZJA. Wybierz MONITOR lub CONTAIN na podstawie potwierdzonego dostępu.'],
@@ -75,6 +79,7 @@ async function foundation(mission) {
         if (d.accepted) await refreshEarned();
       }
       if (stage === questions[mission].length) {
+        if(d.flag)root.append(el('p','Flaga do zatwierdzenia'),el('code',d.flag));
         const report=await assessmentRpc('agc_ctf_foundation_report',{p_mission:mission});
         root.append(el('p','Potwierdzone elementy NICE: '+report.nice+' · ECSF: '+report.ecsf+' · użyte podpowiedzi: '+report.hints));
         root.append(el('p','Raport zatwierdzony. Serwer potwierdził wszystkie wymagane etapy. Prześlij odzyskaną flagę, aby zakończyć misję i otworzyć omówienie.'));
@@ -91,14 +96,36 @@ async function foundation(mission) {
   }
   await draw();
 }
-async function missionAssessment(mission) {
+function caseFiles(files) {
+  const panel=el('section',undefined,'skill-card stage-assessment');
+  panel.append(el('h3','Archiwum sprawy'),el('p','Wybierz materiał do odczytu. Te same pliki są na hoście archive w katalogu /evidence.'));
+  const select=el('select');
+  select.setAttribute('aria-label','Materiał sprawy');
+  for(const path of Object.keys(files).sort()){
+    const option=el('option',path.split('/').pop());option.value=path;select.append(option);
+  }
+  select.value='/evidence/policy.txt';
+  const body=el('pre'),digest=el('p'),verify=el('button','Oblicz SHA-256 pliku');
+  body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
+  const show=()=>{body.textContent=files[select.value];digest.textContent=''};
+  verify.onclick=async()=>{
+    const path=select.value;
+    try{
+      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(files[path]));
+      if(select.value===path)digest.textContent=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+    }catch{digest.textContent='Nie udało się obliczyć skrótu.'}
+  };
+  select.onchange=show;show();panel.append(select,body,verify,digest);return panel;
+}
+async function missionAssessment(mission,files) {
   detail.replaceChildren();
   delete detail.dataset.validatedStage;
   const tracking=el('details',undefined,'skill-card competency-tracking');
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(mission<=8) foundation(mission);
+  if(files)detail.append(caseFiles(files));
+  if(questions[mission]) foundation(mission);
   else {
     const report=el('p'); detail.append(report);
     tracking.addEventListener('assessment-state',async()=>{
@@ -164,5 +191,5 @@ function show(on){if(on&&$('career-training'))$('career-training').hidden=true;i
 tab.addEventListener('click',()=>show(view==='nice'?false:'nice'));enisa.addEventListener('click',()=>show(view==='enisa'?false:'enisa'));for(const id of ['campaign','arena'])$(id).addEventListener('click',()=>{if(view)show(false)});
 function receive(s){if(s&&!s.arena&&s.loaded)snapshot=s;if(view)render()}
 document.addEventListener('genesis:progress',e=>receive(e.detail));receive(window.genesisProgressSnapshot);
-document.addEventListener('genesis:mission',e=>{const c=!e.detail.arena&&catalog[Number(e.detail.mission)];detail.hidden=!c;detail.replaceChildren();if(!c)return;if(view)show(false);missionAssessment(Number(e.detail.mission))});
+document.addEventListener('genesis:mission',e=>{const c=!e.detail.arena&&catalog[Number(e.detail.mission)];detail.hidden=!c;detail.replaceChildren();if(!c)return;if(view)show(false);missionAssessment(Number(e.detail.mission),e.detail.files)});
 })();
