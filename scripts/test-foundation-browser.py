@@ -10,13 +10,13 @@ with sync_playwright() as pw:
  for w in (360,768,1440):
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages=dict.fromkeys(range(1,26),0)
+  stages=dict.fromkeys(range(1,29),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
-   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':25,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':28,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
@@ -38,8 +38,9 @@ with sync_playwright() as pw:
   page.route('**/rest/v1/rpc/*',rpc)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.locator('#unified-center [data-mode="campaign"]').click()
-  for m in range(1,26):
+  for m in range(1,29):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
+   if m==26: page.locator(".chronicle-chapter").filter(has_text="Shadow Network").click()
    if m>=13:
     page.locator('.chronicle-node').filter(has_text=f'OP {m:03}').click()
    else: page.evaluate('(m)=>window.genesisOpenMission(m)',m)
@@ -57,7 +58,7 @@ with sync_playwright() as pw:
     assert cases[str(m)]['files'][key] in page.locator('.stage-assessment pre').inner_text()
 
    if m>=23:
-    work=page.get_by_label({23:'Widok ramki',24:'Wybór progu',25:'Kolejność meldunków'}[m])
+    work=page.get_by_label({23:'Widok ramki',24:'Wybór progu',25:'Kolejność meldunków',26:'Mapa torów',27:'Próbnik kolejki',28:'Inspektor eksportu'}[m])
     before=work.locator('..').inner_text()
     work.select_option(index=1)
     after=work.locator('..').inner_text()
@@ -87,6 +88,14 @@ with sync_playwright() as pw:
    assert page.locator('.competency-tracking p').first.inner_text().startswith('✓')
    assert page.locator('#lab').evaluate('(x)=>x.scrollWidth <= x.clientWidth+1'),(w,m)
    page.locator('#mission-close').click()
+  page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html')
+  page.get_by_text('Widoczne misje: 600 / 600').wait_for()
+  assert page.locator('tbody tr').count()==600
+  page.locator('#state').select_option('Planowana')
+  assert page.locator('tbody tr').count()==572
+  page.locator('#search').fill('OP600')
+  assert page.locator('tbody tr').count()==1
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
-  print(w,'PASS OP001–OP025')
+  print(w,'PASS OP001–OP028')
   page.close()

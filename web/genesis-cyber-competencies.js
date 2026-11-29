@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const roles={DF:['PD-WRL-002','Digital Forensics'],DE:['IN-WRL-002','Digital Evidence Analysis'],DC:['PD-WRL-001','Defensive Cybersecurity'],IR:['PD-WRL-003','Incident Response'],TA:['PD-WRL-006','Threat Analysis'],SS:['IO-WRL-006','Systems Security Analysis'],NO:['IO-WRL-004','Network Operations']};
-const profiles={AUD:'Cybersecurity Auditor',DF:'Digital Forensics Investigator',IR:'Cyber Incident Responder',CTI:'Cyber Threat Intelligence Specialist',CI:'Cybersecurity Implementer'};
+const profiles={ARCH:"Cybersecurity Architect",PRIV:"Cyber Legal, Policy & Compliance Officer",AUD:'Cybersecurity Auditor',DF:'Digital Forensics Investigator',IR:'Cyber Incident Responder',CTI:'Cyber Threat Intelligence Specialist',CI:'Cybersecurity Implementer'};
 const catalog={
 1:['Fractured Signal',['DF'],['DF'],['DE.AE'],['Interpretacja zapisu HEX','Analiza przechwyconego materiału']],
 2:['Ghost Transmission',['DF'],['DF'],['DE.AE'],['Dekodowanie Base64','Weryfikacja integralności SHA-256']],
@@ -17,6 +17,9 @@ const catalog={
 15:['Privilege Drift',['SS'],['IR'],['PR.AA'],['Przegląd uprawnień i wyjątków']],
 20:['Silent Sensor',['DC'],['IR'],['DE.CM'],['Ocena ciągłości telemetrii']],
 21:['Orphan Grant',['SS'],['IR'],['PR.AA'],['Weryfikacja dostępu usług']],
+26:['Common Ground',['SS'],['ARCH'],['PR.IR'],['Zasilanie niezależnych torów OT']],
+27:['Buffer Tide',['NO'],['CI'],['PR.IR'],['Pojemność bufora telemetrii']],
+28:['Minimum Disclosure',['SS'],['PRIV'],['PR.DS'],['Minimalizacja danych na styku z partnerem']],
 23:['Raster Echo',['DF'],['DF'],['RS.AN'],['Rekonstrukcja bajtów i kontrola ramki']],
 24:['Threshold Watch',['SS'],['AUD'],['DE.CM'],['Ocena wyników klasyfikatora']],
 25:['Last Dispatch',['IR'],['IR'],['RS.CO'],['Rekonstrukcja i przekazanie incydentu']],
@@ -62,6 +65,9 @@ Object.assign(questions,{
   13:['Porównaj rejestr przekazania z polityką. Podaj ID dowodu, którego odbiorca nie pokwitował.', 'Oblicz SHA-256 pliku o tym ID i porównaj z manifestem. Podaj obliczony skrót.', 'Złóż raport ID|PRZYCZYNA|DECYZJA. Przyczyny: MISSING_RECEIPT lub HASH_MISMATCH. Decyzje: RELEASE lub HOLD.'],
   20:["Podaj ID sensora przekraczającego limit ciszy poza aktywnym oknem prac.","Podaj OSTATNI_SYGNAŁ_MIN|MINUTA_OCENY|LIMIT_MIN.","Złóż raport ID|MINUTY_PONAD_LIMIT|DECYZJA. Wybierz ESCALATE lub MONITOR."],
   21:["Podaj ID aktywnego grantu wycofanej usługi bez zatwierdzonego przejęcia.","Podaj ID_USŁUGI|WŁAŚCICIEL|STATUS_PRZEJĘCIA.","Złóż raport ID_GRANTU|ZAKRES|DECYZJA. Wybierz REVOKE_GRANT lub KEEP."],
+  26:["Która szafa zasila obydwa tory produkcyjne? Podaj jej ID.","Podaj identyfikatory przełączników w kolejności tor A|tor B.","Zapisz TOR_DO_PRZENIESIENIA|DOCELOWA_SZAFA|ROZDZIEL."],
+  27:["Podaj trzy stany kolejki po obsłudze kolejnych okien jako Q1|Q2|Q3 (MiB).","Podaj numer okna szczytu i jego rozmiar jako OKNO|SZCZYT_MiB.","Zapisz MINIMUM_Z_REZERWĄ|MODUŁ_MiB|ZAPAS_NAD_MINIMUM."],
+  28:["Podaj ID jedynego projektu z dokładnie dozwolonym zestawem pól i właściwym odbiorcą.","Podaj ID nadmiarowego projektu dla właściwego odbiorcy oraz dodatkowe pole jako ID|POLE.","Podaj ID_ZATWIERDZONEGO_PROJEKTU|ODBIORCA|RELEASE."],
   23:["Przepisz dane jako 16 bitów bez spacji, najpierw bajt A, potem B.","Podaj wartości dziesiętne bajtów A i B jako A|B.","Przekaż raport ID_RAMKI|DWIE_LITERY_ASCII|VALID lub HOLD (ostatnie pole to wynik kontroli XOR)."],
   24:["Podaj liczbowy próg dający najwięcej trafień w budżecie dyżuru.","Dla wybranego progu podaj TP|FP|FN.","Przekaż ID_PRÓBY|PRÓG|POZOSTAŁY_BUDŻET_FP|DECYZJA. Wybierz PILOT lub HOLD."],
   25:["Podaj dwa ID meldunków produkcyjnych chronologicznie, oddzielone przecinkiem.","Podaj ZASÓB|MINUTY_DO_IZOLACJI|STATUS. Użyj CONTAINED lub RESTORED.","Przekaż ZASÓB|ZESPÓŁ|NASTĘPNA_CZYNNOŚĆ zgodnie z procedurą zmiany."],
@@ -146,6 +152,24 @@ function finaleWorkbench(mission,files) {
   }
   mode.onchange=paint;panel.append(mode,result);paint();return panel;
 }
+function shadowWorkbench(mission,files){
+  const panel=el('section',undefined,'skill-card');
+  const names=['Mapa torów','Próbnik kolejki','Inspektor eksportu'];
+  const select=el('select'), output=el('p');
+  const label=names[mission-26];
+  panel.append(el('h3',label));select.setAttribute('aria-label',label);
+  const path=['topologia.txt','pomiary.csv','projekty.csv'][mission-26];
+  const lines=files['/evidence/'+path].split('\n');
+  const records=mission===26?lines:lines.slice(1);
+  for(const line of records)select.append(el('option',mission===26?line.split(':')[0]:mission===27?'Okno '+line.split(',')[0]:line.split(',')[0]));
+  function show(){
+    const line=records[select.selectedIndex];
+    if(mission===26)output.textContent=line.split(': ')[1].split(' → ').join('  →  ');
+    else if(mission===27){const [windowId,input,limit]=line.split(',');output.textContent='Okno '+windowId+' · odbiór '+input+' MiB · dostępna wysyłka '+limit+' MiB';}
+    else{const [,partner,fields]=line.split(',');output.textContent='Odbiorca '+partner+' · pola '+fields.split('+').join(', ');}
+  }
+  select.onchange=show;panel.append(select,output);show();return panel;
+}
 function caseFiles(files) {
   const panel=el('section',undefined,'skill-card stage-assessment');
   panel.append(el('h3','Archiwum sprawy'),el('p','Wybierz materiał do odczytu. Te same pliki są na hoście archive w katalogu /evidence.'));
@@ -168,6 +192,9 @@ function caseFiles(files) {
   select.onchange=show;show();panel.append(select,body);if(files['/evidence/manifest.csv'])panel.append(verify,digest);return panel;
 }
 const nicePolish = {
+  K1015:'Znajomość zasad i praktyk topologii sieci.', S0418:'Stosowanie bezpiecznych architektur sieciowych.', T2031:'Rozpoznawanie luk w architekturze sieci OT.',
+  K1114:'Znajomość zarządzania pojemnością.', S0854:'Wykonywanie analizy danych.', T1065:'Określanie wymagań dotyczących pojemności danych.',
+  K1084:'Znajomość mechanizmów ochrony prywatności danych.', S0814:'Rozpoznawanie problemów prywatności na połączeniach z partnerami.', T1882:'Ustalanie zgodności projektów z organizacyjnymi zasadami prywatności i bezpieczeństwa danych.',
   K0914:'Znajomość narzędzi i technik analizy binarnej.', S0621:'Umiejętność wykonywania analizy binarnej.', T1324:'Przetwarzać dowody cyfrowe.',
   K1219:'Znajomość procesów statystycznych.', S0956:'Umiejętność oceny wydajności algorytmów.', T1506:'Analizować wyniki testów oprogramowania i sprzętu.',
   K0946:'Znajomość zasad i procedur raportowania incydentów.', S0579:'Umiejętność przygotowywania raportów.', T1241:'Dokumentować incydenty cyberbezpieczeństwa.',
@@ -195,7 +222,7 @@ async function missionAssessment(mission,files) {
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(files){if(mission>=23&&mission<=25)detail.append(finaleWorkbench(mission,files));detail.append(caseFiles(files));}
+  if(files){if(mission>=26&&mission<=28)detail.append(shadowWorkbench(mission,files));if(mission>=23&&mission<=25)detail.append(finaleWorkbench(mission,files));detail.append(caseFiles(files));}
   if(questions[mission]) foundation(mission);
   else {
     const report=el('p'); detail.append(report);

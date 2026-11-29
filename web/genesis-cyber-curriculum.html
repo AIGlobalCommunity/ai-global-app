@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Katalog 600 misji · GENESIS CYBER WAR 2035</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:1450px;padding:clamp(16px,4vw,50px);background:#0b1622;color:#e5eef6;font:16px/1.5 system-ui,sans-serif}a{color:#85e5cf}h1{line-height:1.1}label{display:grid;gap:.2em}input,select,button{font:inherit;padding:.5em;max-width:100%}section{display:flex;align-items:end;flex-wrap:wrap;gap:12px}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid #38516a}th{color:#85e5cf}td:first-child{min-width:12em}small{display:block;color:#acd0dd}td p{margin:0 0 .4em}h2{margin:2em 0 .4em}@media(max-width:760px){thead{position:absolute;clip-path:inset(100%)}table,tbody,tr,td{display:block}tr{padding:12px 0;border-bottom:1px solid #38516a}td{border:0;padding:3px 0}td:first-child{min-width:0}label{width:100%}}</style>
+<main><a href="./genesis-cyber-war.html">Wróć do kampanii</a><h1>Katalog 600 misji</h1>
+<p>24 rozdziały po 25 operacji. Pozycje wdrożone zawierają mapowania etapów z serwera. Pozycje planowane przedstawiają cele szkoleniowe i przewidywane kompetencje. Punkty w paszportach przyznają wdrożone etapy.</p>
+<section><label>Szukaj misji, kompetencji lub roli<input id="search" type="search" placeholder="np. OP028, S0814, Auditor"></label><label>Rozdział<select id="chapter"><option value="">Wszystkie</option></select></label><label>Status<select id="state"><option value="">Wszystkie</option><option>Wdrożona</option><option>Planowana</option></select></label><button id="download" disabled>Pobierz widoczne jako CSV</button></section><p id="count" role="status">Wczytywanie katalogu…</p><div id="list"></div></main>
+<script type="module">
+const get=id=>document.getElementById(id);
+const el=(tag,value)=>{const node=document.createElement(tag);node.textContent=value??'';return node};
+try{
+ const response=await fetch('./genesis-cyber-curriculum.json');if(!response.ok)throw Error();
+ const db=await response.json();
+ db.chapters.forEach((name,i)=>get('chapter').add(new Option(name,String(i+1))));
+ const rows=db.missions.map(([title,ids,e],i)=>({id:'OP'+String(i+1).padStart(3,'0'),chapter:1+Math.floor(i/25),title,state:i<db.released?'Wdrożona':'Planowana',nice:[...ids].sort().map(id=>id+' — '+db.nice[id]),ecsf:e.map(key=>{const [statement,roles]=db.ecsf[key];return roles.join(' / ')+' — '+statement.replace(/^tasks:/,'Zadanie · ').replace(/^skills:/,'Umiejętność · ')})}));
+ let visible=[];
+ function draw(){
+  const query=get('search').value.trim().toLowerCase(), chapter=Number(get('chapter').value), state=get('state').value;
+  visible=rows.filter(r=>(!chapter||r.chapter===chapter)&&(!state||r.state===state)&&[r.id,r.title,...r.nice,...r.ecsf].join(' ').toLowerCase().includes(query));
+  const fragment=document.createDocumentFragment();let body,previous;
+  for(const row of visible){
+   if(previous!==row.chapter){previous=row.chapter;fragment.append(el('h2',row.chapter+'. '+db.chapters[row.chapter-1]));const table=el('table'),head=table.createTHead().insertRow();for(const t of ['Misja','NIST NICE 2.2.0 · K / S / T','ENISA ECSF · profil i element'])head.append(el('th',t));body=table.createTBody();fragment.append(table);}
+   const tr=body.insertRow(),label=tr.insertCell();label.append(el('strong',row.id+' · '+row.title),el('small',row.state));for(const items of [row.nice,row.ecsf]){const cell=tr.insertCell();for(const item of items)cell.append(el('p',item));}
+  }
+  get('list').replaceChildren(fragment);get('count').textContent='Widoczne misje: '+visible.length+' / '+rows.length;get('download').disabled=!visible.length;
+ }
+ for(const id of ['search','chapter','state'])get(id).addEventListener('input',draw);
+ get('download').onclick=()=>{
+  const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
+  const values=[['OP','Rozdział','Misja','Status','NICE K/S/T','ENISA ECSF'],...visible.map(r=>[r.id,db.chapters[r.chapter-1],r.title,r.state,r.nice.join(' | '),r.ecsf.join(' | ')])];
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+values.map(row=>row.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='GENESIS-katalog.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ draw();
+}catch{get('count').textContent='Nie udało się wczytać katalogu. Odśwież stronę.'}
+</script></html>

@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:25},(_,i)=>i+1)) {
+for (const mission of Array.from({length:28},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -89,7 +89,7 @@ for (const mission of Array.from({length:25},(_,i)=>i+1)) {
       kinds.add(element.element_type);
       // NICE 2.2.0 includes standalone statements. Role coverage uses only published relationships.
       const links = nice.relationships.filter(rel => rel.dest_element_identifier === row.element_id);
-      if (row.element_id === 'K0971') assert.equal(links.length, 0);
+      if (['K0971','K1015'].includes(row.element_id)) assert.equal(links.length, 0);
       else assert.ok(links.some(rel => rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-')));
     } else {
       const [type, statement] = row.element_id.split(':');
@@ -99,4 +99,16 @@ for (const mission of Array.from({length:25},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP025 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP028 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+
+const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
+assert.equal(curriculum.missions.length,600);
+assert.equal(curriculum.chapters.length,24);
+assert.equal(new Set(curriculum.missions.map(row=>row[0])).size,600);
+for(const [i,[title,ids,refs]] of curriculum.missions.entries()){
+  assert.ok(title && refs.length);
+  for(const id of ids)assert.equal(curriculum.nice[id],nice.elements.find(e=>e.element_identifier===id)?.text);
+  for(const ref of refs){const [key,roles]=curriculum.ecsf[ref], [kind,statement]=key.split(':');assert.deepEqual(roles,ecsf.roles.filter(r=>r[kind]?.includes(statement)).map(r=>r.title));assert.ok(roles.length);}
+  if(i<curriculum.released){const actual=requirements.filter(r=>r.mission===i+1);assert.deepEqual(new Set(ids),new Set(actual.filter(r=>r.framework==='nice').map(r=>r.element_id)));assert.deepEqual(new Set(refs.map(x=>curriculum.ecsf[x][0])),new Set(actual.filter(r=>r.framework==='ecsf').map(r=>r.element_id)));}
+  else for(const k of ['K','S','T'])assert.ok(ids.some(id=>id.startsWith(k)));
+}
