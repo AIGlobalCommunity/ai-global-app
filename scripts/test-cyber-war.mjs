@@ -112,3 +112,9 @@ for(const [i,[title,ids,refs]] of curriculum.missions.entries()){
   if(i<curriculum.released){const actual=requirements.filter(r=>r.mission===i+1);assert.deepEqual(new Set(ids),new Set(actual.filter(r=>r.framework==='nice').map(r=>r.element_id)));assert.deepEqual(new Set(refs.map(x=>curriculum.ecsf[x][0])),new Set(actual.filter(r=>r.framework==='ecsf').map(r=>r.element_id)));}
   else for(const k of ['K','S','T'])assert.ok(ids.some(id=>id.startsWith(k)));
 }
+
+const allNice=nice.elements.map(x=>x.element_identifier).filter(id=>/^[KST]\d+$/.test(id));
+const allEcsf=new Set(ecsf.roles.flatMap(role=>['tasks','skills','knowledge'].flatMap(k=>role[k].map(s=>k+':'+s))));
+assert.deepEqual(new Set(curriculum.missions.flatMap(r=>r[1])),new Set(allNice));
+assert.deepEqual(new Set(curriculum.missions.flatMap(r=>r[2].map(i=>curriculum.ecsf[i][0]))),allEcsf);
+assert.equal(curriculum.assessmentMaterials.length,curriculum.chapters.length);

@@ -91,10 +91,14 @@ with sync_playwright() as pw:
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html')
   page.get_by_text('Widoczne misje: 600 / 600').wait_for()
   assert page.locator('tbody tr').count()==600
+  assert page.locator('#coverage article').count()==6
+  assert page.locator('#coverage div').filter(has_text='100%').count()==6
   page.locator('#state').select_option('Planowana')
   assert page.locator('tbody tr').count()==572
   page.locator('#search').fill('OP600')
   assert page.locator('tbody tr').count()==1
+  page.get_by_text('Plan oceny etapów',exact=True).click()
+  assert '3. Odbiór zadania' in page.locator('details[open]').inner_text()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
   print(w,'PASS OP001–OP028')
