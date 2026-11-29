@@ -1,0 +1,1 @@
+insert into agc_ctf_private.assessment_stage_map values (1,1,2,'nice','S0626','identify-hex-encoding',10,1) on conflict do nothing;
