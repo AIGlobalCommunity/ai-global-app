@@ -1,0 +1,34 @@
+/* Genesis campaign laboratory R27 */
+#lab.campaign-fullscreen{--lab-line:#29445e;--lab-cyan:#63d8f5;--lab-muted:#9fb6ce;color:#e5effb;background:#07111e;background-image:linear-gradient(90deg,#102033 1px,transparent 1px),linear-gradient(#102033 1px,transparent 1px);background-size:48px 48px}
+#lab.campaign-fullscreen .lab-heading{border-bottom:1px solid #35526b;background:#0a1726;box-shadow:0 8px 24px #0005;border-radius:12px;padding-left:16px}
+#lab.campaign-fullscreen .lab-heading h2{font-size:clamp(20px,3vw,34px);letter-spacing:.025em;margin:8px 0;color:#f2f8ff}
+#lab.campaign-fullscreen #brief{padding:16px 20px;background:#122238;border-left:3px solid var(--lab-cyan);border-radius:8px;line-height:1.6}
+#lab.campaign-fullscreen .lab-telemetry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+#lab.campaign-fullscreen .lab-telemetry>div{background:#101e30;border:1px solid var(--lab-line);border-radius:12px;padding:14px;min-width:0}
+#lab.campaign-fullscreen .lab-telemetry small{display:block;color:var(--lab-muted);font-size:11px;letter-spacing:.1em}
+#lab.campaign-fullscreen .lab-telemetry strong{display:block;color:var(--lab-cyan);font-size:clamp(14px,2vw,23px);margin-top:6px;overflow-wrap:anywhere}
+#lab.campaign-fullscreen .work{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:16px;margin:20px 0}
+#lab.campaign-fullscreen .work>aside,#lab.campaign-fullscreen .work>article,#lab.campaign-fullscreen .skill-card,#lab.campaign-fullscreen #standard-briefing,#lab.campaign-fullscreen #legacy-stage-progress,#lab.campaign-fullscreen #op01-briefing{background:#101d2d;border:1px solid var(--lab-line);border-radius:14px;padding:16px;min-width:0;box-shadow:0 8px 24px #0003}
+#lab.campaign-fullscreen h3{color:#8bdcf2;font-size:14px;letter-spacing:.08em}
+#lab.campaign-fullscreen #output{background:#030b13;color:#a5eac7;border:1px solid #294c48;border-radius:10px;min-height:240px;max-height:48vh;padding:14px;font:13px/1.65 ui-monospace,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#lab.campaign-fullscreen #cmdform{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#lab.campaign-fullscreen #cmd{flex:1;min-width:100px}
+#lab.campaign-fullscreen input,#lab.campaign-fullscreen textarea{background:#07111e;color:#e8f6ff;border:1px solid #395772;border-radius:8px;padding:10px;box-sizing:border-box;max-width:100%;font-size:16px}
+#lab.campaign-fullscreen button{min-height:44px;border-radius:8px}
+#lab.campaign-fullscreen #nodes{display:grid;grid-template-columns:1fr;gap:8px}
+#lab.campaign-fullscreen #nodes button{text-align:left;background:#14273b;border:1px solid #34526d;color:#bfe5fa}
+#lab.campaign-fullscreen #nodes button.active{border-color:#63d8f5;background:#153e50;color:#fff}
+#lab.campaign-fullscreen #nodes button:disabled{opacity:.55}
+#lab.campaign-fullscreen .lab-network{display:block;width:100%;height:auto;margin:8px 0}
+#lab.campaign-fullscreen .lab-network .link{stroke:#344c64;stroke-width:1.5;fill:none}
+#lab.campaign-fullscreen .lab-network .link.online{stroke:#4eb9d5;stroke-dasharray:5 5;animation:genesis-flow 2s linear infinite}
+#lab.campaign-fullscreen .lab-network .node{fill:#15263b;stroke:#49617b}
+#lab.campaign-fullscreen .lab-network .node.active{fill:#164456;stroke:#7ae8ff;stroke-width:2}
+#lab.campaign-fullscreen .lab-network text{fill:#c2d9ec;font:10px system-ui,sans-serif;text-anchor:middle}
+#lab.campaign-fullscreen #mission-competencies{margin:16px 0}
+#lab.campaign-fullscreen progress{display:block;width:100%;height:9px;accent-color:#54c9e9;margin:8px 0}
+#lab.campaign-fullscreen #submit{background:#164d46;color:#e0fff3;border:1px solid #45c5a0;font-weight:700}
+#lab.campaign-fullscreen :focus-visible{outline:2px solid #81e6ff;outline-offset:3px}
+@keyframes genesis-flow{to{stroke-dashoffset:-20}}
+@media(prefers-reduced-motion:reduce){#lab.campaign-fullscreen .lab-network .link{animation:none}}
+@media(max-width:720px){#lab.campaign-fullscreen .work{grid-template-columns:1fr}#lab.campaign-fullscreen .lab-telemetry{gap:6px}#lab.campaign-fullscreen .lab-telemetry>div{padding:9px}#lab.campaign-fullscreen .lab-telemetry small{font-size:9px}#lab.campaign-fullscreen #output{min-height:200px}#lab.campaign-fullscreen .work>aside,#lab.campaign-fullscreen .work>article{padding:12px}}
