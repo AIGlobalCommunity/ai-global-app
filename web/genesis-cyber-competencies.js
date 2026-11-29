@@ -45,6 +45,14 @@ const questions = {
   1: ['Podaj format zapisu artefaktu.', 'Odkoduj próbkę do tekstu ASCII.', 'Ile bajtów zajmuje odkodowana próbka?', 'Oblicz SHA-256 odkodowanej próbki poleceniem sha256text TEKST.', 'Złóż raport FORMAT|BAJTY|SHA-256|DECYZJA. Wybierz PRESERVE lub DISCARD.'],
   2: ['Odczytaj gateway:/logs/transmissions.log i podaj zaakceptowany identyfikator.', 'Rozpoznaj kodowanie zaakceptowanego pliku.', 'Oblicz SHA-256 pliku w vault:/signals i porównaj z manifestem SOC. Podaj skrót.', 'Odkoduj wybraną transmisję i podaj pełną treść.', 'Złóż raport ID|SHA-256|DECYZJA. Wybierz PRESERVE lub DISCARD.']
 };
+Object.assign(questions,{
+  3:['Z dziennika gateway:/logs/capture.log odczytaj ID odrzuconego fragmentu.','Użyj soc:/evidence/order.csv. Połącz treści zaakceptowanych fragmentów bez separatorów i podaj strumień przed transformacją.','Zapisz raport METODA|FLAGA. Dla odwrócenia znaków użyj nazwy REVERSE.'],
+  4:['Wskaż ID fragmentu odrzuconego w dzienniku przechwycenia.','Według order.csv połącz treści w jeden strumień HEX. Podaj wynik przed dekodowaniem.','Zapisz raport METODA+METODA|FLAGA. Nazwy operacji to HEX dla dekodowania i REVERSE dla odwrócenia znaków.'],
+  5:['Podaj identyfikator żądania wspólny dla trzech powiązanych zdarzeń.','Wypisz trzy źródła zdarzeń w porządku czasowym, małymi literami, oddzielając je przecinkami.','Złóż raport AKTOR|REQ-ID|DECYZJA. Wybierz MONITOR lub CONTAIN na podstawie potwierdzonego dostępu.'],
+  6:['Dopasuj numer sprawy SOC do manifestu vault. Podaj ID dokumentu.','Oblicz SHA-256 treści dokumentu i porównaj z manifestem. Podaj skrót.','Zapisz raport DOC-ID|FLAGA|DECYZJA. Wybierz PRESERVE lub DISCARD zgodnie z wynikiem kontroli.'],
+  7:['Wskaż ID przepływu, którego pakiety zawierają numerowaną sekwencję danych.','Podaj ŹRÓDŁO|CEL|PROTOKÓŁ dla wybranego przepływu. Protokół zapisz wielkimi literami.','Połącz fragmenty według numerów sekwencji. Złóż raport FLOW-ID|ODTWORZONA_TREŚĆ.'],
+  8:['Porównaj stan hosta z polityką SOC. Podaj rosnąco ID wszystkich niezgodnych kontroli, oddzielone przecinkami.','Dla pliku z odchyleniem uprawnień podaj ŚCIEŻKA|TRYB_OBECNY|TRYB_WYMAGANY.','Połącz fragmenty z recovery.csv dla aktualnej sprawy. Złóż raport GCW-ID|FLAGA|DECYZJA. Wybierz ACCEPT lub REMEDIATE.']
+});
 async function foundation(mission) {
   const root = el('section', undefined, 'skill-card stage-assessment');
   detail.append(root);
@@ -52,23 +60,24 @@ async function foundation(mission) {
   async function draw(action='state', answer='') {
     try {
       const args = {p_action:action, p_answer:answer};
-      if (mission === 2) args.p_stage = stage;
-      const d = await assessmentRpc(mission === 1 ? 'agc_ctf_foundation' : 'agc_ctf_signal_stage', args);
+      if (mission >= 2) args.p_stage = stage;
+      if (mission >= 3) args.p_mission = mission;
+      const d = await assessmentRpc(mission === 1 ? 'agc_ctf_foundation' : mission===2?'agc_ctf_signal_stage':'agc_ctf_operation_stage', args);
       if (!root.isConnected) return;
       stage = d.stage;
       detail.dataset.validatedStage=String(stage);
       detail.querySelector('.competency-tracking')?.dispatchEvent(new Event('assessment-state'));
-      root.replaceChildren(el('h3', 'Raport operacyjny · '+stage+'/5'));
+      root.replaceChildren(el('h3', 'Raport operacyjny · '+stage+'/'+questions[mission].length));
       if (d.artifact) root.append(el('p','Próbka do analizy'), el('code', d.artifact));
       if (action==='answer') {
         const feedback = el('p',d.accepted?'✓ Etap zaliczony przez serwer.':'Odpowiedź nie została zaliczona.');
         feedback.setAttribute('role','status'); root.append(feedback);
         if (d.accepted) await refreshEarned();
       }
-      if (stage === 5) {
+      if (stage === questions[mission].length) {
         const report=await assessmentRpc('agc_ctf_foundation_report',{p_mission:mission});
         root.append(el('p','Potwierdzone elementy NICE: '+report.nice+' · ECSF: '+report.ecsf+' · użyte podpowiedzi: '+report.hints));
-        root.append(el('p','Raport zatwierdzony. Zweryfikowano kodowanie, dane i skrót. Prześlij odzyskaną flagę, aby zakończyć misję i otworzyć omówienie.'));
+        root.append(el('p','Raport zatwierdzony. Serwer potwierdził wszystkie wymagane etapy. Prześlij odzyskaną flagę, aby zakończyć misję i otworzyć omówienie.'));
         return;
       }
       const form=el('form'), label=el('label',questions[mission][stage]), input=el('input'), button=el('button','Sprawdź etap');
@@ -88,10 +97,21 @@ async function missionAssessment(mission) {
   const tracking=el('details',undefined,'skill-card competency-tracking');
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
-  foundation(mission);
+  detail.dataset.mission=String(mission);
+  if(mission<=8) foundation(mission);
+  else {
+    const report=el('p'); detail.append(report);
+    tracking.addEventListener('assessment-state',async()=>{
+      if(Number(detail.dataset.validatedStage)!==3)return;
+      try {
+        const data=await assessmentRpc('agc_ctf_foundation_report',{p_mission:mission});
+        if(report.isConnected)report.textContent='Raport zatwierdzony · NICE '+data.nice+' · ECSF '+data.ecsf+' · użyte podpowiedzi '+data.hints;
+      } catch(error){if(report.isConnected)report.textContent=error.message}
+    });
+  }
   try {
     const rows=(await loadStageMap()).filter(r=>r.mission===mission);
-    summary.textContent='Competency Tracking · '+rows.length+' mapowań';
+    summary.textContent='Competency Tracking · '+rows.length+(rows.length===4?' mapowania':' mapowań');
     function paint() {
       const stage=Number(detail.dataset.validatedStage||0);
       tracking.replaceChildren(summary);
@@ -102,6 +122,12 @@ async function missionAssessment(mission) {
     tracking.addEventListener('assessment-state',paint);
   } catch(error) {summary.textContent='Competency Tracking · '+error.message}
 }
+document.addEventListener('genesis:lab-stage',event=>{
+  if(Number(detail.dataset.mission)!==event.detail.mission)return;
+  detail.dataset.validatedStage=String(event.detail.stage);
+  detail.querySelector('.competency-tracking')?.dispatchEvent(new Event('assessment-state'));
+  if(event.detail.stage)refreshEarned();
+});
 function pct(key){return Number(earned.get(key)?.progress||0)}
 function itemMeter(key){const d=el('div',undefined,'passport-role-meter');for(const [label,value] of [['Postęp szkoleniowy',pct(key)],['Samodzielność',Number(earned.get(key)?.independent_progress||0)]]){const p=el('progress');p.max=100;p.value=value;p.className=label==='Samodzielność'?'independent-meter':'training-meter';d.append(el('small',label+' '+value+'%'),p)}return d}
 function passport(title,version,count,total){panel.dataset.passport=view;const hero=el('header',undefined,'passport-hero');const mark=el('div','G / CYBER PASSPORT','passport-mark');hero.append(mark,el('h2',title),el('p',version+' • Osobisty profil szkoleniowy GENESIS'));const stats=el('div',undefined,'passport-stats');for(const [v,l] of [[count,'Role zawodowe'],[total,'Wymagania ról'],[[...earned.keys()].filter(k=>k.startsWith(view==='nice'?'nice:':'ecsf:')).length,'Elementy z dowodem']]){const b=el('div');b.append(el('strong',String(v)),el('span',l));stats.append(b)}hero.append(stats,el('small','Postęp obliczany z dowodów zaakceptowanych przez serwer.'));panel.replaceChildren(hero)}
@@ -138,5 +164,5 @@ function show(on){if(on&&$('career-training'))$('career-training').hidden=true;i
 tab.addEventListener('click',()=>show(view==='nice'?false:'nice'));enisa.addEventListener('click',()=>show(view==='enisa'?false:'enisa'));for(const id of ['campaign','arena'])$(id).addEventListener('click',()=>{if(view)show(false)});
 function receive(s){if(s&&!s.arena&&s.loaded)snapshot=s;if(view)render()}
 document.addEventListener('genesis:progress',e=>receive(e.detail));receive(window.genesisProgressSnapshot);
-document.addEventListener('genesis:mission',e=>{const c=!e.detail.arena&&catalog[Number(e.detail.mission)];detail.hidden=!c;detail.replaceChildren();if(!c)return;if(view)show(false);detail.append(el('h3','Sprawdzane kompetencje / NIST & ENISA'),el('p',c[4].join(' • ')),el('p','CSF 2.0: '+c[3].join(', ')),el('small','Mapowanie do NICE i ECSF oczekuje na walidację; ukończenie misji nie przyznaje jeszcze TKS.'));if([1,2].includes(Number(e.detail.mission)))missionAssessment(Number(e.detail.mission))});
+document.addEventListener('genesis:mission',e=>{const c=!e.detail.arena&&catalog[Number(e.detail.mission)];detail.hidden=!c;detail.replaceChildren();if(!c)return;if(view)show(false);missionAssessment(Number(e.detail.mission))});
 })();

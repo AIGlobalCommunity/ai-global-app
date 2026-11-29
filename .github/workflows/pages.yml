@@ -29,6 +29,11 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Check campaign assessments on mobile, tablet and desktop
+        run: |
+          node scripts/test-cyber-war.mjs
+          python -m pip install playwright==1.56.0
+          python scripts/test-foundation-browser.py
       - name: Generate Flutter web platform
         run: flutter create --platforms=web .
       - name: Install dependencies
@@ -238,7 +243,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in genesis-cyber-war.html genesis-cyber-competencies.js genesis-cyber-op02.js genesis-cyber-legacy-progress.js; do
+          for file in genesis-cyber-war.html genesis-cyber-competencies.js genesis-cyber-op02.js genesis-cyber-op0304.js genesis-cyber-op0506.js genesis-cyber-op0708.js genesis-cyber-op0910.js; do
             for attempt in $(seq 1 18); do
               if curl -fsSL --max-time 20 "https://thegenesisera.com/${file}?release=${GITHUB_SHA}&attempt=${attempt}" -o /tmp/live-asset && cmp -s "/tmp/live-asset" "web/$file"; then break; fi
               if [ "$attempt" = 18 ]; then echo "Live asset mismatch: $file"; exit 1; fi

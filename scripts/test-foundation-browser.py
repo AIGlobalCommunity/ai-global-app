@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import json, shutil, threading
+import hashlib, json, shutil, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory="web"))
@@ -10,40 +10,54 @@ with sync_playwright() as pw:
  for w in (360,768,1440):
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages={1:0,2:0}
+  stages=dict.fromkeys(range(1,13),0)
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
-   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':12,'missions':[{'mission':1,'solved':True},{'mission':2,'solved':False}],'balance':12}
-   elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','clue':'R0VORVNJU3thYmNkZWYxMn0='}
+   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':12,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
    elif fn=='agc_ctf_competency_progress': d=[]
-   elif fn in ('agc_ctf_foundation','agc_ctf_signal_stage'):
-    mission=1 if fn=='agc_ctf_foundation' else 2
+   elif fn in ('agc_ctf_foundation','agc_ctf_signal_stage','agc_ctf_operation_stage'):
+    mission=m if fn=='agc_ctf_operation_stage' else (1 if fn=='agc_ctf_foundation' else 2)
     if a['p_action']=='answer': stages[mission]+=1
     d={'stage':stages[mission],'accepted':a['p_action']=='answer','artifact':'6162' if mission==1 else ''}
+   elif fn=='agc_ctf_lab':
+    if a['p_action']!='state': stages[m]+=1
+    records=[{'id':f'SIM-{i}','filename':f'/documents/SIM-{i}.txt','content':'training sample','sha256':hashlib.sha256(b'training sample').hexdigest(),'source':'USER-01','modified_at':'2035-04-22T08:00:00Z'} for i in range({9:24,10:32,11:60,12:20}[m])]
+    blocks=[dict(r,data='616263',offset=i*3,sequence=i+1,bytes=3) for i,r in enumerate(records)]
+    d={'accepted':True,'stage':stages[m],'case':'deadbeef','documents':records,'blocks':blocks,'stream_bytes':96,'stream_sha256':'b'*64,'flag':'GENESIS{fixture}' if stages[m]==3 else None}
    elif fn=='agc_ctf_foundation_report': d={'nice':4 if m==1 else 5,'ecsf':2,'hints':1}
    else:d={'points':0}
    route.fulfill(json=d)
   page.route('**/rest/v1/rpc/*',rpc)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.locator('#unified-center [data-mode="campaign"]').click()
-  for m in (1,2):
+  for m in range(1,13):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded"); page.evaluate('(m)=>window.genesisOpenMission(m)',m)
    tracking=page.locator('#mission-competencies summary')
    tracking.wait_for()
-   assert ('6 mapowań' if m==1 else '7 mapowań') in tracking.inner_text()
+   assert ('6 mapowań' if m==1 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    tracking.click()
-   f=page.locator('.stage-assessment form')
-   for step in range(1,6):
-    f.locator('input').fill('fixture answer')
-    f.locator('button').click()
-    page.get_by_text(f'Raport operacyjny · {step}/5').wait_for()
-   page.get_by_text('Potwierdzone elementy NICE:',exact=False).wait_for()
+   if m<=8:
+    f=page.locator('.stage-assessment form')
+    total=5 if m<=2 else 3
+    for step in range(1,total+1):
+     f.locator('input').fill('fixture answer')
+     f.locator('button').click()
+     page.get_by_text(f'Raport operacyjny · {step}/{total}').wait_for()
+    page.get_by_text('Potwierdzone elementy NICE:',exact=False).wait_for()
+   else:
+    lab=page.locator('#op0910')
+    for step in range(1,4):
+     lab.locator('textarea').fill('fixture answer')
+     lab.get_by_role('button',name='Sprawdź etap',exact=False).click()
+     lab.get_by_text(f'Postęp laboratorium: {step}/3',exact=True).wait_for()
+    page.get_by_text('Raport zatwierdzony · NICE',exact=False).wait_for()
    assert page.locator('.competency-tracking p').first.inner_text().startswith('✓')
    assert page.locator('#lab').evaluate('(x)=>x.scrollWidth <= x.clientWidth+1'),(w,m)
    page.locator('#mission-close').click()
   assert not errors,errors
-  print(w,'PASS OP001/002')
+  print(w,'PASS OP001–OP012')
   page.close()

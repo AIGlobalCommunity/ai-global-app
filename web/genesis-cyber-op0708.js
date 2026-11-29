@@ -4,12 +4,12 @@ const el=(t,v,c)=>{const n=document.createElement(t);if(v!==undefined)n.textCont
 const rng=()=>crypto.getRandomValues(new Uint32Array(1))[0],rid=()=>rng().toString(16).padStart(8,'0');
 const escCsv=s=>'"'+String(s).replaceAll('"','""')+'"';
 const flagOf=clue=>String(clue).match(/GENESIS\{[a-z0-9]+\}/i)?.[0]||'';
-function build(m,clue){
+function build(m,clue,tag){
  if(![7,8].includes(Number(m)))throw Error('Invalid R16 operation');
  const flag=flagOf(clue);if(!flag)throw Error('Training artifact missing: verify server session');
- const s={m:Number(m),caseId:'GCW-'+rid(),flag,view:'all',filter:'',commands:0,history:[]};
+ const s={m:Number(m),caseId:'GCW-'+(tag||rid()),flag,view:'all',filter:'',commands:0,history:[]};
  if(s.m===7){
-  const flow='F-'+rid(),src='192.0.2.45',dst='198.51.100.77';
+  const flow='F-'+(tag||rid()),src='192.0.2.45',dst='198.51.100.77';
   s.flow=flow;s.packets=Array.from({length:84},(_,i)=>({number:i+1,time:'08:'+String(Math.floor(i*2/60)).padStart(2,'0')+':'+String(i*2%60).padStart(2,'0'),source:'192.0.2.'+(10+i%13),destination:'198.51.100.'+(10+i%7),protocol:['TCP','UDP','DNS','TLS','HTTP'][i%5],bytes:64+(rng()%1900),flow:'F-'+(100+i%9),sequence:0,payload:i%7===0?'SAMPLE-KEEPALIVE':'',tag:'baseline'}));
   const parts=flag.match(/.{1,5}/g)||[];
   const order=parts.map((_,i)=>i).reverse();
@@ -112,7 +112,7 @@ function render(){
  form.onsubmit=event=>{event.preventDefault();output.textContent=exec(cmd.value);cmd.value=''};consoleBox.append(label,form,output);root.append(consoleBox);
  root.append(el('small','Wynik operacji i flaga są weryfikowane w istniejącej funkcji serwerowej.'));
 }
-const api={build,active:()=>!!session,start(m,clue){session=build(m,clue);if(root)root.hidden=false;render()},stop(){session=null;if(root)root.hidden=true},getFiles:files,
+const api={build,active:()=>!!session,start(m,clue,tag){session=build(m,clue,tag);if(root)root.hidden=false;render()},stop(){session=null;if(root)root.hidden=true},getFiles:files,
  hint(){return session?.m===7?'Wyizoluj powtarzający się przepływ, zestaw protokoły i czas zdarzeń. Dopiero potem ułóż segmenty po sequence.':'Porównaj ustawienia z polityką, sprawdź chronologię zmian i powiąż materiał w /evidence z kartą sprawy.'},
  review(){return session?.m===7?'W analizatorze porównaj skoki transmisji z rekordami DNS. Użyj flows, następnie trace dla właściwego identyfikatora. Odtwórz fragmenty według sequence, nie kolejności przechwycenia.':'Przeprowadź policy, deviations oraz timeline. Zweryfikuj różnice SSH, sudo, uprawnień do kluczy i diagnostyki. Na workstation odczytaj recovery.csv i połącz segmenty rosnąco według sequence.'}};
 globalThis.GenesisAdvanced=api;

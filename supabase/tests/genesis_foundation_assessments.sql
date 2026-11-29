@@ -26,7 +26,7 @@ begin
  end loop;
  if not (public.agc_ctf('submit',2,flag2)->>'solved')::boolean then raise exception 'OP002 flag'; end if;
  if jsonb_array_length(public.agc_ctf_competency_progress())<8 then raise exception 'passport evidence'; end if;
- if jsonb_array_length(public.agc_ctf_career('recommend','nice','IN-WRL-001',array['T1324'])->'recommendations')<>2 then raise exception 'role path'; end if;
+ if not (public.agc_ctf_career('recommend','nice','IN-WRL-001',array['T1324'])->'recommendations' @> '[{"mission":1},{"mission":2}]'::jsonb) then raise exception 'role path'; end if;
  if public.agc_ctf_help(2,'review')->>'text' is null then raise exception 'review'; end if;
  blocked:=false; begin perform public.agc_ctf_career('save','nice','fabricated-role',array['T1324']); exception when others then if sqlerrm='Rola spoza katalogu' then blocked:=true; else raise; end if; end;
  if not blocked then raise exception 'invalid role'; end if;
