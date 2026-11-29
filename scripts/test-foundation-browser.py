@@ -10,13 +10,13 @@ with sync_playwright() as pw:
  for w in (360,768,1440):
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages=dict.fromkeys(range(1,17),0)
+  stages=dict.fromkeys(range(1,20),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
-   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':16,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':19,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
   page.route('**/rest/v1/rpc/*',rpc)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.locator('#unified-center [data-mode="campaign"]').click()
-  for m in range(1,17):
+  for m in range(1,20):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m>=13:
     page.locator('.chronicle-node').filter(has_text=f'OP {m:03}').click()
@@ -51,12 +51,12 @@ with sync_playwright() as pw:
    for mapping in mappings:
     if mapping['mission']==m and mapping['framework']=='nice':
      assert mapping['element_id']+' — '+mapping['description'] in page.locator('.competency-tracking').inner_text()
-   if m in (15,16):
-    key='/evidence/'+('exceptions.csv' if m==15 else 'clocks.csv')
+   if m in (15,16,17,18):
+    key='/evidence/'+{15:'exceptions.csv',16:'clocks.csv',17:'retention.csv',18:'certificates.csv'}[m]
     page.get_by_label('Materiał sprawy').select_option(key)
     assert cases[str(m)]['files'][key] in page.locator('.stage-assessment pre').inner_text()
 
-   if m in (13,14):
+   if m in (13,14,19):
     case=cases[str(m)]
     path='/evidence/'+case['answers'][0]+'.txt'
     page.get_by_label('Materiał sprawy').select_option(path)
@@ -81,5 +81,5 @@ with sync_playwright() as pw:
    assert page.locator('#lab').evaluate('(x)=>x.scrollWidth <= x.clientWidth+1'),(w,m)
    page.locator('#mission-close').click()
   assert not errors,errors
-  print(w,'PASS OP001–OP016')
+  print(w,'PASS OP001–OP019')
   page.close()

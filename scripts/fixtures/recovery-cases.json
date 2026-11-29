@@ -54,5 +54,46 @@
       "EV-57A2A4F5,EV-EC77112A,EV-A2E8E0D9",
       "TR-CFADC34E|219|239|20"
     ]
+  },
+  "17": {
+    "files": {
+      "/evidence/policy.txt": "AUTH requires 90 days; APP requires 30 days. A shorter retention needs an ACTIVE waiver.",
+      "/evidence/waivers.csv": "id,waiver\nLOG-DBC9C59E,EXPIRED\nLOG-5823982F,ACTIVE\nLOG-67DA1264,NONE\nLOG-FA993A34,NONE\nLOG-3CD5CB10,NONE\nLOG-1D167979,NONE",
+      "/evidence/retention.csv": "id,class,retention_days\nLOG-DBC9C59E,AUTH,84\nLOG-5823982F,APP,25\nLOG-67DA1264,AUTH,95\nLOG-FA993A34,AUTH,96\nLOG-3CD5CB10,APP,35\nLOG-1D167979,APP,33"
+    },
+    "answers": [
+      "LOG-DBC9C59E",
+      "AUTH|84|90",
+      "LOG-DBC9C59E|6|EXTEND"
+    ]
+  },
+  "18": {
+    "files": {
+      "/evidence/policy.txt": "Renew LIVE service certificates with 14 days or fewer remaining unless the successor is READY.",
+      "/evidence/deployments.csv": "id,state,successor,owner\nCRT-0CDE56EC,LIVE,PENDING,TEAM-6EC\nCRT-9A8FF601,LIVE,PENDING,TEAM-601\nCRT-2C768C3D,LIVE,PENDING,TEAM-C3D\nCRT-02AFE180,LIVE,READY,TEAM-180\nCRT-A4811CDC,RETIRED,PENDING,TEAM-CDC\nCRT-9508A97E,LIVE,PENDING,TEAM-97E",
+      "/evidence/certificates.csv": "id,service,days_left\nCRT-0CDE56EC,svc-0cde5,47\nCRT-9A8FF601,svc-9a8ff,67\nCRT-2C768C3D,svc-2c768,14\nCRT-02AFE180,svc-02afe,5\nCRT-A4811CDC,svc-a4811,5\nCRT-9508A97E,svc-9508a,40"
+    },
+    "answers": [
+      "CRT-2C768C3D",
+      "svc-2c768|14|PENDING",
+      "CRT-2C768C3D|TEAM-C3D|RENEW"
+    ]
+  },
+  "19": {
+    "files": {
+      "/evidence/policy.txt": "Check all SEALED copies against their acquisition digest. Record both digests. Quarantine the altered copy; preserve the original.",
+      "/evidence/manifest.csv": "id,seal,acquisition_sha256\nIMG-61C41061,SEALED,90c3f7955916dc65880871c8878d0a3dc763c28fd8779ca878886f8365daba1c\nIMG-E4F99DEE,SEALED,638cf562ad178d31ad2427ea98390a98ff0223996784c16fb5e11a4ee0eef2c6\nIMG-967E58AA,DRAFT,120c709858df1a30831217d41bd7df76af02597c4b0a38a19b302d9ddc8ed485\nIMG-69CE6662,SEALED,23518c589589ac74e9238d81c9a0ab134425b0edc8eb0491be99c37dd33a9633\nIMG-A469E90C,SEALED,fe6349e1050c49d772173f31fcc65774183b55e8d9a6ecf4e78538b42aad3421\nIMG-9BF6D225,SEALED,1f62525fdb3ed928cd48502601b9ee80fdeda3f69ef4924599631c5e8da8ee54",
+      "/evidence/IMG-61C41061.txt": "SIMULATED FORENSIC COPY / IMG-61C41061 / BLOCK 957aadd2e82b6da2b3",
+      "/evidence/IMG-69CE6662.txt": "SIMULATED FORENSIC COPY / IMG-69CE6662 / BLOCK d2e82b6da2b3190871",
+      "/evidence/IMG-967E58AA.txt": "SIMULATED FORENSIC COPY / IMG-967E58AA / BLOCK add2e82b6da2b31908 INCOMPLETE",
+      "/evidence/IMG-9BF6D225.txt": "SIMULATED FORENSIC COPY / IMG-9BF6D225 / BLOCK 2b6da2b3190871890b",
+      "/evidence/IMG-A469E90C.txt": "SIMULATED FORENSIC COPY / IMG-A469E90C / BLOCK e82b6da2b319087189",
+      "/evidence/IMG-E4F99DEE.txt": "SIMULATED FORENSIC COPY / IMG-E4F99DEE / BLOCK 7aadd2e82b6da2b319 INCOMPLETE"
+    },
+    "answers": [
+      "IMG-E4F99DEE",
+      "7189d3ae7685afdcbdb5bf4cbc95d55872cc7e5496cc3b9fcb5c9dd343f951d4",
+      "IMG-E4F99DEE|638cf562ad178d31ad2427ea98390a98ff0223996784c16fb5e11a4ee0eef2c6|QUARANTINE_COPY"
+    ]
   }
 }

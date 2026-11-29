@@ -15,6 +15,9 @@ const catalog={
 11:['Phantom Identity',['DC','IR'],['IR','CI'],['PR.AA','DE.AE','RS.AN'],['Korelacja zdarzeń IAM','Analiza MFA i zmian ról','Reakcja na naruszenie tożsamości']],
 13:['Broken Custody',['DF'],['DF'],['RS.AN'],['Łańcuch dowodowy','Integralność materiału']],
 15:['Privilege Drift',['SS'],['IR'],['PR.AA'],['Przegląd uprawnień i wyjątków']],
+17:['Retention Gap',['SS'],['IR'],['DE.CM'],['Retencja logów i odstępstwa']],
+18:['Certificate Watch',['SS'],['CI'],['PR.PS'],['Monitoring certyfikatów']],
+19:['Sealed Image',['DF'],['DF'],['RS.AN'],['Stan kopii dowodowej']],
 16:['Clock Skew',['IR'],['IR'],['RS.AN'],['Korelacja zdarzeń i normalizacja czasu']],
 14:['Recovery Window',['SS'],['IR'],['RC.RP'],['Weryfikacja kopii','Ocena próby odtworzenia']],
 12:['Malware Autopsy',['DF','DE','IR'],['DF','IR'],['DE.AE','RS.AN'],['Analiza statycznych raportów','Identyfikacja IOC','Ocena reakcji na incydent']]
@@ -51,6 +54,9 @@ const questions = {
 };
 Object.assign(questions,{
   13:['Porównaj rejestr przekazania z polityką. Podaj ID dowodu, którego odbiorca nie pokwitował.', 'Oblicz SHA-256 pliku o tym ID i porównaj z manifestem. Podaj obliczony skrót.', 'Złóż raport ID|PRZYCZYNA|DECYZJA. Przyczyny: MISSING_RECEIPT lub HASH_MISMATCH. Decyzje: RELEASE lub HOLD.'],
+  17:["Podaj ID źródła ze zbyt krótką retencją bez ważnego odstępstwa.","Podaj KLASA|DNI_OBECNE|DNI_WYMAGANE.","Złóż raport ID|BRAKUJĄCE_DNI|DECYZJA. Wybierz EXTEND lub KEEP."],
+  18:["Podaj ID certyfikatu wymagającego odnowienia według polityki.","Podaj SERWIS|DNI_DO_WYGAŚNIĘCIA|STATUS_NASTĘPCY.","Złóż raport ID|WŁAŚCICIEL|DECYZJA. Wybierz RENEW lub MONITOR."],
+  19:["Podaj ID kopii SEALED, której SHA-256 różni się od wpisu w manifeście.","Podaj rzeczywisty SHA-256 treści tej kopii.","Złóż raport ID|OCZEKIWANY_SHA256|DECYZJA. Wybierz QUARANTINE_COPY lub ACCEPT."],
   15:['Podaj ID reguły ACL przyznającej uprawnienie poza rolą bez aktywnego wyjątku.', 'Podaj KONTO|NADMIAROWE_PRAWO|PRAWO_ROLI dla wskazanej reguły.', 'Złóż raport ID_REGUŁY|STATUS_WYJĄTKU|DECYZJA. Wybierz KEEP, REVOKE_EXPORT lub REVOKE_ALL zgodnie z zasadą minimalnych uprawnień.'],
   16:['Podaj identyfikator trace, w którym wystąpił alert integralności.', 'Przelicz czas każdego zdarzenia tego śladu na UTC. Wpisz trzy ID zdarzeń od najwcześniejszego, rozdzielając je przecinkiem.', 'Złóż raport TRACE|POCZĄTEK_UTC|KONIEC_UTC|CZAS_TRWANIA. Użyj sekund od początku ćwiczenia.'],
   14:['Wybierz najświeższą poprawnie przetestowaną kopię zgodną z RPO i RTO. Podaj jej ID.', 'Sprawdź integralność wybranej kopii względem manifestu. Podaj rzeczywisty SHA-256 pliku.', 'Złóż raport ID|WIEK_MIN|CZAS_ODTWORZENIA_MIN|DECYZJA. Wybierz RESTORE lub REJECT.'],
@@ -122,6 +128,13 @@ function caseFiles(files) {
   select.onchange=show;show();panel.append(select,body);if(files['/evidence/manifest.csv'])panel.append(verify,digest);return panel;
 }
 const nicePolish = {
+  K0971:'Znajomość zasad i procedur rejestrowania zdarzeń.',
+  S0532:'Umiejętność analizowania konfiguracji oprogramowania.',
+  T1578:'Monitorować konfiguracje systemów i serwerów.',
+  K1239:'Znajomość zasad i praktyk zarządzania certyfikatami.',
+  K0796:'Znajomość zasad i procedur zabezpieczania dowodów cyfrowych.',
+  S0757:'Umiejętność weryfikacji integralności plików.',
+  T1542:'Dokumentować pierwotny stan dowodów cyfrowych.',
   K0685:'Znajomość zasad i praktyk kontroli dostępu.',
   S0950:'Umiejętność przeglądania list kontroli dostępu i reguł zapory sieciowej.',
   T1548:'Ocenić, czy mechanizmy kontroli dostępu są odpowiednie.',
