@@ -1,0 +1,2 @@
+ALTER TABLE agc_ctf_private.assessment_stage_evidence DROP CONSTRAINT assessment_stage_evidence_difficulty_check, ADD CONSTRAINT assessment_stage_evidence_difficulty_check CHECK (difficulty BETWEEN 1 AND 10);
+ALTER TABLE agc_ctf_private.assessment_stage_map DROP CONSTRAINT assessment_stage_map_difficulty_check, ADD CONSTRAINT assessment_stage_map_difficulty_check CHECK (difficulty BETWEEN 1 AND 10);
