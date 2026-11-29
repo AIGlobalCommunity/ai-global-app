@@ -30,5 +30,29 @@
       "909b3fd4cddcf7e58a32341bfcc60a07354338a9a14c187cd90abe9574e459b9",
       "BKP-5014DA70A6|14|14|RESTORE"
     ]
+  },
+  "15": {
+    "files": {
+      "/evidence/acl.csv": "rule,account,role,permission\nACL-A910B9B4,U-A910B9B4,READER,READ\nACL-62D93218,U-62D93218,READER,READ\nACL-4B5BFA83,U-4B5BFA83,READER,EXPORT\nACL-5454DE97,U-5454DE97,READER,EXPORT\nACL-B9A814AA,U-B9A814AA,READER,READ",
+      "/evidence/policy.txt": "READER: READ. EXPORT requires an ACTIVE exception for that rule. Remove only the excess permission. Preserve READ.",
+      "/evidence/exceptions.csv": "rule,status\nACL-A910B9B4,NONE\nACL-62D93218,NONE\nACL-4B5BFA83,EXPIRED\nACL-5454DE97,ACTIVE\nACL-B9A814AA,NONE"
+    },
+    "answers": [
+      "ACL-4B5BFA83",
+      "U-4B5BFA83|EXPORT|READ",
+      "ACL-4B5BFA83|EXPIRED|REVOKE_EXPORT"
+    ]
+  },
+  "16": {
+    "files": {
+      "/evidence/clocks.csv": "source,offset_sec\nidentity,58\nproxy,-37\nstorage,16",
+      "/evidence/events.csv": "event,source,local_sec,trace,observation\nEV-C79140A4,proxy,185,TR-2FAFAF6E,OBJECT_READ\nEV-EFC8A5DF,storage,254,TR-2FAFAF6E,CHECK_OK\nEV-075B8024,identity,275,TR-2FAFAF6E,SESSION_OPEN\nEV-EC77112A,proxy,187,TR-CFADC34E,OBJECT_READ\nEV-A2E8E0D9,storage,255,TR-CFADC34E,INTEGRITY_ALERT\nEV-57A2A4F5,identity,277,TR-CFADC34E,SESSION_OPEN\nEV-439B7AF5,proxy,201,TR-D049A84E,OBJECT_READ\nEV-6457C103,storage,264,TR-D049A84E,CHECK_OK\nEV-32293A2D,identity,291,TR-D049A84E,SESSION_OPEN\nEV-BD343CD2,proxy,199,TR-4BA7051C,OBJECT_READ\nEV-D86AA461,storage,264,TR-4BA7051C,CHECK_OK\nEV-0BBE1324,identity,289,TR-4BA7051C,SESSION_OPEN\nEV-F53725F6,proxy,185,TR-612C4261,OBJECT_READ\nEV-3823A44C,storage,249,TR-612C4261,CHECK_OK\nEV-DC3E9A96,identity,275,TR-612C4261,SESSION_OPEN",
+      "/evidence/policy.txt": "Source clocks: local_sec = UTC_sec + offset_sec. Examine the trace ending in INTEGRITY_ALERT. Report UTC seconds since the start of the exercise."
+    },
+    "answers": [
+      "TR-CFADC34E",
+      "EV-57A2A4F5,EV-EC77112A,EV-A2E8E0D9",
+      "TR-CFADC34E|219|239|20"
+    ]
   }
 }

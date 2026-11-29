@@ -78,13 +78,14 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:14},(_,i)=>i+1)) {
+for (const mission of Array.from({length:16},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
     if (row.framework === 'nice') {
       const element = nice.elements.find(e => e.element_identifier === row.element_id);
       assert.ok(element && element.text);
+      assert.equal(row.description, element.text);
       kinds.add(element.element_type);
       assert.ok(nice.relationships.some(rel => rel.dest_element_identifier === row.element_id && (rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-'))));
     } else {
@@ -95,4 +96,4 @@ for (const mission of Array.from({length:14},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP014 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP016 catalog identifiers, work roles, T/K/S and ECSF coverage.');

@@ -14,6 +14,8 @@ const catalog={
 10:['Fragmented Signal',['DF','DE'],['DF'],['RS.AN'],['Analiza HEX i offsetów','Weryfikacja integralności','Rekonstrukcja bloków']],
 11:['Phantom Identity',['DC','IR'],['IR','CI'],['PR.AA','DE.AE','RS.AN'],['Korelacja zdarzeń IAM','Analiza MFA i zmian ról','Reakcja na naruszenie tożsamości']],
 13:['Broken Custody',['DF'],['DF'],['RS.AN'],['Łańcuch dowodowy','Integralność materiału']],
+15:['Privilege Drift',['SS'],['IR'],['PR.AA'],['Przegląd uprawnień i wyjątków']],
+16:['Clock Skew',['IR'],['IR'],['RS.AN'],['Korelacja zdarzeń i normalizacja czasu']],
 14:['Recovery Window',['SS'],['IR'],['RC.RP'],['Weryfikacja kopii','Ocena próby odtworzenia']],
 12:['Malware Autopsy',['DF','DE','IR'],['DF','IR'],['DE.AE','RS.AN'],['Analiza statycznych raportów','Identyfikacja IOC','Ocena reakcji na incydent']]
 };
@@ -49,6 +51,8 @@ const questions = {
 };
 Object.assign(questions,{
   13:['Porównaj rejestr przekazania z polityką. Podaj ID dowodu, którego odbiorca nie pokwitował.', 'Oblicz SHA-256 pliku o tym ID i porównaj z manifestem. Podaj obliczony skrót.', 'Złóż raport ID|PRZYCZYNA|DECYZJA. Przyczyny: MISSING_RECEIPT lub HASH_MISMATCH. Decyzje: RELEASE lub HOLD.'],
+  15:['Podaj ID reguły ACL przyznającej uprawnienie poza rolą bez aktywnego wyjątku.', 'Podaj KONTO|NADMIAROWE_PRAWO|PRAWO_ROLI dla wskazanej reguły.', 'Złóż raport ID_REGUŁY|STATUS_WYJĄTKU|DECYZJA. Wybierz KEEP, REVOKE_EXPORT lub REVOKE_ALL zgodnie z zasadą minimalnych uprawnień.'],
+  16:['Podaj identyfikator trace, w którym wystąpił alert integralności.', 'Przelicz czas każdego zdarzenia tego śladu na UTC. Wpisz trzy ID zdarzeń od najwcześniejszego, rozdzielając je przecinkiem.', 'Złóż raport TRACE|POCZĄTEK_UTC|KONIEC_UTC|CZAS_TRWANIA. Użyj sekund od początku ćwiczenia.'],
   14:['Wybierz najświeższą poprawnie przetestowaną kopię zgodną z RPO i RTO. Podaj jej ID.', 'Sprawdź integralność wybranej kopii względem manifestu. Podaj rzeczywisty SHA-256 pliku.', 'Złóż raport ID|WIEK_MIN|CZAS_ODTWORZENIA_MIN|DECYZJA. Wybierz RESTORE lub REJECT.'],
   3:['Z dziennika gateway:/logs/capture.log odczytaj ID odrzuconego fragmentu.','Użyj soc:/evidence/order.csv. Połącz treści zaakceptowanych fragmentów bez separatorów i podaj strumień przed transformacją.','Zapisz raport METODA|FLAGA. Dla odwrócenia znaków użyj nazwy REVERSE.'],
   4:['Wskaż ID fragmentu odrzuconego w dzienniku przechwycenia.','Według order.csv połącz treści w jeden strumień HEX. Podaj wynik przed dekodowaniem.','Zapisz raport METODA+METODA|FLAGA. Nazwy operacji to HEX dla dekodowania i REVERSE dla odwrócenia znaków.'],
@@ -115,7 +119,18 @@ function caseFiles(files) {
       if(select.value===path)digest.textContent=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
     }catch{digest.textContent='Nie udało się obliczyć skrótu.'}
   };
-  select.onchange=show;show();panel.append(select,body,verify,digest);return panel;
+  select.onchange=show;show();panel.append(select,body);if(files['/evidence/manifest.csv'])panel.append(verify,digest);return panel;
+}
+const nicePolish = {
+  K0685:'Znajomość zasad i praktyk kontroli dostępu.',
+  S0950:'Umiejętność przeglądania list kontroli dostępu i reguł zapory sieciowej.',
+  T1548:'Ocenić, czy mechanizmy kontroli dostępu są odpowiednie.',
+  K0817:'Znajomość narzędzi i technik korelacji zdarzeń.',
+  S0859:'Umiejętność korelowania zdarzeń.',
+  T1489:'Skorelować dane dotyczące incydentu.'
+};
+function niceDescription(id,statement){
+  return statement+(nicePolish[id]?' · PL: '+nicePolish[id]:'');
 }
 async function missionAssessment(mission,files) {
   detail.replaceChildren();
@@ -142,7 +157,7 @@ async function missionAssessment(mission,files) {
     function paint() {
       const stage=Number(detail.dataset.validatedStage||0);
       tracking.replaceChildren(summary);
-      for(const r of rows) tracking.append(el('p',(r.stage<=stage?'✓ ':'')+'Etap '+r.stage+' · '+(r.framework==='nice'?'NIST NICE':'ENISA ECSF')+' · '+r.element_id+' · '+r.weight+' p.p.'));
+      for(const r of rows) tracking.append(el('p',(r.stage<=stage?'✓ ':'')+'Etap '+r.stage+' · '+(r.framework==='nice'?'NIST NICE':'ENISA ECSF')+' · '+r.element_id+(r.framework==='nice'&&r.description?' — '+niceDescription(r.element_id,r.description):'')+' · '+r.weight+' p.p.'));
     }
     if(!tracking.isConnected)return;
     paint();
@@ -160,7 +175,11 @@ function itemMeter(key){const d=el('div',undefined,'passport-role-meter');for(co
 function passport(title,version,count,total){panel.dataset.passport=view;const hero=el('header',undefined,'passport-hero');const mark=el('div','G / CYBER PASSPORT','passport-mark');hero.append(mark,el('h2',title),el('p',version+' • Osobisty profil szkoleniowy GENESIS'));const stats=el('div',undefined,'passport-stats');for(const [v,l] of [[count,'Role zawodowe'],[total,'Wymagania ról'],[[...earned.keys()].filter(k=>k.startsWith(view==='nice'?'nice:':'ecsf:')).length,'Elementy z dowodem']]){const b=el('div');b.append(el('strong',String(v)),el('span',l));stats.append(b)}hero.append(stats,el('small','Postęp obliczany z dowodów zaakceptowanych przez serwer.'));panel.replaceChildren(hero)}
 function roleMeter(d,total,done=0){const pctRole=total?100*done/total:0;const meter=el('div',undefined,'role-overview');const ring=el('div',pctRole.toFixed(1)+'%','role-ring');ring.style.setProperty('--p',pctRole+'%');const info=el('div');info.append(el('strong',done.toFixed(2)+' / '+total),el('small','Ekwiwalent pokrycia szkoleniowego'));meter.append(ring,info);d.querySelector('summary').append(meter)}
 function groupMeter(g,label,keys){const n=keys.length,p=n?keys.reduce((s,k)=>s+pct(k),0)/n:0;const summary=el('summary',label+' · '+n+' elementów');const bar=el('progress');bar.max=100;bar.value=p;summary.append(el('small',p.toFixed(1)+'% pokrycia'),bar);g.classList.add('passport-group');g.append(summary)}
-function competencyCard(key,id,description){const card=el('section',undefined,'passport-element');const top=el('div',undefined,'element-top');const kind=key.startsWith('nice:')?({T:'TASK',K:'KNOWLEDGE',S:'SKILL'}[id[0]]||''):'';top.append(el('strong',id),el('small',kind),el('span',pct(key)+'%'));card.append(top,el('p',description));if(key==='nice:S0626')card.append(el('small','Umiejętność rozpoznawania popularnych technik kodowania.'));if(key==='nice:K1094')card.append(el('small','Wiedza dotycząca danych szesnastkowych.'));if(key==='ecsf:skills:Collect information while preserving its integrity')card.append(el('small','Pozyskiwanie informacji z zachowaniem jej integralności.'));card.append(itemMeter(key));card.append(el('small','Ścieżka rozwoju kompetencji'));const steps=el('div',undefined,'competency-path');for(const threshold of [20,40,60,80,100]){const step=el('div',undefined,'path-step');const reached=pct(key)>=threshold;step.append(el('strong',reached?'✓':threshold+'% ',reached?'path-reached':'path-pending'),el('small',threshold+'%'));steps.append(step)}card.append(steps);const missions=el('div',undefined,'element-missions path-missions');missions.append(el('h4','Powiązane misje'));const matches=stageMap.filter(r=>r.framework+':'+r.element_id===key);
+function competencyCard(key,id,description){if(key.startsWith('nice:')){
+ const code=key.slice(5);
+ const statement=official?.index.get(code)?.text||stageMap.find(row=>row.framework==='nice'&&row.element_id===code)?.description||description;
+ description=niceDescription(code,statement);
+}const card=el('section',undefined,'passport-element');const top=el('div',undefined,'element-top');const kind=key.startsWith('nice:')?({T:'TASK',K:'KNOWLEDGE',S:'SKILL'}[id[0]]||''):'';top.append(el('strong',id),el('small',kind),el('span',pct(key)+'%'));card.append(top,el('p',description));if(key==='nice:S0626')card.append(el('small','Umiejętność rozpoznawania popularnych technik kodowania.'));if(key==='nice:K1094')card.append(el('small','Wiedza dotycząca danych szesnastkowych.'));if(key==='ecsf:skills:Collect information while preserving its integrity')card.append(el('small','Pozyskiwanie informacji z zachowaniem jej integralności.'));card.append(itemMeter(key));card.append(el('small','Ścieżka rozwoju kompetencji'));const steps=el('div',undefined,'competency-path');for(const threshold of [20,40,60,80,100]){const step=el('div',undefined,'path-step');const reached=pct(key)>=threshold;step.append(el('strong',reached?'✓':threshold+'% ',reached?'path-reached':'path-pending'),el('small',threshold+'%'));steps.append(step)}card.append(steps);const missions=el('div',undefined,'element-missions path-missions');missions.append(el('h4','Powiązane misje'));const matches=stageMap.filter(r=>r.framework+':'+r.element_id===key);
 for(const row of matches){const button=el('button','OP'+String(row.mission).padStart(3,'0')+' · etap '+row.stage+' · '+row.weight+' p.p.','path-mission');button.onclick=()=>{show(false);window.genesisOpenMission(row.mission)};missions.append(button)}
 if(!matches.length)missions.append(el('small','Brak przypisanej misji'));card.append(missions);return card}
 let activeCareer=null;window.genesisPickRole=async function(framework){show(false);const root=$('role-picker');$('career-training').hidden=true;root.hidden=false;root.replaceChildren(el('h2','Wybierz rolę zawodową'),el('p','Ładowanie katalogu…'));try{const response=await fetch(framework==='nice'?'./genesis-nice-official.json':'./genesis-ecsf-official.json');if(!response.ok)throw Error('Nie można pobrać katalogu');const data=await response.json();const roles=framework==='nice'?data.elements.filter(x=>x.element_type==='work_role').map(x=>({id:x.element_identifier,name:x.title,keys:[...new Set(data.relationships.filter(y=>y.source_element_identifier===x.element_identifier&&/^[TKS][0-9]+$/.test(y.dest_element_identifier)).map(y=>'nice:'+y.dest_element_identifier))]})):data.roles.map(x=>({id:x.id,name:x.title,keys:['tasks','knowledge','skills'].flatMap(k=>[...new Set(x[k])].map(v=>'ecsf:'+k+':'+v))}));const select=el('select');for(const r of roles){const o=el('option',r.name+' · '+r.id);o.value=r.id;select.append(o)}const start=el('button','ROZPOCZNIJ SZKOLENIE W TEJ ROLI');root.replaceChildren(el('h2',framework==='nice'?'NIST NICE — wybierz rolę':'ENISA ECSF — wybierz profil'),select,start);start.onclick=async()=>{start.disabled=true;try{const r=roles.find(x=>x.id===select.value);if(!r||!r.keys.length)throw Error('Brak elementów roli');const result=await assessmentRpc('agc_ctf_career',{p_action:'save',p_framework:framework,p_role:r.id,p_elements:r.keys.map(k=>k.slice(framework.length+1))});activeCareer={name:r.name,keys:r.keys,result,description:framework==='nice'?data.elements.find(x=>x.element_identifier===r.id)?.text:[data.roles.find(x=>x.id===r.id)?.mission,data.roles.find(x=>x.id===r.id)?.summary].filter(Boolean).join(' '),descriptions:framework==='nice'?new Map(data.elements.map(x=>['nice:'+x.element_identifier,x.text||x.title])):new Map()};root.hidden=true;await refreshEarned();renderCareer()}catch(e){root.append(el('p',e.message))}finally{start.disabled=false}}}catch(e){root.replaceChildren(el('p',e.message))}};
