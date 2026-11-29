@@ -1,0 +1,204 @@
+create function agc_ctf_private.finale_case(m integer, secret text)
+returns jsonb language plpgsql immutable strict set search_path='' as $$
+declare
+ seed bytea:=sha256(convert_to(secret||':'||m,'UTF8'));
+ ref text:=upper(substr(encode(seed,'hex'),1,6)); files jsonb; answers text[]; review text;
+ a int:=65+get_byte(seed,4)%26; b int:=65+get_byte(seed,5)%26;
+ gap int:=6+get_byte(seed,11)%19; parity int:=(a#b)#(get_byte(seed,10)%2); verdict text:=case when parity=(a#b) then 'VALID' else 'HOLD' end; word text; bits text; tp int:=12+get_byte(seed,6)%8; fp int:=1+get_byte(seed,7)%3;
+ lim int:=fp+1; threshold int:=55+get_byte(seed,8)%11;
+ t int:=480+get_byte(seed,9)%140; asset text:='RLY-'||ref;
+ first_id text:='OBS-'||substr(ref,1,3); last_id text:='ACK-'||substr(ref,4,3);
+begin
+case m
+when 23 then
+ word:=chr(a)||chr(b);bits:=a::bit(8)::text||b::bit(8)::text;
+ files:=jsonb_build_object('/evidence/frame.txt','FRAME '||ref||chr(10)||'B '||translate(substr(bits,9,8),'01','.X')||chr(10)||'P '||translate(parity::bit(8)::text,'01','.X')||chr(10)||'A '||translate(substr(bits,1,8),'01','.X'),
+ '/evidence/decoder.txt','A potem B = dane. P = kontrola XOR obu wierszy. Czytaj od lewej (128,64,32,16,8,4,2,1). X=1, kropka=0. ASCII: A=65, B=66, ..., Z=90. Jeśli XOR zgadza się z P, oznacz VALID, w przeciwnym razie HOLD.');
+ answers:=array[bits,a||'|'||b,ref||'|'||word||'|'||verdict];
+ review:=format('W ramce %s wiersz B wydrukowano jako pierwszy. Nagłówki wyznaczają kolejność A, B. Zapis pikseli daje %s oraz %s. Po zsumowaniu wag otrzymujesz %s i %s, czyli litery %s. XOR tych bajtów wynosi %s przy wartości P równej %s. Do raportu wpisujesz %s. Kontrola wykrywa część błędów transmisji, lecz nie potwierdza tożsamości nadawcy.',ref,substr(bits,1,8),substr(bits,9),a,b,word,(a#b)::bit(8),parity::bit(8),verdict);
+when 24 then
+ files:=jsonb_build_object('/evidence/validation.csv',format(E'prog,TP,FP,FN,TN\n%s,%s,%s,1,%s\n%s,%s,%s,4,%s\n%s,%s,%s,2,%s',threshold-15,tp+1,lim+2,30-lim-2,threshold+15,tp-2,0,30,threshold,tp,fp,30-fp),
+ '/evidence/mandate.txt',format('Próba %s. Dyżur może obsłużyć maksymalnie %s fałszywych alarmów. W granicach tego budżetu maksymalizuj TP. TP = wykryte incydenty, FP = fałszywe alarmy, FN = pominięte incydenty, TN = poprawnie pominięte przypadki neutralne. Pilot zachowuje kontrolę człowieka.',ref,lim));
+ answers:=array[threshold::text,tp||'|'||fp||'|2',ref||'|'||threshold||'|'||(lim-fp)||'|PILOT'];
+ review:=format('Zespół może przyjąć %s fałszywych alarmów. Próg %s wykrywa więcej incydentów, ale generuje %s fałszywych alarmów. Próg %s daje zero FP kosztem %s przeoczeń. Przy progu %s znajdujesz %s incydentów, %s fałszywych alarmów i 2 przeoczenia. Zostaje %s wolne miejsce. Decyzja PILOT dotyczy tej próby. Po zmianie profilu ruchu powtórz pomiar przed rozszerzeniem wdrożenia.',lim,threshold-15,lim+2,threshold+15,4,threshold,tp,fp,lim-fp);
+when 25 then
+ files:=jsonb_build_object('/evidence/dispatch.txt',format(E'08:00 — początek zmiany. Wszystkie czasy poniżej są minutami od północy UTC.\n%s m=%s zasób=%s dyspozytor potwierdza izolację; test odtworzenia nadal oczekuje.\nSIM-%s m=%s zasób=LAB ćwiczenie; przywrócenie potwierdzone w środowisku treningowym.\n%s m=%s zasób=%s SOC potwierdza przerwę w odbiorze sygnału.',last_id,t+gap,asset,ref,t+gap+2,first_id,t,asset),
+ '/evidence/handover.txt','Kierownik zmiany wymaga dwóch identyfikatorów meldunków produkcyjnych od najwcześniejszego. Rozróżnij POTWIERDZONĄ izolację (CONTAINED) od potwierdzonego odtworzenia (RESTORED). Jeśli test produkcyjny oczekuje, przekaż sprawę zespołowi SRE z zadaniem VERIFY_RESTORE. Po udanym teście sprawę można zamknąć jako CLOSE.');
+ answers:=array[first_id||','||last_id,asset||'|'||(t+gap-t)||'|CONTAINED',asset||'|SRE|VERIFY_RESTORE'];
+ review:=format('Meldunek %s z minuty %s potwierdził utratę sygnału dla %s. Dopiero %s z minuty %s potwierdził izolację. Między tymi faktami upłynęło %s minut. Późniejszy sukces dotyczył LAB. Status produkcji pozostaje CONTAINED. SRE przejmuje sprawę, wykonuje test odtworzenia i dołącza wynik przed zamknięciem. W meldunku odróżnij zaobserwowany fakt, decyzję i brakujący dowód.',first_id,t,asset,last_id,t+gap,gap);
+else raise exception 'Nieobsługiwana misja';
+end case;
+return jsonb_build_object('files',files,'answers',answers,'review',review||chr(10)||'Zapis etapów: '||array_to_string(answers,' → '));
+end $$;
+revoke all on function agc_ctf_private.finale_case(integer,text) from public,anon,authenticated;
+insert into agc_ctf_private.operation_catalog(mission,title,difficulty,ready) values (23,'Raster Echo',7,true),(24,'Threshold Watch',8,true),(25,'Last Dispatch',9,true);
+CREATE OR REPLACE FUNCTION public.agc_ctf(p_action text, p_mission integer DEFAULT 1, p_answer text DEFAULT ''::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare me uuid:=auth.uid(); bal bigint; rec agc_ctf_private.progress%rowtype; code text; mode int; clue text;
+begin
+if me is null or not exists(select 1 from auth.users where id=me and not is_anonymous) then raise exception 'Zaloguj się na stałe konto'; end if;
+if p_action='status' then return jsonb_build_object('balance',public.agc_coin_balance(),'tester',agc_ctf_private.is_tester(me),'available_missions',(select count(*) from agc_ctf_private.operation_catalog where ready),'missions',coalesce((select jsonb_agg(jsonb_build_object('mission',mission,'solved',solved) order by mission) from agc_ctf_private.progress where member_id=me),'[]'::jsonb)); end if;
+if p_mission is null or not exists(select 1 from agc_ctf_private.operation_catalog where mission=p_mission and ready) then raise exception 'Operacja planowana — jeszcze niedostępna'; end if;
+perform pg_advisory_xact_lock(731971);
+select * into rec from agc_ctf_private.progress where member_id=me and mission=p_mission;
+if not found then
+if p_action<>'unlock' then raise exception 'Odblokuj misję'; end if;
+if not agc_ctf_private.is_tester(me) and p_mission>1 and not exists(select 1 from agc_ctf_private.progress where member_id=me and mission=p_mission-1 and solved) then raise exception 'Ukończ poprzednią misję'; end if;
+select coalesce(sum(amount),0) into bal from public.agc_coin_ledger where member_id=me;
+if p_mission>10 and not agc_ctf_private.is_tester(me) and bal<10 then raise exception 'Za mało GCO'; end if;
+if p_mission>10 and not agc_ctf_private.is_tester(me) then insert into public.agc_coin_ledger(member_id,amount,reason,request_id) values(me,-10,'Cyber War CTF: '||p_mission,gen_random_uuid()); end if;
+insert into agc_ctf_private.progress(member_id,mission,secret) values(me,p_mission,replace(gen_random_uuid()::text,'-','')) returning * into rec;
+end if;
+code:='GENESIS{'||substr(rec.secret,1,8+p_mission/4)||'}'; mode:=(p_mission-1)%10;
+if p_action='submit' then if p_mission=1 and not rec.solved and not exists(select 1 from agc_ctf_private.foundation_stage where member_id=me and mission=1 and version=2 and stage=5) then raise exception 'Ukończ raport OP001';end if; if (p_mission between 3 and 8 or p_mission between 13 and 25) and not rec.solved and not exists(select 1 from agc_ctf_private.foundation_stage where member_id=me and mission=p_mission and version=1 and stage=3) then raise exception 'Ukończ trzy etapy operacji'; end if; if p_mission=2 and not rec.solved and not exists(select 1 from agc_ctf_private.foundation_stage where member_id=me and mission=2 and stage=5 and version=1) then raise exception 'Ukończ raport OP002'; end if; if p_mission in (9,10,11,12) and not exists (select 1 from agc_ctf_private.lab_state where member_id=me and mission=p_mission and stage=3) then raise exception 'Ukończ etapy analizy przed zatwierdzeniem flagi'; end if;
+if rec.last_attempt>now()-interval '2 seconds' then raise exception 'Odczekaj 2 sekundy'; end if;
+update agc_ctf_private.progress set last_attempt=now(),solved=solved or trim(p_answer)=code where member_id=me and mission=p_mission returning * into rec;
+return jsonb_build_object('solved',rec.solved);
+end if;
+if p_action not in ('unlock','open') then raise exception 'Nieznana operacja'; end if;
+if p_mission between 23 and 25 then return jsonb_build_object('mission',p_mission,'mode',mode,'files',agc_ctf_private.finale_case(p_mission,rec.secret)->'files','solved',rec.solved,'balance',public.agc_coin_balance());end if;
+if p_mission between 20 and 22 then return jsonb_build_object('mission',p_mission,'mode',mode,'files',agc_ctf_private.continuity_case(p_mission,rec.secret)->'files','solved',rec.solved,'balance',public.agc_coin_balance());end if;
+if p_mission between 17 and 19 then return jsonb_build_object('mission',p_mission,'mode',mode,'files',agc_ctf_private.assurance_case(p_mission,rec.secret)->'files','solved',rec.solved,'balance',public.agc_coin_balance());end if;
+if p_mission in (15,16) then return jsonb_build_object('mission',p_mission,'mode',mode,'files',agc_ctf_private.audit_case(p_mission,rec.secret)->'files','solved',rec.solved,'balance',public.agc_coin_balance());end if;
+if p_mission in (13,14) then return jsonb_build_object('mission',p_mission,'mode',mode,'files',agc_ctf_private.recovery_case(p_mission,rec.secret)->'files','solved',rec.solved,'balance',public.agc_coin_balance());end if;
+clue:=case mode when 0 then encode(convert_to(code,'UTF8'),'hex') when 1 then encode(convert_to(code,'UTF8'),'base64') when 2 then reverse(code) when 3 then encode(convert_to(reverse(code),'UTF8'),'hex') when 4 then '2026-11-27 INFO health=ok'||chr(10)||'2026-11-27 WARN incident=confirmed evidence='||code||chr(10)||'2026-11-27 INFO health=ok' when 5 then jsonb_build_object('status','quarantined','evidence',code)::text when 6 then 'src,dst,action,payload'||chr(10)||'192.0.2.1,192.0.2.20,allow,heartbeat'||chr(10)||'192.0.2.30,192.0.2.40,deny,'||code when 7 then '[public]'||chr(10)||'debug=false'||chr(10)||'[incident]'||chr(10)||'artifact='||code when 8 then '<report><status>confirmed</status><evidence>'||code||'</evidence></report>' else 'sequence=3:'||substr(code,9)||chr(10)||'sequence=1:'||substr(code,1,4)||chr(10)||'sequence=2:'||substr(code,5,4) end;
+if p_mission in (9,10,11,12) then clue:='R17_SERVER_LAB'; end if; return jsonb_build_object('mission',p_mission,'mode',mode,'case_tag',case when p_mission between 3 and 8 then substr(rec.secret,19,8) end,'signal_id',case when p_mission=2 then substr(rec.secret,9,8) end,'clue',clue,'solved',rec.solved,'balance',public.agc_coin_balance());
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.agc_ctf_operation_stage(p_mission integer, p_action text, p_stage integer, p_answer text DEFAULT ''::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ me uuid:=auth.uid(); r agc_ctf_private.progress%rowtype; s integer; tag text; flag text;
+ stream text; digest_hex text; expected text[]; accepted boolean:=false;
+begin
+ if me is null or not exists(select 1 from auth.users where id=me and not is_anonymous) then raise exception 'Zaloguj się'; end if;
+ if p_mission is null or (p_mission not between 3 and 8 and p_mission not between 13 and 25) or p_action is null or p_action not in ('state','answer') then raise exception 'Nieobsługiwana operacja'; end if;
+ perform pg_advisory_xact_lock(731971);
+ select * into strict r from agc_ctf_private.progress where member_id=me and mission=p_mission;
+ insert into agc_ctf_private.foundation_stage(member_id,mission,stage,version) values(me,p_mission,0,1) on conflict do nothing;
+ select stage into strict s from agc_ctf_private.foundation_stage where member_id=me and mission=p_mission for update;
+ if p_action='answer' and p_stage=s and s<3 then
+  tag:=substr(r.secret,19,8);
+  flag:='GENESIS{'||substr(r.secret,1,8+p_mission/4)||'}';
+  case p_mission
+   when 23,24,25 then expected:=array(select jsonb_array_elements_text(agc_ctf_private.finale_case(p_mission,r.secret)->'answers'));
+   when 20,21,22 then expected:=array(select jsonb_array_elements_text(agc_ctf_private.continuity_case(p_mission,r.secret)->'answers'));
+   when 17,18,19 then expected:=array(select jsonb_array_elements_text(agc_ctf_private.assurance_case(p_mission,r.secret)->'answers'));
+   when 15,16 then expected:=array(select jsonb_array_elements_text(agc_ctf_private.audit_case(p_mission,r.secret)->'answers'));
+   when 13,14 then expected:=array(select jsonb_array_elements_text(agc_ctf_private.recovery_case(p_mission,r.secret)->'answers'));
+   when 3,4 then
+    stream:=case when p_mission=3 then reverse(flag) else encode(convert_to(reverse(flag),'UTF8'),'hex') end;
+    expected:=array[tag||'-x',stream,case when p_mission=3 then 'REVERSE' else 'HEX+REVERSE' end||'|'||flag];
+   when 5 then expected:=array['REQ-'||tag,'identity,proxy,endpoint','usr-'||(100+(3+get_byte(decode(tag,'hex'),0)%7)%5)||'|REQ-'||tag||'|CONTAIN'];
+   when 6 then
+    stream:=jsonb_build_object('status','quarantined','evidence',flag)::text;
+    digest_hex:=encode(sha256(convert_to(stream,'UTF8')),'hex');
+    expected:=array['DOC-'||tag,digest_hex,'DOC-'||tag||'|'||flag||'|PRESERVE'];
+   when 7 then expected:=array['F-'||tag,'192.0.2.45|198.51.100.77|DNS','F-'||tag||'|'||flag];
+   when 8 then expected:=array['CHK-001,CHK-003,CHK-005,CHK-009','/srv/genesis/keys.env|0644|0600','GCW-'||tag||'|'||flag||'|REMEDIATE'];
+  end case;
+  accepted:=coalesce(trim(p_answer)=expected[s+1],false);
+  if accepted then
+   s:=s+1;
+   update agc_ctf_private.foundation_stage set stage=s where member_id=me and mission=p_mission;
+   perform agc_ctf_private.record_assessment_stage(me,p_mission,s,1);
+  end if;
+ end if;
+ return jsonb_build_object('stage',s,'accepted',accepted,'flag',case when p_mission between 13 and 25 and s=3 then 'GENESIS{'||substr(r.secret,1,8+p_mission/4)||'}' end);
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.agc_ctf_help(p_mission integer, p_action text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare me uuid:=auth.uid(); r agc_ctf_private.progress%rowtype; a agc_ctf_private.assistance%rowtype; m int; flag text; lvl int; cost int; bal bigint; bought boolean; texts text[][]:=array[['Zbadaj ślady transmisji.','Sprawdź gateway, SOC i archive.','Rozpoznaj kodowanie bajtów.','cat /evidence/payload.hex; decode hex <dane>'],['Zbadaj transmisje.','Sprawdź gateway, SOC i vault.','Rozpoznaj kodowanie tekstowe.','ls /signals; decodefile base64 <ścieżka>'],['Ustal kolejność fragmentów.','Sprawdź SOC i workstation.','Połącz fragmenty i odwróć tekst.','cat /evidence/order.csv; joinfiles <ścieżki>; reverse <tekst>'],['Ustal format fragmentów.','Sprawdź SOC i archive.','Połącz, dekoduj HEX i odwróć.','joinfiles <ścieżki>; decode hex <tekst>; reverse <tekst>'],['Skoreluj incydent.','Sprawdź log gateway i SOC.','Powiąż identyfikatory REQ.','cat /logs/incident.log; cat /evidence/correlation.csv'],['Zweryfikuj dowody.','Sprawdź SOC i vault.','Porównaj SHA-256 z manifestem.','cat /evidence/manifest.csv; sha256sum <ścieżka>'],['Zbadaj nietypowy ruch.','Sprawdź gateway i SOC.','Skoreluj przepływy i pakiety.','cat /captures/packets.csv; cat /evidence/flow-index.csv'],['Porównaj konfigurację z polityką.','Sprawdź SOC i gateway.','Wykryj odstępstwa i odtwórz zmiany.','cat /policy/baseline.csv; cat /etc/ssh/sshd_config'],['Skoreluj dokumenty.','Sprawdź archive i manifest SOC.','Porównaj integralność, ticket i czas.','ls /documents; metadata ID; sha256sum ID; timeline'],['Sprawdź integralność bloków.','Sprawdź vault i manifest.','Odrzuć błędne sumy, uporządkuj offsety.','ls /blocks; sha256sum ID; reconstruct ID,ID,...'],['Skoreluj anomalie logowania.','Sprawdź dokumenty IAM w archive.','Powiąż MFA, urządzenie i zmianę roli.','ls; cat ID; timeline; raport DECYZJA|KONTO|DOWODY|TYPY'],['Zbadaj zachowanie artefaktów.','Sprawdź raporty w archive.','Porównaj IOC, procesy i zachowanie.','ls; cat ID; strings ID; hexdump ID'],['Rozdziel integralność pliku i ciągłość przekazania.','Porównaj transfers.csv z manifest.csv na archive.','Sprawdź pokwitowanie odbiorcy, a potem skrót wybranego materiału.','connect archive, cat /evidence/transfers.csv, sha256sum /evidence/ID.txt'],['Porównaj cele odtworzenia po incydencie.','Odczytaj policy.txt i trials.csv na archive.','Odrzuć FAIL i przekroczenia obu limitów. Porównaj wiek pozostałych kopii.','connect archive, cat /evidence/trials.csv, sha256sum /evidence/ID.txt'],['Zacznij od praw roli.','Na archive porównaj acl.csv i exceptions.csv.','Dopasuj wyjątek po ID reguły i sprawdź jego ważność.','cat /evidence/policy.txt i cat /evidence/exceptions.csv'],['Szukaj wspólnego śladu alertu integralności.','Na archive porównaj events.csv i clocks.csv.','Odejmij przesunięcie źródła od czasu lokalnego.','cat /evidence/clocks.csv oraz grep INTEGRITY_ALERT /evidence/events.csv'],['Ustal minimum dla klasy.','Porównaj retention.csv i waivers.csv.','Wyłącz aktywne odstępstwa i oblicz niedobór.','cat /evidence/policy.txt oraz cat /evidence/waivers.csv'],['Sprawdź zakres polityki.','Powiąż certificates.csv i deployments.csv po ID.','Sprawdź stan serwisu i gotowość następcy.','cat /evidence/certificates.csv oraz cat /evidence/deployments.csv'],['Zacznij od statusu pieczęci.','Porównaj manifest.csv z plikami.','Oblicz SHA-256 każdej kopii SEALED.','sha256sum /evidence/ID.txt pozwala sprawdzić rzeczywistą treść.'],['Ustal minutę oceny.','Połącz heartbeats.csv z windows.csv po ID.','Sprawdź, czy okno obejmuje minutę oceny.','W archive odczytaj policy.txt. Od wieku sygnału odejmij limit.'],['Sprawdź stan usługi i grantu osobno.','Powiąż grants.csv z services.csv po ID usługi.','APPROVED pozwala zachować dostęp.','Porównaj wpisy RETIRED z aktywnymi grantami i decyzją właściciela.'],['Odczytaj RTO i identyfikator niedostępnego ośrodka.','Połącz trials.csv z replicas.csv po planie.','Policz różne pozostałe domeny z wynikiem PASS.','Wśród planów spełniających kworum oraz RTO wybierz najkrótszy czas.'],['Sprawdź oznaczenia wierszy w frame.txt. Kolejność wydruku różni się od kolejności transmisji, a jeden wiersz służy odbiornikowi do kontroli.','Otwórz decoder.txt i odszukaj opis A, B oraz P. Skopiuj osobno A i B, zachowując wszystkie kropki. Początkowe zera też zajmują miejsce w bajcie.','Zamień X na 1, a kropki na 0. Dla każdego wiersza zsumuj wagi z decoder.txt tam, gdzie stoi 1. Wyniki pozwolą odczytać dwie litery z tabeli ASCII.','Porównaj kolumny A i B parami. XOR daje 1 tylko przy różnych bitach. Porównaj osiem wyników z P z frame.txt, bo nawet czytelny tekst może mieć błędną kontrolę. Do raportu przenieś identyfikator FRAME.'],['Przeczytaj mandate.txt jak zlecenie od dyżurnego. Najpierw ustal, ile błędnych alarmów zespół może przyjąć. Sama liczba trafień nie rozstrzyga wyboru.','W validation.csv każdy wiersz odpowiada osobnemu progowi tej samej próby. Porównaj FP z budżetem z mandate.txt. Tylko wiersze mieszczące się w budżecie przechodzą dalej.','Wśród dopuszczalnych wierszy wybierz największe TP. W tym samym wierszu odczytaj kolejno TP, FP i FN. FP obciąża dyżur, FN oznacza incydenty przeoczone przez model.','Odejmij FP wybranego progu od budżetu. Połącz ID próby z mandate.txt, próg i pozostały zapas w raporcie. PILOT oznacza próbę pod nadzorem, HOLD oznacza brak dopuszczalnego wariantu.'],['W dispatch.txt ustal, które meldunki dotyczą jednego produkcyjnego przekaźnika. Kierownik zmiany potrzebuje chronologii tego zasobu. Sam najpóźniejszy meldunek może pochodzić z ćwiczenia.','W meldunkach odczytaj zasób i minutę UTC. Odłóż LAB, uporządkuj pozostałe dwa chronologicznie. Numer meldunku identyfikuje dowód, czas wyznacza kolejność.','Odejmij minutę utraty sygnału od minuty potwierdzenia izolacji. W handover.txt sprawdź różnicę między CONTAINED i RESTORED. Status musi odpowiadać ostatniemu potwierdzonemu faktowi z produkcji.','Przeczytaj końcówkę meldunku o izolacji. Jeśli wynik produkcyjnego testu nadal oczekuje, w handover.txt znajdź jego właściciela i czynność do wykonania. Raport ma pozwolić następnej zmianie podjąć pracę bez ponownej analizy całego dziennika.']]; hints text[]:=array['Użyj decode hex.','Użyj decode base64.','Użyj reverse.','Najpierw decode hex, potem reverse.','Szukaj WARN.','Szukaj pola evidence.','Szukaj deny.','Szukaj artifact.','Szukaj elementu evidence.','Ułóż sequence 1, 2, 3.'];
+begin
+if me is null or not exists(select 1 from auth.users where id=me and not is_anonymous) then raise exception 'Zaloguj się'; end if;
+perform pg_advisory_xact_lock(731971);
+if p_action='status' then return jsonb_build_object('points',coalesce((select sum(case when agc_ctf_private.is_tester(me) then 1000 else 1000-200*coalesce(h.hint::int,0)-500*coalesce(h.review::int,0) end) from agc_ctf_private.progress p left join agc_ctf_private.assistance h using(member_id,mission) where p.member_id=me and p.solved),0)); end if;
+if not exists(select 1 from agc_ctf_private.operation_catalog where mission=p_mission and ready) then raise exception 'Operacja planowana'; end if; select * into r from agc_ctf_private.progress where member_id=me and mission=p_mission; if not found then raise exception 'Odblokuj zadanie'; end if;
+insert into agc_ctf_private.assistance(member_id,mission) values(me,p_mission) on conflict do nothing;
+select * into a from agc_ctf_private.assistance where member_id=me and mission=p_mission;
+m:=(p_mission-1)%10+1; flag:='GENESIS{'||substr(r.secret,1,8+p_mission/4)||'}';
+if p_action='hint_status' then return jsonb_build_object('levels',coalesce((select jsonb_agg(level order by level) from agc_ctf_private.hint_purchase where member_id=me and arena=false and mission=p_mission),'[]'::jsonb)); end if;
+if p_action='hint' or p_action ~ '^hint[1-4]$' then
+lvl:=case when p_action='hint' then 1 else right(p_action,1)::int end;
+cost:=(array[1,2,3,5])[lvl];
+select exists(select 1 from agc_ctf_private.hint_purchase where member_id=me and arena=false and mission=p_mission and level=lvl) into bought;
+if not bought then
+if not agc_ctf_private.is_tester(me) and not r.solved then
+if lvl>1 and not exists(select 1 from agc_ctf_private.hint_purchase where member_id=me and arena=false and mission=p_mission and level=lvl-1) then raise exception 'Najpierw odblokuj poprzedni poziom'; end if;
+select coalesce(sum(amount),0) into bal from public.agc_coin_ledger where member_id=me;
+if bal<cost then raise exception 'Za mało GCO'; end if;
+insert into public.agc_coin_ledger(member_id,amount,reason,request_id) values(me,-cost,'Cyber War hint campaign '||p_mission||'/'||lvl,gen_random_uuid());
+end if;
+insert into agc_ctf_private.hint_purchase values(me,false,p_mission,lvl);
+end if;
+return jsonb_build_object('text',texts[p_mission][lvl],'level',lvl,'balance',public.agc_coin_balance());
+end if;
+if p_action='review' then
+if not r.solved and not exists(select 1 from auth.users u where u.id=me and lower(u.email)='mpiw123@gmail.com') then raise exception 'Omówienie dostępne po zaliczeniu flagi'; end if;
+insert into agc_ctf_private.assessment_review_exposure(member_id,mission) values(me,p_mission) on conflict do nothing;
+if p_mission between 23 and 25 then return jsonb_build_object('text',(agc_ctf_private.finale_case(p_mission,r.secret)->>'review')||chr(10)||flag);end if;
+if p_mission between 20 and 22 then return jsonb_build_object('text',(array['Odejmij czas ostatniego sygnału od minuty oceny. Sprawdź przedział prac. Eskaluj przekroczenie poza oknem i podaj nadwyżkę ponad limit.','Dla aktywnych grantów sprawdź stan usługi. Przy wycofanej usłudze zachowaj dostęp tylko po zatwierdzonym przejęciu. Wskaż zakres konkretnego grantu.','Pomiń ośrodek podstawowy i nieudane próby. Policz różne domeny zamiast liczby replik. Porównaj czas poprawnych planów i oblicz zapas do RTO.'])[p_mission-19]||chr(10)||array_to_string(array(select jsonb_array_elements_text(agc_ctf_private.continuity_case(p_mission,r.secret)->'answers')),chr(10))||chr(10)||flag);end if;
+if p_mission between 17 and 19 then return jsonb_build_object('text',(array['Porównaj retencję z wymogiem klasy. Połącz źródło z odstępstwem po ID. Dla niedoboru bez ważnego wyjątku oblicz brakujące dni.','Zastosuj próg dni do aktywnych serwisów. Sprawdź gotowość następcy i przypisz odnowienie właścicielowi wdrożenia.','Porównaj skróty kopii SEALED z wartościami z chwili przejęcia. Oddziel zmienioną kopię i zachowaj oryginał.'])[p_mission-16]||chr(10)||array_to_string(array(select jsonb_array_elements_text(agc_ctf_private.assurance_case(p_mission,r.secret)->'answers')),chr(10))||chr(10)||flag);end if;
+if p_mission in (15,16) then return jsonb_build_object('text',case when p_mission=15 then 'Polityka READER dopuszcza READ. Połącz ACL z rejestrem wyjątków po ID. Zachowaj aktywny wyjątek i usuń wyłącznie nadmiarowe EXPORT dla wygasłego wyjątku.' else 'Znajdź trace kończący się INTEGRITY_ALERT. Dla każdego źródła oblicz UTC = local_sec − offset_sec. Posortuj zdarzenia według UTC i odejmij czas pierwszego od ostatniego.' end||chr(10)||array_to_string(array(select jsonb_array_elements_text(agc_ctf_private.audit_case(p_mission,r.secret)->'answers')),chr(10))||chr(10)||flag);end if;
+if p_mission in (13,14) then return jsonb_build_object('text',case when p_mission=13 then 'W transfers.csv znajdź podpisaną wysyłkę bez potwierdzenia odbioru. Oblicz SHA-256 materiału i porównaj go z manifestem. Zgodny skrót potwierdza integralność, ale luka w przekazaniu wymaga wstrzymania wydania.' else 'Z trials.csv wybierz kopię PASS mieszczącą się w RPO i RTO. Porównaj wiek kopii oraz czas odtworzenia z polityką i zweryfikuj SHA-256 pliku względem manifestu.' end||chr(10)||'Odpowiedzi etapów: '||array_to_string(array(select jsonb_array_elements_text(agc_ctf_private.recovery_case(p_mission,r.secret)->'answers')),chr(10))||chr(10)||flag);end if;
+return jsonb_build_object('text','1. scan; 2. connect soc; 3. cat /logs/audit.log; 4. połącz się z hostem wskazanym w logu i odczytaj plik w /evidence; 5. '||hints[m]||' 6. Prześlij flagę: '||flag);
+end if; raise exception 'Nieznana operacja'; end $function$
+;
+CREATE OR REPLACE FUNCTION public.agc_ctf_stage_catalog()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+ select coalesce(jsonb_agg(to_jsonb(m)||jsonb_build_object('description',n.statement) order by mission,stage,framework,element_id),'[]')
+ from agc_ctf_private.assessment_stage_map m left join agc_ctf_private.nice_statement_220 n on m.framework='nice' and n.id=m.element_id
+ where (mission=1 and assessment_version=2) or (mission between 2 and 25 and assessment_version=1)
+$function$
+;
+CREATE OR REPLACE FUNCTION public.agc_ctf_foundation_report(p_mission integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+ select jsonb_build_object('stage',coalesce(l.stage,s.stage,0),'solved',p.solved,
+   'hints',(select count(*) from agc_ctf_private.hint_purchase h where h.member_id=p.member_id and h.mission=p.mission and not h.arena),
+   'nice',count(distinct e.element_id) filter(where e.framework='nice'),
+   'ecsf',count(distinct e.element_id) filter(where e.framework='ecsf'))
+ from agc_ctf_private.progress p
+ left join agc_ctf_private.foundation_stage s using(member_id,mission)
+ left join agc_ctf_private.lab_state l using(member_id,mission)
+ left join agc_ctf_private.assessment_stage_evidence e using(member_id,mission)
+ where p.member_id=auth.uid() and p.mission=p_mission and p_mission between 1 and 25
+ group by p.member_id,p.mission,s.stage,l.stage,p.solved
+$function$
+;
+CREATE OR REPLACE FUNCTION agc_ctf_private.record_assessment_stage(p_member uuid, p_mission integer, p_stage integer, p_version integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare hints integer[]; reviewed boolean;
+begin
+if p_member is distinct from auth.uid() or p_member is null then raise exception 'Unauthorized'; end if;
+select coalesce(array_agg(level order by level),'{}'::integer[]) into hints from agc_ctf_private.hint_purchase where member_id=p_member and mission=p_mission and not arena;
+select exists(select 1 from agc_ctf_private.assessment_review_exposure where member_id=p_member and mission=p_mission) into reviewed;
+insert into agc_ctf_private.assessment_stage_evidence(member_id,mission,stage,assessment_version,framework,element_id,facet,weight,difficulty,hint_levels,review_seen,assistance)
+select p_member,mission,stage,assessment_version,framework,element_id,facet,weight,difficulty,hints,reviewed,case when reviewed or cardinality(hints)>0 then 'assisted' when p_mission between 1 and 25 then 'independent' else 'unknown' end from agc_ctf_private.assessment_stage_map where mission=p_mission and stage=p_stage and assessment_version=p_version on conflict do nothing;
+end $function$
+;
+insert into agc_ctf_private.nice_statement_220(id,statement) values ('K0914','Knowledge of binary analysis tools and techniques'),('S0621','Skill in performing binary analysis'),('T1324','Process digital evidence'),('K1219','Knowledge of statistical processes'),('S0956','Skill in evaluating the performance of algorithms'),('T1506','Analyze software and hardware testing results'),('K0946','Knowledge of incident reporting policies and procedures'),('S0579','Skill in preparing reports'),('T1241','Document cybersecurity incidents') on conflict(id) do nothing;
+insert into agc_ctf_private.assessment_stage_map(mission,stage,framework,element_id,facet,assessment_version,weight,difficulty) values (23,1,'nice','K0914','raster',1,10,7),(23,2,'nice','S0621','raster',1,10,7),(23,3,'nice','T1324','raster',1,10,7),(23,3,'ecsf','tasks:Identify, recover, extract, document and analyse digital evidence','raster',1,10,7),(24,1,'nice','K1219','threshold',1,10,8),(24,2,'nice','S0956','threshold',1,10,8),(24,3,'nice','T1506','threshold',1,10,8),(24,3,'ecsf','tasks:Execute the audit plan and collect evidence and measurements','threshold',1,10,8),(25,1,'nice','K0946','handover',1,10,9),(25,2,'nice','S0579','handover',1,10,9),(25,3,'nice','T1241','handover',1,10,9),(25,3,'ecsf','tasks:Identify, analyse, mitigate and communicate cybersecurity incidents','handover',1,10,9);

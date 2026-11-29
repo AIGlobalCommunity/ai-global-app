@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:22},(_,i)=>i+1)) {
+for (const mission of Array.from({length:25},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -99,4 +99,4 @@ for (const mission of Array.from({length:22},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP022 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP025 catalog identifiers, work roles, T/K/S and ECSF coverage.');

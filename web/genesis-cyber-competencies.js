@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const roles={DF:['PD-WRL-002','Digital Forensics'],DE:['IN-WRL-002','Digital Evidence Analysis'],DC:['PD-WRL-001','Defensive Cybersecurity'],IR:['PD-WRL-003','Incident Response'],TA:['PD-WRL-006','Threat Analysis'],SS:['IO-WRL-006','Systems Security Analysis'],NO:['IO-WRL-004','Network Operations']};
-const profiles={DF:'Digital Forensics Investigator',IR:'Cyber Incident Responder',CTI:'Cyber Threat Intelligence Specialist',CI:'Cybersecurity Implementer'};
+const profiles={AUD:'Cybersecurity Auditor',DF:'Digital Forensics Investigator',IR:'Cyber Incident Responder',CTI:'Cyber Threat Intelligence Specialist',CI:'Cybersecurity Implementer'};
 const catalog={
 1:['Fractured Signal',['DF'],['DF'],['DE.AE'],['Interpretacja zapisu HEX','Analiza przechwyconego materiału']],
 2:['Ghost Transmission',['DF'],['DF'],['DE.AE'],['Dekodowanie Base64','Weryfikacja integralności SHA-256']],
@@ -17,6 +17,9 @@ const catalog={
 15:['Privilege Drift',['SS'],['IR'],['PR.AA'],['Przegląd uprawnień i wyjątków']],
 20:['Silent Sensor',['DC'],['IR'],['DE.CM'],['Ocena ciągłości telemetrii']],
 21:['Orphan Grant',['SS'],['IR'],['PR.AA'],['Weryfikacja dostępu usług']],
+23:['Raster Echo',['DF'],['DF'],['RS.AN'],['Rekonstrukcja bajtów i kontrola ramki']],
+24:['Threshold Watch',['SS'],['AUD'],['DE.CM'],['Ocena wyników klasyfikatora']],
+25:['Last Dispatch',['IR'],['IR'],['RS.CO'],['Rekonstrukcja i przekazanie incydentu']],
 22:['Failover Quorum',['SS'],['IR'],['RC.RP'],['Ocena odporności i planów odtworzenia']],
 17:['Retention Gap',['SS'],['IR'],['DE.CM'],['Retencja logów i odstępstwa']],
 18:['Certificate Watch',['SS'],['CI'],['PR.PS'],['Monitoring certyfikatów']],
@@ -59,6 +62,9 @@ Object.assign(questions,{
   13:['Porównaj rejestr przekazania z polityką. Podaj ID dowodu, którego odbiorca nie pokwitował.', 'Oblicz SHA-256 pliku o tym ID i porównaj z manifestem. Podaj obliczony skrót.', 'Złóż raport ID|PRZYCZYNA|DECYZJA. Przyczyny: MISSING_RECEIPT lub HASH_MISMATCH. Decyzje: RELEASE lub HOLD.'],
   20:["Podaj ID sensora przekraczającego limit ciszy poza aktywnym oknem prac.","Podaj OSTATNI_SYGNAŁ_MIN|MINUTA_OCENY|LIMIT_MIN.","Złóż raport ID|MINUTY_PONAD_LIMIT|DECYZJA. Wybierz ESCALATE lub MONITOR."],
   21:["Podaj ID aktywnego grantu wycofanej usługi bez zatwierdzonego przejęcia.","Podaj ID_USŁUGI|WŁAŚCICIEL|STATUS_PRZEJĘCIA.","Złóż raport ID_GRANTU|ZAKRES|DECYZJA. Wybierz REVOKE_GRANT lub KEEP."],
+  23:["Przepisz dane jako 16 bitów bez spacji, najpierw bajt A, potem B.","Podaj wartości dziesiętne bajtów A i B jako A|B.","Przekaż raport ID_RAMKI|DWIE_LITERY_ASCII|VALID lub HOLD (ostatnie pole to wynik kontroli XOR)."],
+  24:["Podaj liczbowy próg dający najwięcej trafień w budżecie dyżuru.","Dla wybranego progu podaj TP|FP|FN.","Przekaż ID_PRÓBY|PRÓG|POZOSTAŁY_BUDŻET_FP|DECYZJA. Wybierz PILOT lub HOLD."],
+  25:["Podaj dwa ID meldunków produkcyjnych chronologicznie, oddzielone przecinkiem.","Podaj ZASÓB|MINUTY_DO_IZOLACJI|STATUS. Użyj CONTAINED lub RESTORED.","Przekaż ZASÓB|ZESPÓŁ|NASTĘPNA_CZYNNOŚĆ zgodnie z procedurą zmiany."],
   22:["Podaj ID najszybszego planu spełniającego warunki odtworzenia.","Podaj dwie niezależne domeny z poprawną próbą poza ośrodkiem podstawowym, alfabetycznie, rozdzielone przecinkiem.","Złóż raport ID_PLANU|CZAS_PRÓBY_MIN|ZAPAS_DO_RTO_MIN|DECYZJA. Wybierz ACTIVATE lub REJECT."],
   17:["Podaj ID źródła ze zbyt krótką retencją bez ważnego odstępstwa.","Podaj KLASA|DNI_OBECNE|DNI_WYMAGANE.","Złóż raport ID|BRAKUJĄCE_DNI|DECYZJA. Wybierz EXTEND lub KEEP."],
   18:["Podaj ID certyfikatu wymagającego odnowienia według polityki.","Podaj SERWIS|DNI_DO_WYGAŚNIĘCIA|STATUS_NASTĘPCY.","Złóż raport ID|WŁAŚCICIEL|DECYZJA. Wybierz RENEW lub MONITOR."],
@@ -112,6 +118,34 @@ async function foundation(mission) {
   }
   await draw();
 }
+function finaleWorkbench(mission,files) {
+  const panel=el('section',undefined,'skill-card');
+  const mode=el('select'), result=el('div');
+  const selectLabel=['Widok ramki','Wybór progu','Kolejność meldunków'][mission-23];
+  panel.append(el('h3',['Czytnik rastra','Porównanie progów modelu','Dziennik zmiany'][mission-23]));
+  mode.setAttribute('aria-label',selectLabel);
+  const file=['frame.txt','validation.csv','dispatch.txt'][mission-23];
+  const lines=files['/evidence/'+file].split('\n').slice(1);
+  const options=mission===23?['Piksele','Zapis bitowy']:mission===24?lines.map(line=>'Próg '+line.split(',')[0]):['Kolejność odbioru','Czas zdarzenia UTC'];
+  for(const name of options)mode.append(el('option',name));
+  function paint(){
+    result.replaceChildren();
+    if(mission===23){
+      for(const line of lines){
+        const [label,row]=line.split(' ');
+        result.append(el('pre',label+'   '+Array.from(row,bit=>mode.selectedIndex?(bit==='X'?'1':'0'):(bit==='X'?'■':'·')).join(' ')));
+      }
+    }else if(mission===24){
+      const counts=lines[mode.selectedIndex].split(',').slice(1);
+      ['Trafienia (TP)','Fałszywe alarmy (FP)','Przeoczenia (FN)','Poprawnie pominięte (TN)'].forEach((label,i)=>result.append(el('p',label+' · '+counts[i])));
+    }else{
+      const records=lines.slice();
+      if(mode.selectedIndex)records.sort((a,b)=>Number(a.match(/m=(\d+)/)[1])-Number(b.match(/m=(\d+)/)[1]));
+      for(const record of records)result.append(el('p',record));
+    }
+  }
+  mode.onchange=paint;panel.append(mode,result);paint();return panel;
+}
 function caseFiles(files) {
   const panel=el('section',undefined,'skill-card stage-assessment');
   panel.append(el('h3','Archiwum sprawy'),el('p','Wybierz materiał do odczytu. Te same pliki są na hoście archive w katalogu /evidence.'));
@@ -120,7 +154,7 @@ function caseFiles(files) {
   for(const path of Object.keys(files).sort()){
     const option=el('option',path.split('/').pop());option.value=path;select.append(option);
   }
-  select.value='/evidence/policy.txt';
+  select.value=files['/evidence/policy.txt'] ? '/evidence/policy.txt' : select.options[0].value;
   const body=el('pre'),digest=el('p'),verify=el('button','Oblicz SHA-256 pliku');
   body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';
   const show=()=>{body.textContent=files[select.value];digest.textContent=''};
@@ -134,6 +168,9 @@ function caseFiles(files) {
   select.onchange=show;show();panel.append(select,body);if(files['/evidence/manifest.csv'])panel.append(verify,digest);return panel;
 }
 const nicePolish = {
+  K0914:'Znajomość narzędzi i technik analizy binarnej.', S0621:'Umiejętność wykonywania analizy binarnej.', T1324:'Przetwarzać dowody cyfrowe.',
+  K1219:'Znajomość procesów statystycznych.', S0956:'Umiejętność oceny wydajności algorytmów.', T1506:'Analizować wyniki testów oprogramowania i sprzętu.',
+  K0946:'Znajomość zasad i procedur raportowania incydentów.', S0579:'Umiejętność przygotowywania raportów.', T1241:'Dokumentować incydenty cyberbezpieczeństwa.',
   K0971:'Znajomość zasad i procedur rejestrowania zdarzeń.',
   S0532:'Umiejętność analizowania konfiguracji oprogramowania.',
   T1578:'Monitorować konfiguracje systemów i serwerów.',
@@ -158,7 +195,7 @@ async function missionAssessment(mission,files) {
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(files)detail.append(caseFiles(files));
+  if(files){if(mission>=23&&mission<=25)detail.append(finaleWorkbench(mission,files));detail.append(caseFiles(files));}
   if(questions[mission]) foundation(mission);
   else {
     const report=el('p'); detail.append(report);
