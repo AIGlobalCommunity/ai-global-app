@@ -15,6 +15,9 @@ const catalog={
 11:['Phantom Identity',['DC','IR'],['IR','CI'],['PR.AA','DE.AE','RS.AN'],['Korelacja zdarzeń IAM','Analiza MFA i zmian ról','Reakcja na naruszenie tożsamości']],
 13:['Broken Custody',['DF'],['DF'],['RS.AN'],['Łańcuch dowodowy','Integralność materiału']],
 15:['Privilege Drift',['SS'],['IR'],['PR.AA'],['Przegląd uprawnień i wyjątków']],
+20:['Silent Sensor',['DC'],['IR'],['DE.CM'],['Ocena ciągłości telemetrii']],
+21:['Orphan Grant',['SS'],['IR'],['PR.AA'],['Weryfikacja dostępu usług']],
+22:['Failover Quorum',['SS'],['IR'],['RC.RP'],['Ocena odporności i planów odtworzenia']],
 17:['Retention Gap',['SS'],['IR'],['DE.CM'],['Retencja logów i odstępstwa']],
 18:['Certificate Watch',['SS'],['CI'],['PR.PS'],['Monitoring certyfikatów']],
 19:['Sealed Image',['DF'],['DF'],['RS.AN'],['Stan kopii dowodowej']],
@@ -54,6 +57,9 @@ const questions = {
 };
 Object.assign(questions,{
   13:['Porównaj rejestr przekazania z polityką. Podaj ID dowodu, którego odbiorca nie pokwitował.', 'Oblicz SHA-256 pliku o tym ID i porównaj z manifestem. Podaj obliczony skrót.', 'Złóż raport ID|PRZYCZYNA|DECYZJA. Przyczyny: MISSING_RECEIPT lub HASH_MISMATCH. Decyzje: RELEASE lub HOLD.'],
+  20:["Podaj ID sensora przekraczającego limit ciszy poza aktywnym oknem prac.","Podaj OSTATNI_SYGNAŁ_MIN|MINUTA_OCENY|LIMIT_MIN.","Złóż raport ID|MINUTY_PONAD_LIMIT|DECYZJA. Wybierz ESCALATE lub MONITOR."],
+  21:["Podaj ID aktywnego grantu wycofanej usługi bez zatwierdzonego przejęcia.","Podaj ID_USŁUGI|WŁAŚCICIEL|STATUS_PRZEJĘCIA.","Złóż raport ID_GRANTU|ZAKRES|DECYZJA. Wybierz REVOKE_GRANT lub KEEP."],
+  22:["Podaj ID najszybszego planu spełniającego warunki odtworzenia.","Podaj dwie niezależne domeny z poprawną próbą poza ośrodkiem podstawowym, alfabetycznie, rozdzielone przecinkiem.","Złóż raport ID_PLANU|CZAS_PRÓBY_MIN|ZAPAS_DO_RTO_MIN|DECYZJA. Wybierz ACTIVATE lub REJECT."],
   17:["Podaj ID źródła ze zbyt krótką retencją bez ważnego odstępstwa.","Podaj KLASA|DNI_OBECNE|DNI_WYMAGANE.","Złóż raport ID|BRAKUJĄCE_DNI|DECYZJA. Wybierz EXTEND lub KEEP."],
   18:["Podaj ID certyfikatu wymagającego odnowienia według polityki.","Podaj SERWIS|DNI_DO_WYGAŚNIĘCIA|STATUS_NASTĘPCY.","Złóż raport ID|WŁAŚCICIEL|DECYZJA. Wybierz RENEW lub MONITOR."],
   19:["Podaj ID kopii SEALED, której SHA-256 różni się od wpisu w manifeście.","Podaj rzeczywisty SHA-256 treści tej kopii.","Złóż raport ID|OCZEKIWANY_SHA256|DECYZJA. Wybierz QUARANTINE_COPY lub ACCEPT."],

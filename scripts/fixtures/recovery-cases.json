@@ -95,5 +95,41 @@
       "7189d3ae7685afdcbdb5bf4cbc95d55872cc7e5496cc3b9fcb5c9dd343f951d4",
       "IMG-E4F99DEE|638cf562ad178d31ad2427ea98390a98ff0223996784c16fb5e11a4ee0eef2c6|QUARANTINE_COPY"
     ]
+  },
+  "20": {
+    "files": {
+      "/evidence/policy.txt": "Assessment minute = 645. Escalate if silence exceeds the sensor limit, except inside a maintenance window (both endpoints inclusive).",
+      "/evidence/windows.csv": "sensor,start_min,end_min\nSNS-6F2F7DEA80,633,644\nSNS-364E09ABF1,633,644\nSNS-F41C2F51E2,633,644\nSNS-31AD8C54B3,633,650\nSNS-753ABEA9C4,633,644",
+      "/evidence/heartbeats.csv": "sensor,last_min,silence_limit_min\nSNS-6F2F7DEA80,633,12\nSNS-364E09ABF1,639,8\nSNS-F41C2F51E2,624,19\nSNS-31AD8C54B3,626,12\nSNS-753ABEA9C4,629,17"
+    },
+    "answers": [
+      "SNS-F41C2F51E2",
+      "624|645|19",
+      "SNS-F41C2F51E2|2|ESCALATE"
+    ]
+  },
+  "21": {
+    "files": {
+      "/evidence/grants.csv": "grant,service,state,scope\nGRT-883156CBA0,SVC-883156CBA0,REVOKED,EXPORT\nGRT-0D176B8741,SVC-0D176B8741,ACTIVE,EXPORT\nGRT-D56F05CC02,SVC-D56F05CC02,ACTIVE,READ\nGRT-5D88AD1383,SVC-5D88AD1383,ACTIVE,EXPORT\nGRT-D3C58EEF74,SVC-D3C58EEF74,ACTIVE,APPROVE",
+      "/evidence/policy.txt": "A retired service may retain an active grant only with an APPROVED handoff. Change only the active grant that violates policy.",
+      "/evidence/services.csv": "service,lifecycle,owner,handoff\nSVC-883156CBA0,RETIRED,TEAM-6CBA0,PENDING\nSVC-0D176B8741,LIVE,TEAM-B8741,PENDING\nSVC-D56F05CC02,LIVE,TEAM-5CC02,PENDING\nSVC-5D88AD1383,RETIRED,TEAM-D1383,PENDING\nSVC-D3C58EEF74,RETIRED,TEAM-EEF74,APPROVED"
+    },
+    "answers": [
+      "GRT-5D88AD1383",
+      "SVC-5D88AD1383|TEAM-D1383|PENDING",
+      "GRT-5D88AD1383|EXPORT|REVOKE_GRANT"
+    ]
+  },
+  "22": {
+    "files": {
+      "/evidence/policy.txt": "PRIMARY is offline. RTO = 30 minutes. Require PASS replicas in at least two distinct surviving domains. Choose the fastest eligible plan.",
+      "/evidence/trials.csv": "plan,restore_minutes\nDR-C23F87A660,11\nDR-646AAE0171,36\nDR-A71346E6C2,26\nDR-7AE737DF23,19\nDR-B750A3FE54,8",
+      "/evidence/replicas.csv": "plan,domain,test\nDR-C23F87A660,PRIMARY,PASS\nDR-C23F87A660,B-F87,FAIL\nDR-C23F87A660,A-C23,PASS\nDR-646AAE0171,PRIMARY,PASS\nDR-646AAE0171,B-AAE,PASS\nDR-646AAE0171,A-646,PASS\nDR-A71346E6C2,PRIMARY,PASS\nDR-A71346E6C2,B-346,PASS\nDR-A71346E6C2,A-A71,PASS\nDR-7AE737DF23,PRIMARY,PASS\nDR-7AE737DF23,B-737,PASS\nDR-7AE737DF23,A-7AE,PASS\nDR-B750A3FE54,PRIMARY,PASS\nDR-B750A3FE54,A-B75,PASS\nDR-B750A3FE54,A-B75,PASS"
+    },
+    "answers": [
+      "DR-7AE737DF23",
+      "A-7AE,B-737",
+      "DR-7AE737DF23|19|11|ACTIVATE"
+    ]
   }
 }
