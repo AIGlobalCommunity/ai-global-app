@@ -162,7 +162,7 @@ async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?a
  const key=JSON.stringify(snapshot.board.map(x=>[x.id,x.reached,x.points,x.stages]));
  if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
  }
- drawLive();teamChat(snapshot);if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
+ drawTeamProgress(snapshot);drawLive();teamChat(snapshot);if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
 function tick(){for(const item of document.querySelectorAll('[data-started]')){const secs=Math.max(0,Math.floor(((Date.parse(item.dataset.finished)||Date.now()+clockOffset)-Date.parse(item.dataset.started))/1000));item.textContent='Czas od rozpoczęcia · '+Math.floor(secs/60)+' min '+secs%60+' s'}const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'Do końca turnieju',paused:'Pauza · pozostało',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
@@ -197,6 +197,28 @@ function teamChat(s){
  };
  }
  chatUI.update(s);
+}
+function drawTeamProgress(s){
+ let root=$('team-analytics');
+ if(!s.team){root?.remove();return}
+ if(!root){root=el('section');root.id='team-analytics';$('hero').after(root)}
+ const rows=s.missionStatus||[],total=s.missions.length;
+ const completed=rows.filter(x=>x.completed).length;
+ const started=rows.filter(x=>!x.completed&&(x.started||x.stages||x.operators?.length)).length;
+ const points=(s.teamScores||[]).reduce((sum,x)=>sum+Number(x.net),0);
+ const key=JSON.stringify([total,rows.map(x=>[x.mission,x.completed,x.stages]),started,points]);
+ if(key===root.dataset.key)return;root.dataset.key=key;
+ root.replaceChildren(el('small','GENESIS ANALYTICS / CTF ARENA'),el('h2','Postępy drużyny'));
+ const metrics=el('div');metrics.className='mission-metrics';
+ for(const [label,value] of [['Ukończone',completed+' / '+total],['W trakcie',started],['Punkty netto',points]]){const card=el('div');card.append(el('small',label),el('strong',value));metrics.append(card)}
+ root.append(metrics);
+ function meter(parent,label,n,d){const box=el('label');box.append(el('span',label+' · '+n+' / '+d+' · '+Math.round(100*n/Math.max(1,d))+'%'));const bar=el('progress');bar.max=Math.max(1,d);bar.value=n;box.append(bar);parent.append(box)}
+ meter(root,'Postęp misji turnieju',completed,total);
+ const groups=el('div');groups.className='analytics-groups';
+ for(const category of new Set(s.catalog.filter(m=>s.missions.includes(m.id)).map(m=>m.category))){
+ const ids=s.catalog.filter(m=>m.category===category&&s.missions.includes(m.id)).map(m=>m.id);
+ meter(groups,category,rows.filter(x=>ids.includes(x.mission)&&x.completed).length,ids.length)}
+ root.append(groups);
 }
 function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.querySelector('details[data-legend][open]');const openCodes=new Set([...root.querySelectorAll('details[open][data-invitation]')].map(d=>d.dataset.invitation));root.replaceChildren();const board=s.board||[],people=s.members||[];if(s.members){const p=sec(root,'Lobby drużyn');const readyTeams=s.teams.filter(t=>people.some(x=>x.team===t.id)&&people.filter(x=>x.team===t.id).every(x=>x.ready));p.append(el('p',people.length+' uczestników · '+readyTeams.length+' gotowych drużyn'));const grid=el('div');grid.className='grid';for(const t of s.teams){const box=el('article');box.className='tile';box.style.setProperty('--t',palette(t.slot));const roster=people.filter(x=>x.team===t.id);box.append(el('strong',['◆','▲','⬢','●'][t.slot%4]+' '+t.name),el('p',roster.length+'/'+s.seats+' · wolne miejsca '+(s.seats-roster.length)));roster.forEach((x,i)=>box.append(el('p',(i===0?'Kapitan · ':'')+x.nick+' · '+x.role+' · '+(x.ready?'gotowy':'oczekuje')+' · '+(x.online?'online':'offline'))));if(t.code){const link=url('join',t.code);qr(box,link);if(openCodes.has(link))box.querySelector('details').open=true}grid.append(box)}p.append(grid)}
  if(s.team && s.teamScores){
