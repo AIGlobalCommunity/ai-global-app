@@ -1,0 +1,1 @@
+do $$ begin execute replace(pg_get_functiondef('public.agc_ctf_arena_help(integer,text)'::regprocedure),'jsonb_agg(to_jsonb(r) order by pos,nick),''[]'') from ranked r','jsonb_agg(to_jsonb(entry) order by pos,nick),''[]'') from ranked entry');end $$;
