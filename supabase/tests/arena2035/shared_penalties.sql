@@ -9,7 +9,7 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  perform public.agc_arena_match('join',jsonb_build_object('code',invite,'nick','Tester'));select team into team1 from arena2035.member where member=v;
  perform set_config('request.jwt.claim.sub',w::text,true);perform public.agc_arena_match('join',jsonb_build_object('code',invite,'team',team1,'nick','Tester2'));
  perform set_config('request.jwt.claim.sub',u::text,true);perform public.agc_arena_match('start',jsonb_build_object('id',eid));
- perform set_config('request.jwt.claim.sub',v::text,true);perform public.agc_arena_match('launch',jsonb_build_object('id',eid,'mission',23));perform public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',23));
+ perform set_config('request.jwt.claim.sub',(select member::text from arena2035.member where team=team1 order by joined,member limit 1),true);perform public.agc_arena_match('launch',jsonb_build_object('id',eid,'mission',23));perform public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',23));
  for a in 1..12 loop
  perform set_config('request.jwt.claim.sub',(case when a%2=0 then w else v end)::text,true);
  base:=jsonb_build_object('id',eid,'mission',23,'stage',1,'answer','incorrect','request',gen_random_uuid());
