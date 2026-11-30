@@ -54,7 +54,7 @@ function performanceChart(parent,board){
  const options=el('div');options.className='row';section.append(options);
  const hours=select(options,'Zakres',[['0','Cały turniej'],['15','15 minut'],['5','5 minut']]);
  hours.value=String(chartWindow);
- const legend=el('details');legend.append(el('summary','Wybierz drużyny'));section.append(legend);
+ const legend=el('details');legend.dataset.legend='';legend.append(el('summary','Wybierz drużyny'));section.append(legend);
  const graph=el('div');section.append(graph);
  function draw(){
  graph.replaceChildren();
@@ -92,12 +92,23 @@ async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?a
 function tick(){const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
-function drawLive(){const s=snapshot,root=$('live');const openCodes=new Set([...root.querySelectorAll('details[open][data-invitation]')].map(d=>d.dataset.invitation));root.replaceChildren();const board=s.board||[],people=s.members||[];if(s.members){const p=sec(root,'Lobby drużyn');const readyTeams=s.teams.filter(t=>people.some(x=>x.team===t.id)&&people.filter(x=>x.team===t.id).every(x=>x.ready));p.append(el('p',people.length+' uczestników · '+readyTeams.length+' gotowych drużyn'));const grid=el('div');grid.className='grid';for(const t of s.teams){const box=el('article');box.className='tile';box.style.setProperty('--t',palette(t.slot));const roster=people.filter(x=>x.team===t.id);box.append(el('strong',['◆','▲','⬢','●'][t.slot%4]+' '+t.name),el('p',roster.length+'/'+s.seats+' · wolne miejsca '+(s.seats-roster.length)));roster.forEach((x,i)=>box.append(el('p',(i===0?'Kapitan · ':'')+x.nick+' · '+x.role+' · '+(x.ready?'gotowy':'oczekuje')+' · '+(x.online?'online':'offline'))));if(t.code){const link=url('join',t.code);qr(box,link);if(openCodes.has(link))box.querySelector('details').open=true}grid.append(box)}p.append(grid)}
+function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.querySelector('details[data-legend][open]');const openCodes=new Set([...root.querySelectorAll('details[open][data-invitation]')].map(d=>d.dataset.invitation));root.replaceChildren();const board=s.board||[],people=s.members||[];if(s.members){const p=sec(root,'Lobby drużyn');const readyTeams=s.teams.filter(t=>people.some(x=>x.team===t.id)&&people.filter(x=>x.team===t.id).every(x=>x.ready));p.append(el('p',people.length+' uczestników · '+readyTeams.length+' gotowych drużyn'));const grid=el('div');grid.className='grid';for(const t of s.teams){const box=el('article');box.className='tile';box.style.setProperty('--t',palette(t.slot));const roster=people.filter(x=>x.team===t.id);box.append(el('strong',['◆','▲','⬢','●'][t.slot%4]+' '+t.name),el('p',roster.length+'/'+s.seats+' · wolne miejsca '+(s.seats-roster.length)));roster.forEach((x,i)=>box.append(el('p',(i===0?'Kapitan · ':'')+x.nick+' · '+x.role+' · '+(x.ready?'gotowy':'oczekuje')+' · '+(x.online?'online':'offline'))));if(t.code){const link=url('join',t.code);qr(box,link);if(openCodes.has(link))box.querySelector('details').open=true}grid.append(box)}p.append(grid)}
  if(s.team && s.teamScores){
  const panel=sec(root,'Punktacja mojej drużyny','printable');
  const rows=s.teamScores;
+ const own=board.find(t=>t.id===s.team);
  const total=key=>rows.reduce((sum,row)=>sum+Number(row[key]),0);
  panel.append(el('strong','Wynik '+total('net')+' pkt · zdobyte +'+total('plus')+' · stracone '+total('minus')));
+ const cards=el('div');cards.className='grid';
+ for(const [name,value] of [['WYNIK NETTO',total('net')],['MIEJSCE',own?'#'+own.pos:'—'],['ZDOBYTE','+'+total('plus')],['KARY',total('minus')],['UKOŃCZONE MISJE',own?.solved??'—']]){
+ const card=el('article');card.className='tile';card.append(el('small',name),el('p',value));cards.append(card);
+ }
+ panel.append(cards);
+ const scale=Math.max(1,...rows.map(x=>Math.max(x.plus,-x.minus)));
+ for(const row of rows){const member=el('div');member.append(el('b',row.nick+' · '+row.net+' pkt'));
+ for(const [value,color] of [[row.plus,'#60df9a'],[-row.minus,'#f48481']]){
+ const bar=el('div');bar.className='score-bar';bar.style.width=(100*value/scale)+'%';bar.style.background=color;member.append(bar);
+ }panel.append(member)}
  table(panel,['Uczestnik','Zdobyte','Stracone','Saldo'],rows.map(row=>[row.nick,'+'+row.plus,row.minus,row.net]));
  panel.append(btn('Historia punktów drużyny',async()=>{
  const report=$('report');report.replaceChildren();
@@ -115,7 +126,7 @@ function drawLive(){const s=snapshot,root=$('live');const openCodes=new Set([...
  await loadPage();log.scrollIntoView();
  }));
  }
- if(s.team && board.length)performanceChart(root,board);
+ if(s.team && board.length){performanceChart(root,board);root.querySelector('details[data-legend]').open=legendOpen;}
  if(board.length){const p=sec(root,'Ranking drużyn','printable');const ceiling=Math.max(1,...board.map(t=>Math.abs(t.points)));for(const t of board){const delta=oldRanks[t.id]?oldRanks[t.id]-t.pos:0,line=el('div');line.className='tile'+(delta?' changed':'');const move=el('b',delta?(delta>0?'▲ ':'▼ ')+Math.abs(delta):'');move.className=delta>0?'up':'down';line.append(el('strong',t.pos+'. '+t.name+' · '+t.points+' pkt '),move,el('p',t.solved+' misji · '+t.stages+' etapów · '+Math.round(100*t.stages/(3*s.missions.length))+'%'+(t.last_score?' · '+new Date(t.last_score).toLocaleTimeString():'')));const meter=el('progress');meter.value=t.stages;meter.max=3*s.missions.length;meter.setAttribute('aria-label','Postęp misji');const bar=el('div');bar.className='score-bar';bar.style.width=(Math.abs(t.points)/ceiling*100)+'%';bar.style.background=t.points<0?'#ed927e':palette(t.slot);if(s.team===t.id)line.style.border='2px solid #55d4c6';if(t.plus!=null)line.append(el('p','Zdobyte +'+t.plus+' · stracone '+t.minus+' · do lidera '+(board[0].points-t.points)+' pkt'));line.append(bar,meter);p.append(line);oldRanks[t.id]=t.pos}}
  const feed=s.chat||s.history||[];if(feed.length){const p=sec(root,spectator?'Wydarzenia turnieju':'Komunikaty i czat drużyny');for(const x of feed.slice(-20))p.append(el('p',new Date(x.created).toLocaleTimeString()+' · '+(x.nick||'')+' '+(x.detail||x.notice||x.kind+' '+(x.points||0)+' pkt')))}
  if(spectator){const p=sec(root,'Ekran publiczny');p.append(btn('Pełny ekran',()=>document.documentElement.requestFullscreen()));if(s.series?.length)plot(p,s.series,s.board,false)}
