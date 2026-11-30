@@ -43,3 +43,29 @@ jobs:
         with:
           name: arena-transport-metrics
           path: arena-metrics.json
+  realtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start isolated Supabase Auth, API and Realtime
+        run: |
+          mkdir -p "$RUNNER_TEMP/arena-stack"
+          cd "$RUNNER_TEMP/arena-stack"
+          supabase init
+          supabase start -x studio,storage-api,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase status -o env > "$RUNNER_TEMP/arena-local.env"
+      - name: Verify reconnect and authorized updates through real Auth and Realtime
+        run: |
+          set -eu
+          set -a
+          . "$RUNNER_TEMP/arena-local.env"
+          set +a
+          sed '/^create schema if not exists agc_ctf_private/,$!d; /^create role /d; /^grant anon,authenticated to authenticator/d; /^create table auth.users/d; /^create function auth.uid/d; /^create publication /d' supabase/tests/arena2035/bootstrap.sql | psql "$DB_URL" -v ON_ERROR_STOP=1
+          for file in supabase/migrations/*arena_multiplayer*.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$file"; done
+          psql "$DB_URL" -c "notify pgrst, 'reload schema'"
+          python -m pip install 'psycopg[binary]==3.2.10' requests websocket-client
+          python scripts/test-arena-realtime.py

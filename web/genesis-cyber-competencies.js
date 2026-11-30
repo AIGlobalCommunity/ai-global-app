@@ -61,16 +61,16 @@ const questions = {
   1: ['Podaj format zapisu artefaktu.', 'Odkoduj próbkę do tekstu ASCII.', 'Ile bajtów zajmuje odkodowana próbka?', 'Oblicz SHA-256 odkodowanej próbki poleceniem sha256text TEKST.', 'Złóż raport FORMAT|BAJTY|SHA-256|DECYZJA. Wybierz PRESERVE lub DISCARD.'],
   2: ['Odczytaj gateway:/logs/transmissions.log i podaj zaakceptowany identyfikator.', 'Rozpoznaj kodowanie zaakceptowanego pliku.', 'Oblicz SHA-256 pliku w vault:/signals i porównaj z manifestem SOC. Podaj skrót.', 'Odkoduj wybraną transmisję i podaj pełną treść.', 'Złóż raport ID|SHA-256|DECYZJA. Wybierz PRESERVE lub DISCARD.']
 };
-Object.assign(questions,{
+Object.assign(questions,window.genesisCaseWorkbench.questions,{
   13:['Porównaj rejestr przekazania z polityką. Podaj ID dowodu, którego odbiorca nie pokwitował.', 'Oblicz SHA-256 pliku o tym ID i porównaj z manifestem. Podaj obliczony skrót.', 'Złóż raport ID|PRZYCZYNA|DECYZJA. Przyczyny: MISSING_RECEIPT lub HASH_MISMATCH. Decyzje: RELEASE lub HOLD.'],
   20:["Podaj ID sensora przekraczającego limit ciszy poza aktywnym oknem prac.","Podaj OSTATNI_SYGNAŁ_MIN|MINUTA_OCENY|LIMIT_MIN.","Złóż raport ID|MINUTY_PONAD_LIMIT|DECYZJA. Wybierz ESCALATE lub MONITOR."],
   21:["Podaj ID aktywnego grantu wycofanej usługi bez zatwierdzonego przejęcia.","Podaj ID_USŁUGI|WŁAŚCICIEL|STATUS_PRZEJĘCIA.","Złóż raport ID_GRANTU|ZAKRES|DECYZJA. Wybierz REVOKE_GRANT lub KEEP."],
-  26:["Która szafa zasila obydwa tory produkcyjne? Podaj jej ID.","Podaj identyfikatory przełączników w kolejności tor A|tor B.","Zapisz TOR_DO_PRZENIESIENIA|DOCELOWA_SZAFA|ROZDZIEL."],
-  27:["Podaj trzy stany kolejki po obsłudze kolejnych okien jako Q1|Q2|Q3 (MiB).","Podaj numer okna szczytu i jego rozmiar jako OKNO|SZCZYT_MiB.","Zapisz MINIMUM_Z_REZERWĄ|MODUŁ_MiB|ZAPAS_NAD_MINIMUM."],
-  28:["Podaj ID jedynego projektu z dokładnie dozwolonym zestawem pól i właściwym odbiorcą.","Podaj ID nadmiarowego projektu dla właściwego odbiorcy oraz dodatkowe pole jako ID|POLE.","Podaj ID_ZATWIERDZONEGO_PROJEKTU|ODBIORCA|RELEASE."],
-  23:["Przepisz dane jako 16 bitów bez spacji, najpierw bajt A, potem B.","Podaj wartości dziesiętne bajtów A i B jako A|B.","Przekaż raport ID_RAMKI|DWIE_LITERY_ASCII|VALID lub HOLD (ostatnie pole to wynik kontroli XOR)."],
-  24:["Podaj liczbowy próg dający najwięcej trafień w budżecie dyżuru.","Dla wybranego progu podaj TP|FP|FN.","Przekaż ID_PRÓBY|PRÓG|POZOSTAŁY_BUDŻET_FP|DECYZJA. Wybierz PILOT lub HOLD."],
-  25:["Podaj dwa ID meldunków produkcyjnych chronologicznie, oddzielone przecinkiem.","Podaj ZASÓB|MINUTY_DO_IZOLACJI|STATUS. Użyj CONTAINED lub RESTORED.","Przekaż ZASÓB|ZESPÓŁ|NASTĘPNA_CZYNNOŚĆ zgodnie z procedurą zmiany."],
+
+
+
+
+
+
   22:["Podaj ID najszybszego planu spełniającego warunki odtworzenia.","Podaj dwie niezależne domeny z poprawną próbą poza ośrodkiem podstawowym, alfabetycznie, rozdzielone przecinkiem.","Złóż raport ID_PLANU|CZAS_PRÓBY_MIN|ZAPAS_DO_RTO_MIN|DECYZJA. Wybierz ACTIVATE lub REJECT."],
   17:["Podaj ID źródła ze zbyt krótką retencją bez ważnego odstępstwa.","Podaj KLASA|DNI_OBECNE|DNI_WYMAGANE.","Złóż raport ID|BRAKUJĄCE_DNI|DECYZJA. Wybierz EXTEND lub KEEP."],
   18:["Podaj ID certyfikatu wymagającego odnowienia według polityki.","Podaj SERWIS|DNI_DO_WYGAŚNIĘCIA|STATUS_NASTĘPCY.","Złóż raport ID|WŁAŚCICIEL|DECYZJA. Wybierz RENEW lub MONITOR."],
@@ -124,52 +124,6 @@ async function foundation(mission) {
   }
   await draw();
 }
-function finaleWorkbench(mission,files) {
-  const panel=el('section',undefined,'skill-card');
-  const mode=el('select'), result=el('div');
-  const selectLabel=['Widok ramki','Wybór progu','Kolejność meldunków'][mission-23];
-  panel.append(el('h3',['Czytnik rastra','Porównanie progów modelu','Dziennik zmiany'][mission-23]));
-  mode.setAttribute('aria-label',selectLabel);
-  const file=['frame.txt','validation.csv','dispatch.txt'][mission-23];
-  const lines=files['/evidence/'+file].split('\n').slice(1);
-  const options=mission===23?['Piksele','Zapis bitowy']:mission===24?lines.map(line=>'Próg '+line.split(',')[0]):['Kolejność odbioru','Czas zdarzenia UTC'];
-  for(const name of options)mode.append(el('option',name));
-  function paint(){
-    result.replaceChildren();
-    if(mission===23){
-      for(const line of lines){
-        const [label,row]=line.split(' ');
-        result.append(el('pre',label+'   '+Array.from(row,bit=>mode.selectedIndex?(bit==='X'?'1':'0'):(bit==='X'?'■':'·')).join(' ')));
-      }
-    }else if(mission===24){
-      const counts=lines[mode.selectedIndex].split(',').slice(1);
-      ['Trafienia (TP)','Fałszywe alarmy (FP)','Przeoczenia (FN)','Poprawnie pominięte (TN)'].forEach((label,i)=>result.append(el('p',label+' · '+counts[i])));
-    }else{
-      const records=lines.slice();
-      if(mode.selectedIndex)records.sort((a,b)=>Number(a.match(/m=(\d+)/)[1])-Number(b.match(/m=(\d+)/)[1]));
-      for(const record of records)result.append(el('p',record));
-    }
-  }
-  mode.onchange=paint;panel.append(mode,result);paint();return panel;
-}
-function shadowWorkbench(mission,files){
-  const panel=el('section',undefined,'skill-card');
-  const names=['Mapa torów','Próbnik kolejki','Inspektor eksportu'];
-  const select=el('select'), output=el('p');
-  const label=names[mission-26];
-  panel.append(el('h3',label));select.setAttribute('aria-label',label);
-  const path=['topologia.txt','pomiary.csv','projekty.csv'][mission-26];
-  const lines=files['/evidence/'+path].split('\n');
-  const records=mission===26?lines:lines.slice(1);
-  for(const line of records)select.append(el('option',mission===26?line.split(':')[0]:mission===27?'Okno '+line.split(',')[0]:line.split(',')[0]));
-  function show(){
-    const line=records[select.selectedIndex];
-    if(mission===26)output.textContent=line.split(': ')[1].split(' → ').join('  →  ');
-    else if(mission===27){const [windowId,input,limit]=line.split(',');output.textContent='Okno '+windowId+' · odbiór '+input+' MiB · dostępna wysyłka '+limit+' MiB';}
-    else{const [,partner,fields]=line.split(',');output.textContent='Odbiorca '+partner+' · pola '+fields.split('+').join(', ');}
-  }
-  select.onchange=show;panel.append(select,output);show();return panel;
-}
 function caseFiles(files) {
   const panel=el('section',undefined,'skill-card stage-assessment');
   panel.append(el('h3','Archiwum sprawy'),el('p','Wybierz materiał do odczytu. Te same pliki są na hoście archive w katalogu /evidence.'));
@@ -222,7 +176,7 @@ async function missionAssessment(mission,files) {
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(files){if(mission>=26&&mission<=28)detail.append(shadowWorkbench(mission,files));if(mission>=23&&mission<=25)detail.append(finaleWorkbench(mission,files));detail.append(caseFiles(files));}
+  if(files){if(mission>=23&&mission<=28)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
   if(questions[mission]) foundation(mission);
   else {
     const report=el('p'); detail.append(report);
