@@ -47,6 +47,24 @@ async function connect(){if(stopped||spectator||!eventId)return;let ref=1;const 
  ws.onclose=()=>{clearInterval(beat);clearTimeout(timer);if(!stopped)retry=setTimeout(()=>run(async()=>{await refresh();await connect()}),4000)};
 }
 window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(retry);channel?.close()});
+let observedActivity=null,observedRank=null;
+let soundEnabled=false,soundContext;
+function announceTeam(){
+ const event=snapshot.latestActivity,rank=snapshot.board?.find(t=>t.id===snapshot.team)?.pos;
+ const changes=[];
+ if(event && observedActivity!==null && event.id!==observedActivity){
+ const row=historyRow(event);
+ changes.push([row[1],row[2],row[5],row[4]+' pkt'].filter(Boolean).join(' · '));
+ }
+ if(rank && observedRank && rank!==observedRank)changes.push((rank<observedRank?'Awans':'Spadek')+' na miejsce '+rank);
+ if(changes.length){
+ note(changes.join(' · '));
+ if(soundEnabled && soundContext){const oscillator=soundContext.createOscillator(),gain=soundContext.createGain();
+ gain.gain.value=.035;oscillator.frequency.value=event?.points<0?300:640;oscillator.connect(gain);gain.connect(soundContext.destination);
+ oscillator.start();oscillator.stop(soundContext.currentTime+.12);}
+ }
+ observedActivity=event?.id??0;observedRank=rank;
+}
 let chosen='Misje';
 function drawTabs(){
  if(!snapshot.team)return;
@@ -107,7 +125,7 @@ async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?a
  const key=JSON.stringify(snapshot.board.map(x=>[x.id,x.reached,x.points,x.stages]));
  if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
  }
- drawLive();if(!spectator){controls();drawTabs();if(snapshot.team && snapshot.config.scoreVersion===2){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
+ drawLive();if(!spectator){controls();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
 function tick(){const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
@@ -182,6 +200,7 @@ function controls(){const s=snapshot;const roster=s.members.filter(x=>x.team===s
  if(roster[0]?.id===s.me){const d=el('details');d.append(el('summary','Kapitan · skład i zadania'));p.append(d);const member=select(d,'Operator',roster.map(x=>[x.id,x.nick])),role=select(d,'Rola',['Team Leader','Red Team Operator','Blue Team Analyst','Digital Forensics Specialist','Cyber Intelligence Specialist'].map(x=>[x,x])),name=field(d,'Nazwa drużyny');d.append(btn('Zapisz nazwę',()=>act('teamname',{text:name.value})),btn('Przydziel rolę',()=>act('role',{member:member.value,text:role.value})),btn('Przydziel misję',()=>act('assign',{member:member.value,mission:+mission.value})))}
  for(const a of s.assignments||[])p.append(el('p','OP'+a.mission+' → '+(roster.find(x=>x.id===a.member)?.nick||'operator')));
  if(s.state==='running' && s.config.scoreVersion===2){
+ const sound=field(p,'Dźwięk zmian punktacji','checkbox',soundEnabled);sound.onchange=()=>{soundEnabled=sound.checked;if(soundEnabled){soundContext??=new AudioContext();soundContext.resume()}};
  const grid=el('div');grid.className='grid';
  for(const item of missions){
  const card=el('article');card.className='tile';
