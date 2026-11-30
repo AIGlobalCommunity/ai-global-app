@@ -74,7 +74,7 @@ function drawTabs(){
  for(const label of ['Misje','Ranking na żywo','Wynik drużyny','Skład','Historia']){
  const button=btn(label,async()=>{chosen=label;drawTabs();
  if(label==='Historia')$('live').querySelector('[data-show-history]')?.click();
- if(label==='Misje')$('controls').scrollIntoView();
+ if(label==='Misje')($('mission-catalog')||$('controls')).scrollIntoView({block:'start'});
  });button.dataset.name=label;nav.append(button)}
  }
  for(const button of nav.children)button.setAttribute('aria-pressed',String(chosen===button.dataset.name));
@@ -82,6 +82,8 @@ function drawTabs(){
  const tab={'Punktacja mojej drużyny':'Wynik drużyny','Ranking drużyn':'Ranking na żywo','Wyniki drużyn w czasie':'Ranking na żywo','Lobby drużyn':'Skład'}[section.querySelector('h2')?.textContent]||'Misje';
  section.hidden=chosen!==tab;
  }
+ const catalog=$('mission-catalog');if(catalog)catalog.hidden=chosen!=='Misje';
+ $('play').hidden=chosen!=='Misje';
  const report=$('report');if(report.dataset.teamLog)report.hidden=chosen!=='Historia';
 }
 let chartSeries=[],chartFingerprint='',clockOffset=0,chartWindow=0;
@@ -125,7 +127,7 @@ async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?a
  const key=JSON.stringify(snapshot.board.map(x=>[x.id,x.reached,x.points,x.stages]));
  if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
  }
- drawLive();if(!spectator){controls();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
+ drawLive();if(!spectator){controls();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
 function tick(){const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
@@ -208,7 +210,9 @@ function controls(){const s=snapshot;const roster=s.members.filter(x=>x.team===s
  const missions=s.catalog.filter(x=>s.missions.includes(x.id)),mission=select(p,'Misja',missions.map(m=>[m.id,'OP'+m.id+' · '+m.title+' · '+m.difficulty+'/10']));
  if(roster[0]?.id===s.me){const d=el('details');d.append(el('summary','Kapitan · skład i zadania'));p.append(d);const member=select(d,'Operator',roster.map(x=>[x.id,x.nick])),role=select(d,'Rola',['Team Leader','Red Team Operator','Blue Team Analyst','Digital Forensics Specialist','Cyber Intelligence Specialist'].map(x=>[x,x])),name=field(d,'Nazwa drużyny');d.append(btn('Zapisz nazwę',()=>act('teamname',{text:name.value})),btn('Przydziel rolę',()=>act('role',{member:member.value,text:role.value})),btn('Przydziel misję',()=>act('assign',{member:member.value,mission:+mission.value})))}
  for(const a of s.assignments||[])p.append(el('p','OP'+a.mission+' → '+(roster.find(x=>x.id===a.member)?.nick||'operator')));
- if(s.state==='running' && s.config.scoreVersion===2){
+ if(s.config.missionMode==='independent'){
+ const sound=field(p,'Dźwięk zmian punktacji','checkbox',soundEnabled);sound.onchange=()=>{soundEnabled=sound.checked;if(soundEnabled){soundContext??=new AudioContext();soundContext.resume()}};
+ }else if(s.state==='running' && s.config.scoreVersion===2){
  const sound=field(p,'Dźwięk zmian punktacji','checkbox',soundEnabled);sound.onchange=()=>{soundEnabled=sound.checked;if(soundEnabled){soundContext??=new AudioContext();soundContext.resume()}};
  const grid=el('div');grid.className='grid';
  for(const item of missions){
@@ -221,11 +225,65 @@ function controls(){const s=snapshot;const roster=s.members.filter(x=>x.team===s
  p.append(grid);
  }else if(s.state==='running')p.append(btn('Otwórz stanowisko misji',()=>openMission(+mission.value)));else $('play').replaceChildren();}
  root.append(btn('Analiza, raporty i eksport',reports));}
+const divisions=[
+ ['Cryptography','Szyfry, kodowanie i analiza wiadomości','⌘','#5ce5eb'],
+ ['Web Security','Bezpieczeństwo aplikacji webowych','◈','#f9b86c'],
+ ['Digital Forensics','Analiza dowodów cyfrowych','▤','#b4a1ff'],
+ ['Blue Team','Monitoring i reagowanie na incydenty','⬡','#5de4a9'],
+ ['Network Security','Analiza ruchu i topologii','⌬','#72b7ff'],
+ ['Reverse Engineering','Analiza programów i formatów','▧','#ff8aa4'],
+ ['OSINT','Analiza jawnych źródeł informacji','◎','#f2d879'],
+ ['Steganography','Ukryte informacje i nośniki','▨','#b7e67b'],
+ ['AI Security','Bezpieczeństwo modeli i danych','✧','#ed9cff'],
+ ['Linux Security','Systemy, uprawnienia i konfiguracja','>_','#6fe4d3']
+];
+let division='',catalogFingerprint='';
+function drawMissionCatalog(){
+ const s=snapshot;
+ if(!s?.team||s.config.missionMode!=='independent')return;
+ let root=$('mission-catalog');
+ if(!root){root=el('div');root.id='mission-catalog';$('live').before(root)}
+ const key=JSON.stringify([s.state,s.missionStatus,s.catalog,s.missions,s.assignments,s.teamScores,s.board?.find(t=>t.id===s.team),division,activeMission]);
+ if(key===catalogFingerprint)return;catalogFingerprint=key;root.replaceChildren();
+ const p=sec(root,'Katalog misji · Jeopardy','mission-deck');
+ const intro=el('p','Wybierz własną misję. Możesz współpracować z innymi operatorami lub wykonywać niezależne zadanie. Punkty i kary są wspólne dla drużyny.');intro.className='deck-intro';p.append(intro);
+ const own=s.board?.find(t=>t.id===s.team),rows=s.teamScores||[],sum=k=>rows.reduce((n,r)=>n+Number(r[k]||0),0);
+ const metrics=el('div');metrics.className='mission-metrics';
+ for(const [label,value] of [['DRUŻYNA',s.teams.find(t=>t.id===s.team)?.name||'—'],['WYNIK NETTO',sum('net')+' pkt'],['ZDOBYTE','+'+sum('plus')],['KARY',sum('minus')],['POZYCJA',own?'#'+own.pos:'—']]){
+ const card=el('div');card.append(el('small',label),el('strong',value));metrics.append(card)}
+ p.append(metrics);
+ const allowed=s.catalog.filter(m=>s.missions.includes(m.id)),status=new Map((s.missionStatus||[]).map(x=>[x.mission,x]));
+ const grid=el('div');grid.className='division-grid';
+ for(const [i,[name,description,icon,color]] of divisions.entries()){
+ const items=allowed.filter(m=>m.category.toLowerCase()===name.toLowerCase()),completed=items.filter(m=>status.get(m.id)?.completed).length;
+ const button=el('button');button.type='button';button.className='division-card';button.style.setProperty('--accent',color);button.setAttribute('aria-pressed',String(division===name));
+ const mark=el('span',icon);mark.className='division-icon';button.append(el('small','DIVISION / '+String(i+1).padStart(2,'0')),mark,el('strong',name),el('span',description),el('small',items.length?completed+'/'+items.length+' ukończonych':'Misje w przygotowaniu'));
+ button.onclick=()=>{division=division===name?'':name;drawMissionCatalog()};grid.append(button)
+ }
+ p.append(grid);
+ const heading=el('h3',division||'Wszystkie dostępne misje');p.append(heading);
+ if(division)p.append(btn('Pokaż wszystkie misje',async()=>{division='';drawMissionCatalog()}));
+ const missionGrid=el('div');missionGrid.className='mission-grid';p.append(missionGrid);
+ for(const m of allowed.filter(x=>!division||x.category.toLowerCase()===division.toLowerCase())){
+ const state=status.get(m.id)||{},ops=(state.operators||[]).filter(x=>x.online),assignment=s.assignments.find(x=>x.mission===m.id),locked=s.config.assignmentLock&&assignment&&assignment.member!==s.me;
+ const card=el('article');card.className='mission-card';
+ const top=el('div');top.className='row';top.append(el('small','OP'+String(m.id).padStart(3,'0')+' · '+m.category),el('small','TRUDNOŚĆ '+m.difficulty+'/10'));card.append(top,el('h3',m.title));
+ const badge=el('span',state.completed?'✓ Ukończona':ops.length?'● W trakcie':'○ Dostępna');badge.className='mission-status '+(state.completed?'done':ops.length?'busy':'');card.append(badge);
+ const progress=el('progress');progress.max=3;progress.value=state.stages||0;progress.setAttribute('aria-label','Zaliczone etapy drużyny');card.append(progress,el('small',(state.stages||0)+'/3 etapów punktowych'));
+ if(ops.length)card.append(el('p','Operatorzy: '+ops.map(x=>x.nick).join(', ')));
+ if(assignment)card.append(el('small','Przydział: '+(s.members.find(x=>x.id===assignment.member)?.nick||'Operator')));
+ const open=btn(state.completed?'Zaliczona':activeMission===m.id?'Wróć do stanowiska':ops.length?'Dołącz do misji':'Otwórz misję',async()=>{await openMission(m.id);drawMissionCatalog()});
+ open.disabled=s.state!=='running'||!!locked||!!state.completed;card.append(open);missionGrid.append(card);
+ }
+ if(!missionGrid.children.length)missionGrid.append(el('p','Brak misji w tej kategorii. Kolejne zadania zostaną dodane później.'));
+ if(s.state!=='running')p.append(el('p',s.state==='lobby'?'Katalog jest dostępny do podglądu. Poczekaj na rozpoczęcie turnieju.':'Rozgrywka nie przyjmuje odpowiedzi.'));
+}
 const questions=window.genesisCaseWorkbench.questions;
 async function openMission(m){const s=await call('open',{mission:m});activeMission=m;const root=$('play');root.replaceChildren();const p=sec(root,'OP'+m+' · '+snapshot.catalog.find(x=>x.id===m).title);
+ if(snapshot.config.missionMode==='independent')p.append(btn('← Wróć do katalogu',async()=>{await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();$('mission-catalog')?.scrollIntoView({block:'start'})}));
  p.append(window.genesisCaseWorkbench.view(m,s.files));
  for(const [path,value] of Object.entries(s.files)){const d=el('details');d.append(el('summary',path),el('pre',value));p.append(d)}
- if(s.next<=3){const answer=field(p,questions[m][s.next-1]);p.append(btn('Sprawdź etap '+s.next,async()=>{const r=await act('answer',{mission:m,stage:s.next,answer:answer.value});note(r.accepted?'Etap zaliczony.':'Błędna odpowiedź · kara '+(r.due??snapshot.config.wrongPenalty)+' pkt');if(r.accepted)await openMission(m)}))}else{const flag=field(p,'Flaga końcowa');p.append(el('p','Flaga z zaliczenia etapów: '+s.flag),btn('Zatwierdź flagę drużyny',async()=>{const result=await act('flag',{mission:m,answer:flag.value});note(result.completed?'Drużyna już ukończyła tę misję.':result.accepted?'Flaga zatwierdzona.':'Błędna flaga · kara '+(result.due??snapshot.config.wrongPenalty)+' pkt')}))}
+ if(s.next<=3){const answer=field(p,questions[m][s.next-1]);p.append(btn('Sprawdź etap '+s.next,async()=>{const r=await act('answer',{mission:m,stage:s.next,answer:answer.value});note(r.accepted?'Etap zaliczony.':'Błędna odpowiedź · kara '+(r.due??snapshot.config.wrongPenalty)+' pkt');if(r.accepted)await openMission(m)}))}else{const flag=field(p,'Flaga końcowa');p.append(el('p','Flaga z zaliczenia etapów: '+s.flag),btn('Zatwierdź flagę drużyny',async()=>{const result=await act('flag',{mission:m,answer:flag.value});note(result.completed?'Drużyna już ukończyła tę misję.':result.accepted?'Flaga zatwierdzona.':'Błędna flaga · kara '+(result.due??snapshot.config.wrongPenalty)+' pkt');if((result.accepted||result.completed)&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();$('mission-catalog')?.scrollIntoView({block:'start'})}}))}
  if(snapshot.config.hints){const box=el('details');box.append(el('summary','Podpowiedzi · kara '+(snapshot.config.hintPenalty||0)+' pkt za poziom'));p.append(box);for(let stage=1;stage<=4;stage++)box.append(btn('Poziom '+stage,async()=>{const d=await act('hint',{mission:m,stage});box.append(el('p',d.hint))}))}p.scrollIntoView({block:'start'})}
 const scoringKinds=new Set(['score','wrong','hint','adjust']);
 const historyHead=['Czas','Uczestnik','Misja','Etap','Zmiana pkt','Powód'];
