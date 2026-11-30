@@ -35,7 +35,29 @@ async function home(){
  if(!guestSession()&&!saved()){signin();for(const k of Object.keys(localStorage).filter(k=>k.startsWith('arena2035.event.'))){const a=el('a','Wróć do sesji gościnnej · '+k.slice(-6));a.href=url('event',k.slice('arena2035.event.'.length));$('home').append(a,el('br'))}return}
  if(!eventId)homeInfo=await api('home');
 if(eventId){await refresh();const peerCount=snapshot.teams.length*snapshot.seats;const isCaptain=snapshot.members.find(x=>x.team===snapshot.team)?.id===snapshot.me;if(!guestSession()&&(peerCount<=40||snapshot.host||isCaptain))connect();setInterval(()=>run(async()=>{if(!document.hidden){if(snapshot?.team)await call('heartbeat');await refresh()}}),5500+Math.random()*1500);return}
-const p=sec($('home'),'Twoje turnieje');for(const e of homeInfo.events){const a=el('a',e.title+' · '+e.mode+' · '+e.state);a.href=url('event',e.id);p.append(a,el('br'))}if(!homeInfo.events.length)p.append(el('p','Dołącz przez link lub QR od organizatora.'));for(const e of homeInfo.publicEvents){const a=el('a','Dołącz · '+e.title);a.href=url('join',e.join_code);p.append(a,el('br'))}if(homeInfo.organizer)createForm()}
+renderArenaHome(false)}
+function renderArenaHome(admin){
+ const root=$('home');root.replaceChildren();$('hero').className=admin?'command':'';
+ if(homeInfo.organizer){
+ const nav=el('nav');nav.className='row';nav.setAttribute('aria-label','Tryb konta');
+ for(const [label,value] of [['Użytkownik',false],['Administrator',true]]){
+ const button=btn(label,()=>renderArenaHome(value));button.setAttribute('aria-pressed',String(admin===value));button.disabled=admin===value;nav.append(button)}
+ root.append(nav);
+ }
+ if(!admin){
+ const panel=sec(root,'Katalog misji · Jeopardy','mission-deck'),grid=el('div'),detail=el('div');
+ grid.className='division-grid';panel.append(grid,detail);
+ const aliases={'Analiza binarna':'Reverse Engineering','Incident Response':'Blue Team','OT Security':'Network Security','Data Privacy':'Miscellaneous'};
+ for(const [name,description,icon,color] of divisions){
+ const missions=homeInfo.catalog.filter(m=>(aliases[m.category]||m.category)===name);
+ const card=btn('',()=>{detail.replaceChildren(el('h3',name));
+ for(const m of missions)detail.append(el('p','OP'+String(m.id).padStart(3,'0')+' · '+m.title+' · trudność '+m.difficulty+'/10'));
+ detail.append(el('p',missions.length?'Aby grać, wybierz turniej poniżej lub dołącz przez zaproszenie drużyny.':'Zadania w przygotowaniu.'));detail.scrollIntoView({block:'nearest'})});
+ card.className='division-card';card.style.setProperty('--accent',color);
+ card.append(el('span',icon),el('strong',name),el('span',description),el('small',missions.length?'Dostępne misje: '+missions.length:'W przygotowaniu'));grid.append(card)
+ }
+ }
+const p=sec($('home'),'Twoje turnieje');for(const e of homeInfo.events){const a=el('a',e.title+' · '+e.mode+' · '+e.state);a.href=url('event',e.id);p.append(a,el('br'))}if(!homeInfo.events.length)p.append(el('p','Dołącz przez link lub QR od organizatora.'));for(const e of homeInfo.publicEvents){const a=el('a','Dołącz · '+e.title);a.href=url('join',e.join_code);p.append(a,el('br'))}if(admin)createForm()}
 function createForm(){const p=sec($('home'),'Tournament Command Center');$('hero').className='command';const f=el('div');f.className='fields';p.append(f);const title=field(f,'Nazwa turnieju'),mode={value:'TEAM CTF'},teams=field(f,'Liczba drużyn (1–32)','number','2'),seats=field(f,'Osób w drużynie (1–5)','number','5'),start=field(f,'Najwcześniejszy start','datetime-local'),minutes=field(f,'Czas (min)','number','60'),description=field(f,'Opis'),rules=field(f,'Regulamin');const tie=select(f,'Remis po punktach',[['missions','Liczba misji, czas, numer drużyny'],['time','Czas ostatniego zaliczenia, numer drużyny']]),base=field(f,'Punkty za poziom trudności','number','100'),weights=[1,2,3].map(k=>field(f,'Waga etapu '+k,'number','1'));const fields={};for(const [k,l,v] of [['assignmentLock','Respektuj wyłączne przydziały kapitana',false],['guests','Dopuść gości',false],['listed','Publiczne zapisy',false],['publicBoard','Publiczny ekran widza',false],['ranking','Pokaż ranking uczestnikom',true],['passport','Indywidualne paszporty',false],['hints','Podpowiedzi',true],['template','Zapisz jako szablon',false]])fields[k]=field(f,l,'checkbox',v);for(const [k,l] of [['first','Premia za pierwszą flagę'],['timeBonus','Maksymalna premia czasowa'],['hintPenalty','Kara za podpowiedź']])fields[k]=field(f,l,'number','0');
 p.append(el('p','Błędny etap kosztuje kolejno 5%, 10% i 15% wartości etapu. Błędna flaga kosztuje 10%, 15% i 20% wartości misji. Próby są wspólne dla drużyny.'),el('h3','Misje dopuszczone do turnieju'));const choices=homeInfo.catalog.map(c=>[c.id,field(p,'OP'+c.id+' · '+c.title+' · '+c.category+' · '+c.difficulty+'/10','checkbox',true)]);
 if(homeInfo.templates.length){const template=select(p,'Szablon',[['','Wybierz'],...homeInfo.templates.map((t,i)=>[i,t.title])]);template.onchange=()=>{if(template.value==='')return;const cfg=homeInfo.templates[template.value].settings;for(const [i,k] of [[title,'title'],[mode,'mode'],[teams,'teams'],[seats,'seats'],[minutes,'minutes'],[description,'description'],[rules,'rules']])i.value=cfg[k]??'';for(const [k,i] of Object.entries(fields))if(k!=='template'){if(i.type==='checkbox')i.checked=!!cfg[k];else i.value=cfg[k]}tie.value=cfg.tie||'missions';base.value=cfg.base||100;weights.forEach((input,i)=>input.value=cfg.weights?.[i]||1);for(const [id,i] of choices)i.checked=cfg.missions.includes(id)}}
@@ -228,7 +250,7 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
 }
 async function act(name,data={}){const r=await call(name,{request:crypto.randomUUID(),...data});await refresh();return r}
 function controls(){const s=snapshot;const roster=s.members.filter(x=>x.team===s.team);const key=[s.state,s.activeMission,s.host,s.team,s.join_code,s.closed,roster.map(x=>x.id).join(','),s.members.map(x=>x.id).join(','),s.assignments.map(x=>x.mission+':'+x.member).join(',')].join('|');if(key===lastHost)return;lastHost=key;const root=$('controls');root.replaceChildren();
- if(s.host){const p=sec(root,'Tournament Command Center');p.append(el('p',s.config.description||''));if(s.state==='lobby'&&!s.closed)qr(p,url('join',s.join_code));if(s.spectator){const a=el('a','Otwórz ekran publiczny');a.href=url('watch',s.spectator);p.append(a)}
+ if(s.host){const p=sec(root,'Tournament Command Center');const playerView=el('a','Użytkownik · katalog kategorii');playerView.href=location.pathname;p.append(playerView);p.append(el('p',s.config.description||''));if(s.state==='lobby'&&!s.closed)qr(p,url('join',s.join_code));if(s.spectator){const a=el('a','Otwórz ekran publiczny');a.href=url('watch',s.spectator);p.append(a)}
  const controls=el('div');controls.className='row';p.append(controls);const choices=s.state==='lobby'?[['start','Rozpocznij'],['close','Zamknij zapisy'],['rotate','Odnów zaproszenia'],['revoke','Unieważnij zaproszenia']]:s.state==='running'?[['pause','Pauza']]:s.state==='paused'?[['resume','Wznów']]:[];
  for(const [op,label] of choices)controls.append(btn(label,()=>act(op)));if(s.state!=='ended')controls.append(btn('Zakończ',()=>{if(confirm('Zakończyć turniej?'))return act('end')}));
  const details=el('details');details.append(el('summary','Zarządzanie turniejem i korekty'));p.append(details);const message=field(details,'Komunikat lub uzasadnienie korekty');details.append(btn('Wyślij komunikat',()=>act('notice',{text:message.value})));
