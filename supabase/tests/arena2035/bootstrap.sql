@@ -2,7 +2,7 @@ create schema if not exists auth;
 create schema if not exists agc_ctf_private;
 create role anon;create role authenticated;create role authenticator noinherit login password 'local-arena';
 grant anon,authenticated to authenticator;
-create table auth.users(id uuid primary key,is_anonymous boolean,email_confirmed_at timestamptz);
+create table auth.users(id uuid primary key,is_anonymous boolean,email_confirmed_at timestamptz,email text);
 create function auth.uid() returns uuid language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
 create publication supabase_realtime;
 create table agc_ctf_private.operation_catalog(mission int,title text,difficulty int,ready boolean);
