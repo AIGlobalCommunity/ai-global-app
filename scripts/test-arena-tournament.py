@@ -65,6 +65,23 @@ def browser(e,host,user,code,public):
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert not errors,errors
             page.close()
+        # Actual guest RPC, without a Supabase Auth session.
+        guest_event=rpc(host,'create',{'config':{'title':'Guest QR','mode':'TEAM CTF','minutes':5,'teams':1,'seats':2,'missions':[26],'guests':True}})['id']
+        invite=rpc(host,'state',{'id':guest_event})['join_code']
+        guest_page=b.new_page(viewport={'width':390,'height':840})
+        def guest_proxy(route):
+            fn=route.request.url.split('/')[-1]
+            assert fn=='agc_arena_guest',fn
+            resp=requests.post(REST+'/rpc/'+fn,json=route.request.post_data_json,timeout=15)
+            route.fulfill(status=resp.status_code,content_type='application/json',body=resp.content)
+        guest_page.route('**/rest/v1/rpc/*',guest_proxy)
+        guest_page.goto(origin+'/genesis-ctf-arena.html?join='+invite)
+        guest_page.get_by_label('Pseudonim').fill('Guest-QR')
+        guest_page.get_by_role('button',name='Dołącz do lobby').click()
+        guest_page.get_by_role('heading',name='Stanowisko uczestnika').wait_for()
+        guest_page.reload()
+        guest_page.get_by_role('heading',name='Stanowisko uczestnika').wait_for()
+        guest_page.close()
         b.close()
     server.shutdown()
 def main():

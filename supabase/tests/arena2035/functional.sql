@@ -28,4 +28,27 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  perform public.agc_arena_match('stats',jsonb_build_object('id',eid));perform public.agc_arena_match('report',jsonb_build_object('id',eid));
  if public.agc_arena_match('spectate',jsonb_build_object('code',pub))::text like '%tajna rozmowa%' then raise exception 'spectator privacy';end if;
 end $test$;
+do $guest$
+declare host_id uuid:=gen_random_uuid(); owner_id uuid:=gen_random_uuid(); e uuid;t uuid;other uuid;session text; code uuid; r jsonb; failed boolean; i int;sol jsonb;
+begin
+ insert into auth.users(id,is_anonymous,email_confirmed_at) values(host_id,false,now()),(owner_id,false,now());
+ insert into arena2035.organizer values(host_id);perform set_config('request.jwt.claim.sub',host_id::text,true);
+ e:=(public.agc_arena_match('create',jsonb_build_object('config',jsonb_build_object('title','Guest CI','mode','TEAM CTF','teams',1,'seats',2,'minutes',5,'missions',array[26],'guests',true,'passport',true)))->>'id')::uuid;
+ select join_code into code from arena2035.event where id=e;
+ r:=public.agc_arena_guest('preview',jsonb_build_object('code',code));if r->>'title'<>'Guest CI' then raise exception 'preview';end if;
+ perform set_config('request.jwt.claim.sub','',true);
+ session:=public.agc_arena_guest('enroll',jsonb_build_object('code',code,'nick','Guest'))->>'session';
+ if length(session)<>64 then raise exception 'guest capability';end if;
+ failed:=false;begin perform public.agc_arena_guest('start',jsonb_build_object('id',e,'session',session));exception when others then failed:=true;end;if not failed then raise exception 'guest host privilege';end if;
+ failed:=false;begin perform public.agc_arena_guest('state',jsonb_build_object('id',gen_random_uuid(),'session',session));exception when others then failed:=true;end;if not failed then raise exception 'guest crossed event';end if;
+ perform set_config('request.jwt.claim.sub',host_id::text,true);perform public.agc_arena_match('start',jsonb_build_object('id',e));
+ r:=public.agc_arena_guest('open',jsonb_build_object('id',e,'session',session,'mission',26));
+ select arena2035.case_data(26,secret)->'answers' into strict sol from arena2035.instance where team in(select id from arena2035.team where event=e);
+ for i in 1..3 loop perform public.agc_arena_guest('answer',jsonb_build_object('id',e,'session',session,'mission',26,'stage',i,'answer',sol->>(i-1),'request',gen_random_uuid()));end loop;
+ if auth.uid()<>host_id then raise exception 'caller identity not restored';end if;
+ perform set_config('request.jwt.claim.sub',owner_id::text,true);
+ perform public.agc_arena_guest('redeem',jsonb_build_object('id',e,'session',session));
+ if (select count(*) from arena2035.evidence where member_id=owner_id and event=e)<>4 then raise exception 'missing individual proof';end if;
+ failed:=false;begin perform public.agc_arena_guest('report',jsonb_build_object('id',e,'session',session));exception when others then failed:=true;end;if not failed then raise exception 'redeemed token still active';end if;
+end $guest$;
 rollback;
