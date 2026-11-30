@@ -1,0 +1,9 @@
+do $m$ declare src text:=pg_get_functiondef('public.agc_arena_match(text,jsonb)'::regprocedure);begin
+if strpos(src,$a$if ev.state='ended' and not(host and arena2035.can_export()) and exists(select from arena2035.member am join arena2035.event ae on ae.id=am.event where am.member=u and (ae.state='paused' or ae.state='running' and ae.deadline>now_at)) then raise exception 'Archiwum będzie dostępne po zakończeniu Twojego turnieju';end if;$a$)=0 then raise exception 'Unexpected arena schema';end if;
+src:=replace(src,$a$if ev.state='ended' and not(host and arena2035.can_export()) and exists(select from arena2035.member am join arena2035.event ae on ae.id=am.event where am.member=u and (ae.state='paused' or ae.state='running' and ae.deadline>now_at)) then raise exception 'Archiwum będzie dostępne po zakończeniu Twojego turnieju';end if;$a$,$b$if ev.state='ended' and not host then raise exception 'Turniej zakończony. Dostęp do archiwum ma organizator.';end if;$b$);
+if strpos(src,$a$and config->>'publicBoard'='true';$a$)=0 then raise exception 'Unexpected arena schema';end if;
+src:=replace(src,$a$and config->>'publicBoard'='true';$a$,$b$and config->>'publicBoard'='true';
+ if ev.state='ended' or (ev.state='running' and ev.deadline<=now_at) then raise exception 'Turniej zakończony. Dostęp do archiwum ma organizator.'; end if;$b$);
+if strpos(src,$a$where e.host=u or exists(select from arena2035.member x where x.event=e.id and x.member=u)$a$)=0 then raise exception 'Unexpected arena schema';end if;
+src:=replace(src,$a$where e.host=u or exists(select from arena2035.member x where x.event=e.id and x.member=u)$a$,$b$where e.host=u or (e.state<>'ended' and (e.state<>'running' or e.deadline>now_at) and exists(select from arena2035.member x where x.event=e.id and x.member=u))$b$);
+execute src;end $m$;
