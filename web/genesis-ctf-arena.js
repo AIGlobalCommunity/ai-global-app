@@ -41,6 +41,20 @@ async function home(){
  if(!eventId)homeInfo=await api('home');
 if(eventId){await refresh();const peerCount=snapshot.teams.length*snapshot.seats;const isCaptain=snapshot.members.find(x=>x.team===snapshot.team)?.id===snapshot.me;if(!guestSession()&&(peerCount<=40||snapshot.host||isCaptain))connect();setInterval(()=>run(async()=>{if(!stopped&&!document.hidden){if(snapshot?.team)await call('heartbeat');await refresh()}}),5500+Math.random()*1500);return}
 renderArenaHome(false)}
+async function roomRpc(action,data={}){
+ const jwt=await token();const response=await fetch(API+'/rest/v1/rpc/agc_arena_room_requests',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:JSON.stringify({action,data})});const result=await response.json();if(!response.ok)throw Error(result.message||'Nie udało się obsłużyć zgłoszenia');return result;
+}
+function roomRequest(root){
+ const form=sec(root,'Poproś o utworzenie CTF'),email=field(form,'E-mail do odpowiedzi','email'),label=el('label','Proponowany termin, liczba graczy i potrzeby grupy'),message=el('textarea'),status=el('p');email.required=true;email.maxLength=254;message.maxLength=1500;label.append(message);status.setAttribute('role','status');
+ form.append(label,btn('Wyślij prośbę do administratora',async()=>{if(!email.reportValidity())return;await roomRpc('request',{contact:email.value,message:message.value});form.replaceChildren(status);status.textContent='Prośba została zapisana. Administrator może odpowiedzieć na podany e-mail.'}),status);
+}
+function roomInbox(root){
+ const box=sec(root,'Prośby o utworzenie CTF'),list=el('div');let before=null;
+ async function read(append){const rows=await roomRpc('list',append?{before}:{});if(!append)list.replaceChildren();if(!rows.length&&!append)list.append(el('p','Brak zgłoszeń.'));
+ for(const row of rows){const item=el('article'),reply=el('a','Odpowiedz e-mailem');reply.href='mailto:'+encodeURIComponent(row.contact)+'?subject='+encodeURIComponent('Twoja prośba o turniej CTF');item.append(el('strong',row.contact),el('small',' · '+new Date(row.created_at).toLocaleString('pl-PL')),el('p',row.message),reply);list.append(item)}
+ before=rows.at(-1)?.created_at;more.hidden=rows.length<50}
+ const more=btn('Wczytaj starsze zgłoszenia',()=>read(true));more.hidden=true;box.append(btn('Odśwież zgłoszenia',()=>read(false)),list,more);run(()=>read(false));
+}
 function renderArenaHome(admin){
  const root=$('home');root.replaceChildren();$('hero').className=admin?'command':'';
  if(homeInfo.organizer){
@@ -50,13 +64,13 @@ function renderArenaHome(admin){
  root.append(nav);
  }
  showArenaRole(admin); if(admin)createForm();
- browseCatalog(root,homeInfo.catalog);
+ if(admin)roomInbox(root);
 const p=sec($('home'),'Twoje turnieje');
  const current=homeInfo.events.filter(e=>e.state!=='ended'),past=homeInfo.events.filter(e=>e.state==='ended');
  const labels={running:'W trakcie',paused:'Pauza',lobby:'Zapisy',ended:'Zakończony'};
  function eventLink(parent,e){const a=el('a',e.title+' · '+e.mode+' · '+(labels[e.state]||e.state));a.href=url('event',e.id);parent.append(a,el('br'))}
  current.forEach(e=>eventLink(p,e));
- if(!current.length)p.append(el('p','Brak bieżących turniejów. Dołącz przez link lub QR od organizatora.'));
+ if(!current.length&&!homeInfo.publicEvents.length){p.append(el('p','Brak dostępnych turniejów.'));if(!admin)roomRequest(p)}
  if(past.length&&admin){
  const archive=el('details');archive.append(el('summary','Archiwum turniejów ('+past.length+')'));past.forEach(e=>eventLink(archive,e));p.append(archive)
  }
@@ -69,9 +83,9 @@ function browseCatalog(root,catalog){
  const missions=catalog.filter(m=>(aliases[m.category]||m.category)===name);
  const card=btn('',()=>{detail.replaceChildren(el('h3',name));
  for(const m of missions)detail.append(el('p','OP'+String(m.id).padStart(3,'0')+' · '+m.title+' · trudność '+m.difficulty+'/10'));
- if(name.startsWith('Binary Exploitation')){const a=el('a','Otwórz 3 laboratoria treningowe');a.href='arena-binary-labs.html';detail.append(a)}else detail.append(el('p',missions.length?'Aby grać, wybierz turniej poniżej lub dołącz przez zaproszenie drużyny.':'Zadania w przygotowaniu.'));detail.scrollIntoView({block:'nearest'})});
+ detail.append(el('p',missions.length?'Aby grać, wybierz turniej poniżej lub dołącz przez zaproszenie drużyny.':'Zadania w przygotowaniu.'));detail.scrollIntoView({block:'nearest'})});
  card.className='division-card';card.style.setProperty('--accent',color);
- card.append(el('span',icon),el('strong',name),el('span',description),el('small',name.startsWith('Binary Exploitation')?'3 laboratoria treningowe':missions.length?'Dostępne misje: '+missions.length:'W przygotowaniu'));grid.append(card)
+ card.append(el('span',icon),el('strong',name),el('span',description),el('small',missions.length?'Dostępne misje: '+missions.length:'W przygotowaniu'));grid.append(card)
  }
   const demo=sec(panel,'Przykład · dane demonstracyjne');
  demo.append(el('strong','CTF Arena Multiplayer · Nocna zmiana · Drużyna Orion'),el('p','Do końca 24 min 18 s · miejsce 2 · wynik 540 pkt'));
