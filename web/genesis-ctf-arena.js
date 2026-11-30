@@ -132,15 +132,30 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
  panel.append(btn('Historia punktów drużyny',async()=>{
  const report=$('report');report.dataset.teamLog='1';report.hidden=false;chosen='Historia';drawTabs();report.replaceChildren();
  const log=sec(report,'Historia punktów drużyny');
- let before;
+ const filter=select(log,'Rodzaj wpisu',[['','Wszystkie'],['plus','Dodatnie'],['minus','Ujemne'],['wrong','Błędne odpowiedzi'],['score','Poprawne odpowiedzi'],['flag','Flagi']]);
+ const search=field(log,'Szukaj gracza, misji lub opisu');
+ const stage=field(log,'Etap','number'),since=field(log,'Od','datetime-local'),until=field(log,'Do','datetime-local');
+ const list=el('div');log.append(list);let before;const records=[];
+ function draw(){
+ const query=search.value.trim().toLocaleLowerCase('pl');
+ const rows=records.filter(x=>{
+ const delta=scoringKinds.has(x.kind)?x.points:0;
+ const types={plus:delta>0,minus:delta<0,wrong:x.kind==='wrong',score:x.kind==='score'||x.kind==='credit',flag:x.kind==='score'&&x.stage===3||x.kind==='wrong'&&!x.stage};
+ if(filter.value && !types[filter.value])return false;
+ if(stage.value && Number(stage.value)!==x.stage)return false;
+ const date=Date.parse(x.created);
+ return !(since.value && date<Date.parse(since.value) || until.value && date>Date.parse(until.value));
+ }).map(historyRow).filter(row=>row.join(' ').toLocaleLowerCase('pl').includes(query));
+ list.replaceChildren();
+ if(rows.length)table(list,historyHead,rows);
+ else list.append(el('p','Brak pasujących wpisów na pobranych stronach.'));
+ }
+ for(const input of [filter,search,stage,since,until])input.oninput=draw;
  const more=btn('Pokaż wcześniejsze wpisy',loadPage);
  async function loadPage(){
  const page=(await call('history',before?{before}:{})).events;
- const entries=page.filter(x=>x.team===s.team && scoringKinds.has(x.kind));
- if(entries.length)table(log,historyHead,entries.map(historyRow));
- if(!before && !entries.length)log.append(el('p','Brak zmian punktowych na tej stronie historii.'));
- before=page.at(-1)?.id;
- if(page.length===250)log.append(more);else more.remove();
+ records.push(...page.filter(x=>x.team===s.team||x.kind==='notice'));draw();
+ before=page.at(-1)?.id;if(page.length===250)log.append(more);else more.remove();
  }
  await loadPage();log.scrollIntoView();
  }));panel.lastElementChild.dataset.showHistory='1';
