@@ -70,6 +70,7 @@ const soloTypes=['Cryptography','Cryptography','Reverse Engineering','Cryptograp
 let selectedSolo='';
 function filterSolo(){const buttons=[...$('missions').querySelectorAll('button')];let count=0;buttons.forEach((b,i)=>{b.hidden=arenaMode&&!!selectedSolo&&soloTypes[i%10]!==selectedSolo;if(!b.hidden)count++});
 $('solo-filter-status').textContent=selectedSolo?(count?selectedSolo+' · dostępne laboratoria: '+count:'Zadania w przygotowaniu'):'';
+if(selectedSolo==='Binary Exploitation (Pwn)'){const a=document.createElement('a');a.href='arena-binary-labs.html';a.textContent='Otwórz 3 laboratoria analizy binarnej';$('solo-filter-status').replaceChildren(a)}
 for(const b of $('solo-divisions').querySelectorAll('[data-category]'))b.setAttribute('aria-pressed',String(selectedSolo===b.dataset.category))}
 for(const [name,desc,icon,color] of soloCategories){const b=document.createElement('button');b.type='button';b.dataset.category=name;const mark=document.createElement('b'),title=document.createElement('strong'),sub=document.createElement('small');mark.textContent=icon;mark.style.color=color;title.textContent=name;sub.textContent=desc;b.append(mark,title,sub);b.onclick=()=>{selectedSolo=name;filterSolo()};$('solo-divisions').querySelector('.solo-grid').append(b)}
 $('solo-all').onclick=()=>{selectedSolo='';filterSolo()};
