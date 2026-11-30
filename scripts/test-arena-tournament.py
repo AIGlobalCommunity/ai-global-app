@@ -81,6 +81,16 @@ def browser(e,host,user,code,public):
         guest_page.get_by_role('heading',name='Stanowisko uczestnika').wait_for()
         guest_page.reload()
         guest_page.get_by_role('heading',name='Stanowisko uczestnika').wait_for()
+        guest_page.get_by_role('heading',name='Katalog misji · Jeopardy').wait_for()
+        for width in (360,768,1440):
+            guest_page.set_viewport_size({'width':width,'height':900})
+            assert guest_page.locator('.division-card').count()==10
+            assert guest_page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        rpc(host,'start',{'id':guest_event})
+        guest_page.get_by_role('button',name='Otwórz misję',exact=True).click(timeout=20000)
+        guest_page.get_by_role('button',name='← Wróć do katalogu').wait_for()
+        guest_page.get_by_role('button',name='← Wróć do katalogu').click()
+        guest_page.get_by_role('heading',name='Katalog misji · Jeopardy').wait_for()
         guest_page.close()
         b.close()
     server.shutdown()
@@ -110,8 +120,6 @@ def main():
             if not race_results[0]: users[n-1]=users[n]
             if count==4: browser(eid,host,users[0],code,state['spectator'])
             rpc(host,'start',{'id':eid})
-            captains=dict(db.execute("select distinct on(team) team::text,member::text from arena2035.member where event=%s order by team,joined,member",(eid,)).fetchall())
-            wave(count,lambda i:rpc(captains[teams[i]['id']],'launch',{'id':eid,'mission':26}))
             opening,_=wave(n,lambda i:rpc(users[i],'open',{'id':eid,'mission':26}))
             keys=dict(db.execute("select team::text,arena2035.case_data(mission,secret)->'answers' from arena2035.instance where mission=26 and team in(select id from arena2035.team where event=%s)",(eid,)).fetchall())
             stage_lat=[]

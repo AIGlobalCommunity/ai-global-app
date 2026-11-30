@@ -5,6 +5,7 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  base:=jsonb_build_object('title','Test SQL','mode','TOURNAMENT','teams',2,'seats',1,'minutes',5,'missions',array[23,24,25,26,27,28],'passport',true,'hints',true,'publicBoard',true,'ranking',true,'hintPenalty',2,'wrongPenalty',3);
  eid:=(public.agc_arena_match('create',jsonb_build_object('config',base))->>'id')::uuid;
  select join_code,spectator into invite,pub from arena2035.event where id=eid;
+ if (select config->>'missionMode' from arena2035.event where id=eid) is distinct from 'independent' then raise exception 'Jeopardy default';end if;
  perform set_config('request.jwt.claim.sub',v::text,true);
  perform public.agc_arena_match('join',jsonb_build_object('code',invite,'nick','Tester'));select team into team1 from arena2035.member where member=v;
  perform public.agc_arena_match('chat',jsonb_build_object('id',eid,'text','tajna rozmowa'));
@@ -16,7 +17,7 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  perform set_config('request.jwt.claim.sub',u::text,true);perform public.agc_arena_match('start',jsonb_build_object('id',eid));
  perform public.agc_arena_match('pause',jsonb_build_object('id',eid));perform public.agc_arena_match('resume',jsonb_build_object('id',eid));
  perform set_config('request.jwt.claim.sub',v::text,true);
- for m in 23..28 loop perform public.agc_arena_match('launch',jsonb_build_object('id',eid,'mission',m)); ret:=public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',m));
+ for m in 23..28 loop ret:=public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',m));
  if ret->>'flag' is not null or ret ? 'answers' then raise exception 'early disclosure';end if;
  select arena2035.case_data(m,secret)->'answers' into ans from arena2035.instance where team=team1 and mission=m;
  if public.agc_arena_match('hint',jsonb_build_object('id',eid,'mission',m,'stage',1,'request',gen_random_uuid()))->>'hint' is null then raise exception 'empty hint';end if;
@@ -42,7 +43,6 @@ begin
  failed:=false;begin perform public.agc_arena_guest('start',jsonb_build_object('id',e,'session',session));exception when others then failed:=true;end;if not failed then raise exception 'guest host privilege';end if;
  failed:=false;begin perform public.agc_arena_guest('state',jsonb_build_object('id',gen_random_uuid(),'session',session));exception when others then failed:=true;end;if not failed then raise exception 'guest crossed event';end if;
  perform set_config('request.jwt.claim.sub',host_id::text,true);perform public.agc_arena_match('start',jsonb_build_object('id',e));
- perform public.agc_arena_guest('launch',jsonb_build_object('id',e,'session',session,'mission',26));
  r:=public.agc_arena_guest('open',jsonb_build_object('id',e,'session',session,'mission',26));
  select arena2035.case_data(26,secret)->'answers' into strict sol from arena2035.instance where team in(select id from arena2035.team where event=e);
  for i in 1..3 loop perform public.agc_arena_guest('answer',jsonb_build_object('id',e,'session',session,'mission',26,'stage',i,'answer',sol->>(i-1),'request',gen_random_uuid()));end loop;

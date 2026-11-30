@@ -9,7 +9,17 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  perform public.agc_arena_match('join',jsonb_build_object('code',invite,'nick','Tester'));select team into team1 from arena2035.member where member=v;
  perform set_config('request.jwt.claim.sub',w::text,true);perform public.agc_arena_match('join',jsonb_build_object('code',invite,'team',team1,'nick','Tester2'));
  perform set_config('request.jwt.claim.sub',u::text,true);perform public.agc_arena_match('start',jsonb_build_object('id',eid));
- perform set_config('request.jwt.claim.sub',(select member::text from arena2035.member where team=team1 order by joined,member limit 1),true);perform public.agc_arena_match('launch',jsonb_build_object('id',eid,'mission',23));perform public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',23));
+ perform set_config('request.jwt.claim.sub',v::text,true);
+ perform public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',23));
+ perform set_config('request.jwt.claim.sub',w::text,true);
+ perform public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',24));
+ ret:=public.agc_arena_match('state',jsonb_build_object('id',eid));
+ if not exists(select 1 from jsonb_array_elements(ret->'missionStatus') x where x->>'mission'='23' and x->'operators' @> jsonb_build_array(jsonb_build_object('id',v))) or not exists(select 1 from jsonb_array_elements(ret->'missionStatus') x where x->>'mission'='24' and x->'operators' @> jsonb_build_array(jsonb_build_object('id',w))) then raise exception 'parallel mission selection';end if;
+ perform public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',23));
+ if (select count(*) from arena2035.member where event=eid and team=team1 and selected_mission=23)<>2 then raise exception 'shared workspace';end if;
+ perform public.agc_arena_match('mission_exit',jsonb_build_object('id',eid));
+ if exists(select from arena2035.member where event=eid and member=w and selected_mission is not null) then raise exception 'mission exit';end if;
+ perform public.agc_arena_match('open',jsonb_build_object('id',eid,'mission',23));
  for a in 1..12 loop
  perform set_config('request.jwt.claim.sub',(case when a%2=0 then w else v end)::text,true);
  base:=jsonb_build_object('id',eid,'mission',23,'stage',1,'answer','incorrect','request',gen_random_uuid());
