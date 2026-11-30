@@ -47,6 +47,25 @@ async function connect(){if(stopped||spectator||!eventId)return;let ref=1;const 
  ws.onclose=()=>{clearInterval(beat);clearTimeout(timer);if(!stopped)retry=setTimeout(()=>run(async()=>{await refresh();await connect()}),4000)};
 }
 window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(retry);channel?.close()});
+let chosen='Misje';
+function drawTabs(){
+ if(!snapshot.team)return;
+ let nav=$('team-tabs');
+ if(!nav){
+ nav=el('nav');nav.id='team-tabs';nav.className='row';$('live').before(nav);
+ for(const label of ['Misje','Ranking na żywo','Wynik drużyny','Skład','Historia']){
+ const button=btn(label,async()=>{chosen=label;drawTabs();
+ if(label==='Historia')$('live').querySelector('[data-show-history]')?.click();
+ if(label==='Misje')$('controls').scrollIntoView();
+ });button.dataset.name=label;nav.append(button)}
+ }
+ for(const button of nav.children)button.setAttribute('aria-pressed',String(chosen===button.dataset.name));
+ for(const section of $('live').children){
+ const tab={'Punktacja mojej drużyny':'Wynik drużyny','Ranking drużyn':'Ranking na żywo','Wyniki drużyn w czasie':'Ranking na żywo','Lobby drużyn':'Skład'}[section.querySelector('h2')?.textContent]||'Misje';
+ section.hidden=chosen!==tab;
+ }
+ const report=$('report');if(report.dataset.teamLog)report.hidden=chosen!=='Historia';
+}
 let chartSeries=[],chartFingerprint='',clockOffset=0,chartWindow=0;
 const hiddenTeams=new Map();
 function performanceChart(parent,board){
@@ -88,7 +107,7 @@ async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?a
  const key=JSON.stringify(snapshot.board.map(x=>[x.id,x.reached,x.points,x.stages]));
  if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
  }
- drawLive();if(!spectator){controls();if(snapshot.team && snapshot.config.scoreVersion===2){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
+ drawLive();if(!spectator){controls();drawTabs();if(snapshot.team && snapshot.config.scoreVersion===2){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
 function tick(){const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
@@ -111,7 +130,7 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
  }panel.append(member)}
  table(panel,['Uczestnik','Zdobyte','Stracone','Saldo'],rows.map(row=>[row.nick,'+'+row.plus,row.minus,row.net]));
  panel.append(btn('Historia punktów drużyny',async()=>{
- const report=$('report');report.replaceChildren();
+ const report=$('report');report.dataset.teamLog='1';report.hidden=false;chosen='Historia';drawTabs();report.replaceChildren();
  const log=sec(report,'Historia punktów drużyny');
  let before;
  const more=btn('Pokaż wcześniejsze wpisy',loadPage);
@@ -124,7 +143,7 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
  if(page.length===250)log.append(more);else more.remove();
  }
  await loadPage();log.scrollIntoView();
- }));
+ }));panel.lastElementChild.dataset.showHistory='1';
  }
  if(s.team && board.length){performanceChart(root,board);root.querySelector('details[data-legend]').open=legendOpen;}
  if(board.length){const p=sec(root,'Ranking drużyn','printable');const ceiling=Math.max(1,...board.map(t=>Math.abs(t.points)));for(const t of board){const delta=oldRanks[t.id]?oldRanks[t.id]-t.pos:0,line=el('div');line.className='tile'+(delta?' changed':'');const move=el('b',delta?(delta>0?'▲ ':'▼ ')+Math.abs(delta):'');move.className=delta>0?'up':'down';line.append(el('strong',t.pos+'. '+t.name+' · '+t.points+' pkt '),move,el('p',t.solved+' misji · '+t.stages+' etapów · '+Math.round(100*t.stages/(3*s.missions.length))+'%'+(t.last_score?' · '+new Date(t.last_score).toLocaleTimeString():'')));const meter=el('progress');meter.value=t.stages;meter.max=3*s.missions.length;meter.setAttribute('aria-label','Postęp misji');const bar=el('div');bar.className='score-bar';bar.style.width=(Math.abs(t.points)/ceiling*100)+'%';bar.style.background=t.points<0?'#ed927e':palette(t.slot);if(s.team===t.id)line.style.border='2px solid #55d4c6';if(t.plus!=null)line.append(el('p','Zdobyte +'+t.plus+' · stracone '+t.minus+' · do lidera '+(board[0].points-t.points)+' pkt'));line.append(bar,meter);p.append(line);oldRanks[t.id]=t.pos}}
@@ -177,7 +196,7 @@ function plot(parent,series,teams,rank){const times=[...new Set(series.map(x=>x.
  const totals=new Map(teams.map(t=>[t.id,0])),samples=[];for(const time of times){for(const x of series.filter(x=>x.bucket===time))totals.set(x.team,(totals.get(x.team)||0)+Number(x.delta));const ordered=[...totals].sort((a,b)=>b[1]-a[1]);samples.push(new Map(ordered.map(([k,v])=>[k,rank?1+ordered.findIndex(x=>x[1]===v):v])))}
  const svg=svgNode('svg',{viewBox:'0 0 640 180',class:'plot',role:'img','aria-label':rank?'Pozycja według punktów w kolejnych przedziałach czasu':'Punkty w czasie'});const vals=samples.flatMap(s=>[...s.values()]),lo=Math.min(0,...vals),hi=Math.max(1,...vals);teams.forEach((team,i)=>{const points=samples.map((s,j)=>[12+616*j/Math.max(1,times.length-1),rank?12+150*(s.get(team.id)-1)/Math.max(1,teams.length-1):164-150*((s.get(team.id)||0)-lo)/(hi-lo)].join(',')).join(' ');const line=svgNode('polyline',{points,fill:'none',stroke:palette(team.slot||i+1),'stroke-width':3});line.append(svgNode('title',{}));line.firstChild.textContent=team.name;svg.append(line)});parent.append(svg,el('small',new Date(times[0]).toLocaleTimeString()+' — '+new Date(times.at(-1)).toLocaleTimeString()))}
 function csv(rows){const safe=v=>{const s=String(v??'');return '"'+(/^[=+@\-\s]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'};const uri=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=uri;a.download='genesis-turniej.csv';a.click();setTimeout(()=>URL.revokeObjectURL(uri),1000)}
-async function reports(){const s=snapshot;const [stats,first]=await Promise.all([call('stats'),call(s.canExport?'export':'report')]);const root=$('report');root.replaceChildren();const p=sec(root,'Raport · '+s.title,'printable');const names=new Map(s.teams.map(t=>[t.id,t.name]));const board=s.board||[],ranking=board.map(t=>[t.pos,t.name,t.points,t.solved,t.stages]);table(p,['Miejsce','Drużyna','Punkty','Misje','Etapy'],ranking);
+async function reports(){const s=snapshot;const [stats,first]=await Promise.all([call('stats'),call(s.canExport?'export':'report')]);const root=$('report');delete root.dataset.teamLog;root.hidden=false;root.replaceChildren();const p=sec(root,'Raport · '+s.title,'printable');const names=new Map(s.teams.map(t=>[t.id,t.name]));const board=s.board||[],ranking=board.map(t=>[t.pos,t.name,t.points,t.solved,t.stages]);table(p,['Miejsce','Drużyna','Punkty','Misje','Etapy'],ranking);
  const ledgerHead=['Drużyna','Operator','Punkty dodatnie','Punkty ujemne','Saldo'];
  const ledgerRows=(stats.ledgerRows||[]).map(x=>[names.get(x.team),x.nick,x.plus,x.minus,x.net]);
  p.append(el('h3','Rozliczenie punktów drużyn'));table(p,ledgerHead,ledgerRows);
