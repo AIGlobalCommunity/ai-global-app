@@ -383,7 +383,25 @@ class _GenesisGameTabState extends State<GenesisGameTab> {
   }
 
   void _showCtfFullscreen() {
-    showDialog<void>(context: context, barrierDismissible: false, builder: (ctx) => Dialog.fullscreen(child: Column(children: [Align(alignment: Alignment.centerRight, child: IconButton(onPressed: () => Navigator.of(ctx).pop(), icon: const Icon(Icons.close))), const Expanded(child: HtmlElementView(viewType: ctfView))])));
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: Dialog.fullscreen(child: Column(children: [
+          Align(alignment: Alignment.centerRight, child: TextButton.icon(
+            icon: const Icon(Icons.exit_to_app),
+            label: const Text('Wyjdź z gry'),
+            onPressed: () {
+              if (html.window.confirm('Czy na pewno chcesz wyjść z Genesis Cyber War 2035?')) {
+                Navigator.of(ctx).pop();
+              }
+            },
+          )),
+          const Expanded(child: HtmlElementView(viewType: ctfView)),
+        ])),
+      ),
+    );
   }
   void _showTetraFullscreen() {
     if (!mounted || tetraOverlay != null) return;
