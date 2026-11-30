@@ -84,7 +84,7 @@ def browser(e,host,user,code,public):
         guest_page.get_by_role('heading',name='Katalog misji · Jeopardy').wait_for()
         for width in (360,768,1440):
             guest_page.set_viewport_size({'width':width,'height':900})
-            assert guest_page.locator('.division-card').count()==10
+            assert guest_page.locator('.division-card').count()==14
             assert guest_page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         rpc(host,'start',{'id':guest_event})
         guest_page.get_by_role('button',name='Otwórz misję',exact=True).click(timeout=20000)
