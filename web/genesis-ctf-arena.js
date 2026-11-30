@@ -127,10 +127,42 @@ async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?a
  const key=JSON.stringify(snapshot.board.map(x=>[x.id,x.reached,x.points,x.stages]));
  if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
  }
- drawLive();if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
-function tick(){const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
+ drawLive();teamChat(snapshot);if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
+function tick(){for(const item of document.querySelectorAll('[data-started]')){const secs=Math.max(0,Math.floor(((Date.parse(item.dataset.finished)||Date.now()+clockOffset)-Date.parse(item.dataset.started))/1000));item.textContent='Czas od rozpoczęcia · '+Math.floor(secs/60)+' min '+secs%60+' s'}const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
+let chatUI=null;
+function teamChat(s){
+ if(!s.team||spectator){chatUI?.remove();chatUI=null;return}
+ const key=[s.id,s.team,s.me].join('/');
+ if(chatUI?.dataset.key!==key){
+ chatUI?.remove();chatUI=el('div');chatUI.dataset.key=key;chatUI.className='no-print';
+ const dialog=el('dialog'),title=el('h2','Czat drużyny'),feed=el('div'),input=el('textarea'),feedback=el('p');
+ dialog.style.cssText='width:min(420px,90vw);border:1px solid #426277;border-radius:14px;background:#101f2d;color:white';
+ feed.style.cssText='height:min(40dvh,350px);overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap';
+ input.maxLength=500;input.placeholder='Wiadomość do drużyny';input.setAttribute('aria-label',input.placeholder);input.style.width='100%';
+ const launcher=btn('Czat drużyny',()=>{dialog.showModal();feed.scrollTop=feed.scrollHeight;chatUI.read();input.focus()});
+ launcher.style.cssText='position:fixed;right:1rem;bottom:1rem;z-index:8';
+ const send=btn('Wyślij',async()=>{const body=input.value.trim();if(!body)return;input.disabled=true;try{await call('chat',{text:body});input.value='';feedback.textContent='';await refresh()}catch(e){feedback.textContent=e.message}finally{input.disabled=false;input.focus()}});
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send.click()}};
+ const status=el('small');dialog.append(btn('Zamknij ×',()=>dialog.close()),title,status,feed,input,send,feedback);
+ chatUI.append(launcher,dialog);document.body.append(chatUI);
+ let latest=0,read=null;
+ chatUI.read=()=>{read=latest;launcher.textContent='Czat drużyny'};
+ chatUI.update=state=>{
+ status.textContent=state.teams.find(t=>t.id===state.team)?.name+' · '+state.members.filter(x=>x.team===state.team&&x.online).length+' online';
+ const messages=state.chat||[],last=Number(messages.at(-1)?.id||0);
+ if(last===latest && feed.childElementCount)return;
+ const atBottom=feed.scrollHeight-feed.clientHeight-feed.scrollTop<30;
+ latest=last;feed.replaceChildren();
+ for(const x of messages){const row=el('p');row.append(el('strong',x.kind==='notice'?'Organizator':x.nick||'Uczestnik'),el('small',' · '+new Date(x.created).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})),el('br'),document.createTextNode(x.detail||''));feed.append(row)}
+ if(!messages.length)feed.append(el('p','Brak wiadomości. Rozpocznij rozmowę.'));
+ if(read===null||dialog.open)chatUI.read();else launcher.textContent='Czat drużyny ('+messages.filter(x=>x.id>read).length+')';
+ if(atBottom)feed.scrollTop=feed.scrollHeight;
+ };
+ }
+ chatUI.update(s);
+}
 function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.querySelector('details[data-legend][open]');const openCodes=new Set([...root.querySelectorAll('details[open][data-invitation]')].map(d=>d.dataset.invitation));root.replaceChildren();const board=s.board||[],people=s.members||[];if(s.members){const p=sec(root,'Lobby drużyn');const readyTeams=s.teams.filter(t=>people.some(x=>x.team===t.id)&&people.filter(x=>x.team===t.id).every(x=>x.ready));p.append(el('p',people.length+' uczestników · '+readyTeams.length+' gotowych drużyn'));const grid=el('div');grid.className='grid';for(const t of s.teams){const box=el('article');box.className='tile';box.style.setProperty('--t',palette(t.slot));const roster=people.filter(x=>x.team===t.id);box.append(el('strong',['◆','▲','⬢','●'][t.slot%4]+' '+t.name),el('p',roster.length+'/'+s.seats+' · wolne miejsca '+(s.seats-roster.length)));roster.forEach((x,i)=>box.append(el('p',(i===0?'Kapitan · ':'')+x.nick+' · '+x.role+' · '+(x.ready?'gotowy':'oczekuje')+' · '+(x.online?'online':'offline'))));if(t.code){const link=url('join',t.code);qr(box,link);if(openCodes.has(link))box.querySelector('details').open=true}grid.append(box)}p.append(grid)}
  if(s.team && s.teamScores){
  const panel=sec(root,'Punktacja mojej drużyny','printable');
@@ -191,7 +223,7 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
  }
  if(s.team && board.length){performanceChart(root,board);root.querySelector('details[data-legend]').open=legendOpen;}
  if(board.length){const p=sec(root,'Ranking drużyn','printable');const ceiling=Math.max(1,...board.map(t=>Math.abs(t.points)));for(const t of board){const delta=oldRanks[t.id]?oldRanks[t.id]-t.pos:0,line=el('div');line.className='tile'+(delta?' changed':'');const move=el('b',delta?(delta>0?'▲ ':'▼ ')+Math.abs(delta):'');move.className=delta>0?'up':'down';line.append(el('strong',t.pos+'. '+t.name+' · '+t.points+' pkt '),move,el('p',t.solved+' misji · '+t.stages+' etapów · '+Math.round(100*t.stages/(3*s.missions.length))+'%'+(t.last_score?' · '+new Date(t.last_score).toLocaleTimeString():'')));const meter=el('progress');meter.value=t.stages;meter.max=3*s.missions.length;meter.setAttribute('aria-label','Postęp misji');const bar=el('div');bar.className='score-bar';bar.style.width=(Math.abs(t.points)/ceiling*100)+'%';bar.style.background=t.points<0?'#ed927e':palette(t.slot);if(s.team===t.id)line.style.border='2px solid #55d4c6';if(t.plus!=null)line.append(el('p','Zdobyte +'+t.plus+' · stracone '+t.minus+' · do lidera '+(board[0].points-t.points)+' pkt'));line.append(bar,meter);p.append(line);oldRanks[t.id]=t.pos}}
- const feed=s.chat||s.history||[];if(feed.length){const p=sec(root,spectator?'Wydarzenia turnieju':'Komunikaty i czat drużyny');for(const x of feed.slice(-20))p.append(el('p',new Date(x.created).toLocaleTimeString()+' · '+(x.nick||'')+' '+(x.detail||x.notice||x.kind+' '+(x.points||0)+' pkt')))}
+ const feed=s.team?[]:(s.chat||s.history||[]);if(feed.length){const p=sec(root,spectator?'Wydarzenia turnieju':'Komunikaty i czat drużyny');for(const x of feed.slice(-20))p.append(el('p',new Date(x.created).toLocaleTimeString()+' · '+(x.nick||'')+' '+(x.detail||x.notice||x.kind+' '+(x.points||0)+' pkt')))}
  if(spectator){const p=sec(root,'Ekran publiczny');p.append(btn('Pełny ekran',()=>document.documentElement.requestFullscreen()));if(s.series?.length)plot(p,s.series,s.board,false)}
 }
 async function act(name,data={}){const r=await call(name,{request:crypto.randomUUID(),...data});await refresh();return r}
@@ -206,7 +238,7 @@ function controls(){const s=snapshot;const roster=s.members.filter(x=>x.team===s
  if(s.team){const p=sec(root,'Stanowisko uczestnika');
  if(guestSession()){const d=el('details');d.append(el('summary','Powiąż raport ze zweryfikowanym kontem'));const mail=field(d,'Adres konta','email'),password=field(d,'Hasło konta','password');d.append(btn('Przypisz moje zaliczenia',async()=>{const session=await auth('token?grant_type=password',{email:mail.value,password:password.value});localStorage.setItem(sessionKeys[0],JSON.stringify(session));await api('redeem',{id:eventId,session:guestSession()},true);localStorage.removeItem(guestKey(eventId));location.reload()}));p.append(d)}
  const mine=s.mine||[];p.append(el('p','Twoje zaliczenia indywidualne: '+mine.reduce((v,x)=>v+x.points,0)+' pkt · zweryfikowane etapy '+mine.filter(x=>x.kind==='credit').length));if(s.state==='lobby'){p.append(btn('Gotowość · przełącz',()=>act('ready',{ready:!snapshot.members.find(x=>x.id===s.me)?.ready})),btn('Opuść turniej',async()=>{await call('leave');localStorage.removeItem(guestKey(eventId));location.assign(location.pathname)}))}
- const chat=field(p,'Prywatny czat drużyny');p.append(btn('Wyślij',async()=>{await act('chat',{text:chat.value});chat.value=''}));
+ 
  const missions=s.catalog.filter(x=>s.missions.includes(x.id)),mission=select(p,'Misja',missions.map(m=>[m.id,'OP'+m.id+' · '+m.title+' · '+m.difficulty+'/10']));
  if(roster[0]?.id===s.me){const d=el('details');d.append(el('summary','Kapitan · skład i zadania'));p.append(d);const member=select(d,'Operator',roster.map(x=>[x.id,x.nick])),role=select(d,'Rola',['Team Leader','Red Team Operator','Blue Team Analyst','Digital Forensics Specialist','Cyber Intelligence Specialist'].map(x=>[x,x])),name=field(d,'Nazwa drużyny');d.append(btn('Zapisz nazwę',()=>act('teamname',{text:name.value})),btn('Przydziel rolę',()=>act('role',{member:member.value,text:role.value})),btn('Przydziel misję',()=>act('assign',{member:member.value,mission:+mission.value})))}
  for(const a of s.assignments||[])p.append(el('p','OP'+a.mission+' → '+(roster.find(x=>x.id===a.member)?.nick||'operator')));
@@ -226,6 +258,10 @@ function controls(){const s=snapshot;const roster=s.members.filter(x=>x.team===s
  }else if(s.state==='running')p.append(btn('Otwórz stanowisko misji',()=>openMission(+mission.value)));else $('play').replaceChildren();}
  root.append(btn('Analiza, raporty i eksport',reports));}
 const divisions=[
+ ['Binary Exploitation (Pwn)','Pamięć i programy binarne','◇','#ff956c'],
+ ['Cloud & Container Security','Chmura, kontenery i uprawnienia','☁','#88cbff'],
+ ['Malware Analysis','Analiza zachowania próbek','◉','#eb8fab'],
+ ['Miscellaneous','Zadania interdyscyplinarne','✣','#f2ca78'],
  ['Cryptography','Szyfry, kodowanie i analiza wiadomości','⌘','#5ce5eb'],
  ['Web Security','Bezpieczeństwo aplikacji webowych','◈','#f9b86c'],
  ['Digital Forensics','Analiza dowodów cyfrowych','▤','#b4a1ff'],
@@ -237,13 +273,13 @@ const divisions=[
  ['AI Security','Bezpieczeństwo modeli i danych','✧','#ed9cff'],
  ['Linux Security','Systemy, uprawnienia i konfiguracja','>_','#6fe4d3']
 ];
-let division='',catalogFingerprint='';
+let division='',catalogFingerprint='',listMode=false;
 function drawMissionCatalog(){
  const s=snapshot;
  if(!s?.team||s.config.missionMode!=='independent')return;
  let root=$('mission-catalog');
  if(!root){root=el('div');root.id='mission-catalog';$('controls').before(root)}
- const key=JSON.stringify([s.state,s.missionStatus,s.catalog,s.missions,s.assignments,s.teamScores,s.board?.find(t=>t.id===s.team),division,activeMission]);
+ const key=JSON.stringify([s.state,s.missionStatus,s.catalog,s.missions,s.assignments,s.teamScores,s.board?.find(t=>t.id===s.team),division,activeMission,listMode,s.unlocked]);
  if(key===catalogFingerprint)return;catalogFingerprint=key;root.replaceChildren();
  const p=sec(root,'Katalog misji · Jeopardy','mission-deck');
  const intro=el('p','Wybierz własną misję. Możesz współpracować z innymi operatorami lub wykonywać niezależne zadanie. Punkty i kary są wspólne dla drużyny.');intro.className='deck-intro';p.append(intro);
@@ -253,7 +289,7 @@ function drawMissionCatalog(){
  const card=el('div');card.append(el('small',label),el('strong',value));metrics.append(card)}
  p.append(metrics);
  const allowed=s.catalog.filter(m=>s.missions.includes(m.id)),status=new Map((s.missionStatus||[]).map(x=>[x.mission,x]));
- const group=m=>({'Analiza binarna':'Reverse Engineering','Incident Response':'Blue Team','OT Security':'Network Security'}[m.category]||m.category);
+ const group=m=>({'Analiza binarna':'Reverse Engineering','Incident Response':'Blue Team','OT Security':'Network Security','Data Privacy':'Miscellaneous'}[m.category]||m.category);
  const other=allowed.filter(m=>!divisions.some(d=>d[0].toLowerCase()===group(m).toLowerCase()));
  const grid=el('div');grid.className='division-grid';
  for(const [i,[name,description,icon,color]] of divisions.entries()){
@@ -266,13 +302,14 @@ function drawMissionCatalog(){
  if(other.length)p.append(btn('Pozostałe specjalizacje · '+other.length,async()=>{division='Pozostałe specjalizacje';drawMissionCatalog()}));
  const heading=el('h3',division||'Wszystkie dostępne misje');p.append(heading);
  if(division)p.append(btn('Pokaż wszystkie misje',async()=>{division='';drawMissionCatalog()}));
- const missionGrid=el('div');missionGrid.className='mission-grid';p.append(missionGrid);
- for(const m of allowed.filter(x=>!division||(division==='Pozostałe specjalizacje'?other.includes(x):group(x).toLowerCase()===division.toLowerCase()))){
+ p.append(btn(listMode?'Kafelki':'Lista',()=>{listMode=!listMode;drawMissionCatalog()}));const missionGrid=el('div');missionGrid.className='mission-grid';if(listMode)missionGrid.style.gridTemplateColumns='1fr';p.append(missionGrid);
+ for(const m of allowed.filter(x=>!s.unlocked||s.unlocked.includes(x.id)).filter(x=>!division||(division==='Pozostałe specjalizacje'?other.includes(x):group(x).toLowerCase()===division.toLowerCase()))){
  const state=status.get(m.id)||{},ops=(state.operators||[]).filter(x=>x.online),assignment=s.assignments.find(x=>x.mission===m.id),locked=s.config.assignmentLock&&assignment&&assignment.member!==s.me;
  const card=el('article');card.className='mission-card';
  const top=el('div');top.className='row';top.append(el('small','OP'+String(m.id).padStart(3,'0')+' · '+m.category),el('small','TRUDNOŚĆ '+m.difficulty+'/10'));card.append(top,el('h3',m.title));
- const badge=el('span',state.completed?'✓ Ukończona':ops.length?'● W trakcie':'○ Dostępna');badge.className='mission-status '+(state.completed?'done':ops.length?'busy':'');card.append(badge);
+ const badge=el('span',state.completed?'✓ Ukończona':state.started||ops.length?'● W trakcie':'○ Dostępna');badge.className='mission-status '+(state.completed?'done':ops.length?'busy':'');card.append(badge);
  const progress=el('progress');progress.max=3;progress.value=state.stages||0;progress.setAttribute('aria-label','Zaliczone etapy drużyny');card.append(progress,el('small',(state.stages||0)+'/3 etapów punktowych'));
+ if(state.started){const timer=el('small');timer.dataset.started=state.started;timer.dataset.finished=state.finished||'';card.append(timer)}if(state.finisher)card.append(el('small','Ukończenie: '+state.finisher));
  if(ops.length)card.append(el('p','Operatorzy: '+ops.map(x=>x.nick).join(', ')));
  if(assignment)card.append(el('small','Przydział: '+(s.members.find(x=>x.id===assignment.member)?.nick||'Operator')));
  const open=btn(state.completed?'Zaliczona':activeMission===m.id?'Wróć do stanowiska':ops.length?'Dołącz do misji':'Otwórz misję',async()=>{await openMission(m.id);drawMissionCatalog()});
