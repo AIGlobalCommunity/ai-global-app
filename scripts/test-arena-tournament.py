@@ -88,12 +88,12 @@ def main():
     results=[]
     with psycopg.connect(DB,autocommit=True) as db:
         host=uid()
-        db.execute('insert into auth.users values (%s,false,now())',(host,))
+        db.execute('insert into auth.users(id,is_anonymous,email_confirmed_at) values (%s,false,now())',(host,))
         db.execute('insert into arena2035.organizer values (%s)',(host,))
-        for count in (2,8,16,32):
+        for count in (4,8,16,32):
             n=count*5
             users=[uid() for _ in range(n+1)]
-            with db.cursor() as cur: cur.executemany('insert into auth.users values (%s,false,now())',[(x,) for x in users])
+            with db.cursor() as cur: cur.executemany('insert into auth.users(id,is_anonymous,email_confirmed_at) values (%s,false,now())',[(x,) for x in users])
             cfg=dict(title=f'Arena {n}',mode='TOURNAMENT',teams=count,seats=5,minutes=30,missions=[26],ranking=True,publicBoard=True,passport=True)
             eid=rpc(host,'create',{'config':cfg})['id']
             state=rpc(host,'state',{'id':eid})
@@ -108,8 +108,10 @@ def main():
                     return False
             _,race_results=wave(2,race);assert sum(race_results)==1
             if not race_results[0]: users[n-1]=users[n]
-            if count==2: browser(eid,host,users[0],code,state['spectator'])
+            if count==4: browser(eid,host,users[0],code,state['spectator'])
             rpc(host,'start',{'id':eid})
+            captains=dict(db.execute("select distinct on(team) team::text,member::text from arena2035.member where event=%s order by team,joined,member",(eid,)).fetchall())
+            wave(count,lambda i:rpc(captains[teams[i]['id']],'launch',{'id':eid,'mission':26}))
             opening,_=wave(n,lambda i:rpc(users[i],'open',{'id':eid,'mission':26}))
             keys=dict(db.execute("select team::text,arena2035.case_data(mission,secret)->'answers' from arena2035.instance where mission=26 and team in(select id from arena2035.team where event=%s)",(eid,)).fetchall())
             stage_lat=[]
