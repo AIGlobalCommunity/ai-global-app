@@ -140,6 +140,10 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
  for(const [name,value] of [['WYNIK NETTO',total('net')],['MIEJSCE',own?'#'+own.pos:'—'],['ZDOBYTE','+'+total('plus')],['KARY',total('minus')],['UKOŃCZONE MISJE',own?.solved??'—']]){
  const card=el('article');card.className='tile';card.append(el('small',name),el('p',value));cards.append(card);
  }
+ const operators=s.operatorStats||[];
+ const percent=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+ const good=operators.reduce((n,x)=>n+x.correct+x.flags,0),bad=operators.reduce((n,x)=>n+x.bad_answers+x.bad_flags,0);
+ const accuracy=el('article');accuracy.className='tile';accuracy.append(el('small','SKUTECZNOŚĆ'),el('p',percent(good,good+bad)));cards.append(accuracy);
  panel.append(cards);
  const scale=Math.max(1,...rows.map(x=>Math.max(x.plus,-x.minus)));
  for(const row of rows){const member=el('div');member.append(el('b',row.nick+' · '+row.net+' pkt'));
@@ -147,6 +151,11 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
  const bar=el('div');bar.className='score-bar';bar.style.width=(100*value/scale)+'%';bar.style.background=color;member.append(bar);
  }panel.append(member)}
  table(panel,['Uczestnik','Zdobyte','Stracone','Saldo'],rows.map(row=>[row.nick,'+'+row.plus,row.minus,row.net]));
+ const details=el('details');details.append(el('summary','Szczegóły uczestników'));
+ table(details,['Operator','Etapy','Błędne etapy','Flagi','Błędne flagi','Podpowiedzi','Skuteczność','Udział w zdobytych','Udział w karach'],operators.map(x=>{
+ const row=rows.find(r=>r.actor===x.actor)||{};
+ return [row.nick,x.correct,x.bad_answers,x.flags,x.bad_flags,x.hints,percent(x.correct+x.flags,x.correct+x.flags+x.bad_answers+x.bad_flags),percent(row.plus,total('plus')),percent(row.minus,total('minus'))];
+ }));panel.append(details);
  panel.append(btn('Historia punktów drużyny',async()=>{
  const report=$('report');report.dataset.teamLog='1';report.hidden=false;chosen='Historia';drawTabs();report.replaceChildren();
  const log=sec(report,'Historia punktów drużyny');
