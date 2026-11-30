@@ -267,3 +267,9 @@ jobs:
           done
           echo "ERROR: published site did not expose expected R16 assets" >&2
           exit 1
+
+      - name: Read production Arena authentication settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 2 -fsS -H 'apikey: sb_publishable_Ty3Beae5ztODv0MM3Z_HDA_WEGwOyLP' https://gjnddmurmegbklvedhnp.supabase.co/auth/v1/settings | jq -e '{anonymous_users: .external.anonymous_users, email: .external.email}'
