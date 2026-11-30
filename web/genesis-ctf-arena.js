@@ -64,9 +64,9 @@ function browseCatalog(root,catalog){
  const missions=catalog.filter(m=>(aliases[m.category]||m.category)===name);
  const card=btn('',()=>{detail.replaceChildren(el('h3',name));
  for(const m of missions)detail.append(el('p','OP'+String(m.id).padStart(3,'0')+' · '+m.title+' · trudność '+m.difficulty+'/10'));
- detail.append(el('p',missions.length?'Aby grać, wybierz turniej poniżej lub dołącz przez zaproszenie drużyny.':'Zadania w przygotowaniu.'));detail.scrollIntoView({block:'nearest'})});
+ if(name.startsWith('Binary Exploitation')){const a=el('a','Otwórz 3 laboratoria treningowe');a.href='arena-binary-labs.html';detail.append(a)}else detail.append(el('p',missions.length?'Aby grać, wybierz turniej poniżej lub dołącz przez zaproszenie drużyny.':'Zadania w przygotowaniu.'));detail.scrollIntoView({block:'nearest'})});
  card.className='division-card';card.style.setProperty('--accent',color);
- card.append(el('span',icon),el('strong',name),el('span',description),el('small',missions.length?'Dostępne misje: '+missions.length:'W przygotowaniu'));grid.append(card)
+ card.append(el('span',icon),el('strong',name),el('span',description),el('small',name.startsWith('Binary Exploitation')?'3 laboratoria treningowe':missions.length?'Dostępne misje: '+missions.length:'W przygotowaniu'));grid.append(card)
  }
   const demo=sec(panel,'Przykład · dane demonstracyjne');
  demo.append(el('strong','CTF Arena Multiplayer · Nocna zmiana · Drużyna Orion'),el('p','Do końca 24 min 18 s · miejsce 2 · wynik 540 pkt'));
