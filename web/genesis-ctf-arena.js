@@ -47,8 +47,49 @@ async function connect(){if(stopped||spectator||!eventId)return;let ref=1;const 
  ws.onclose=()=>{clearInterval(beat);clearTimeout(timer);if(!stopped)retry=setTimeout(()=>run(async()=>{await refresh();await connect()}),4000)};
 }
 window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(retry);channel?.close()});
-async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?await api('spectate',{code:spectator}):await call('state');$('title').textContent=snapshot.title;$('hero').className=snapshot.host?'command':'';drawLive();if(!spectator){controls();if(snapshot.team && snapshot.config.scoreVersion===2){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
-function tick(){const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
+let chartSeries=[],chartFingerprint='',clockOffset=0,chartWindow=0;
+const hiddenTeams=new Map();
+function performanceChart(parent,board){
+ const section=sec(parent,'Wyniki drużyn w czasie');
+ const options=el('div');options.className='row';section.append(options);
+ const hours=select(options,'Zakres',[['0','Cały turniej'],['15','15 minut'],['5','5 minut']]);
+ hours.value=String(chartWindow);
+ const legend=el('details');legend.append(el('summary','Wybierz drużyny'));section.append(legend);
+ const graph=el('div');section.append(graph);
+ function draw(){
+ graph.replaceChildren();
+ const visible=board.filter((team,index)=>hiddenTeams.get(team.id)??(index<5||team.id===snapshot.team));
+ if(!visible.length || !chartSeries.length){graph.append(el('p','Brak danych do wyświetlenia.'));return}
+ const start=Date.parse(snapshot.start),end=Math.max(start+1000,...chartSeries.map(x=>Date.parse(x.bucket)));
+ const from=chartWindow?Math.max(start,end-chartWindow*60000):start;
+ const times=[...new Set([from,end,...chartSeries.map(x=>Date.parse(x.bucket)).filter(t=>t>=from && t<=end)])].sort((a,b)=>a-b);
+ const lines=visible.map(team=>{
+ const deltas=new Map(chartSeries.filter(x=>x.team===team.id).map(x=>[Date.parse(x.bucket),Number(x.delta)]));
+ let value=0;for(const [at,delta] of deltas)if(at<from)value+=delta;
+ return times.map(at=>value+=deltas.get(at)||0);
+ });
+ const max=Math.max(1,...lines.flat()),min=Math.min(0,...lines.flat());
+ const svg=svgNode('svg',{viewBox:'0 0 680 215',class:'plot',role:'img','aria-label':'Wyniki netto drużyn w czasie'});
+ const X=t=>52+(t-from)/Math.max(1,end-from)*610,Y=v=>180-(v-min)/(max-min)*154;
+ function label(x,y,value){const n=svgNode('text',{x,y,fill:'#bad0da','font-size':12});n.textContent=value;svg.append(n)}
+ label(0,28,max+' pkt');label(0,180,min+' pkt');label(52,206,Math.floor((from-start)/60000)+' min');label(610,206,Math.floor((end-start)/60000)+' min');
+ visible.forEach((team,i)=>{
+ const color=palette(team.slot),points=times.map((t,j)=>[X(t),Y(lines[i][j])].join(',')).join(' ');
+ svg.append(svgNode('polyline',{points,fill:'none',stroke:color,'stroke-width':3}));
+ times.forEach((t,j)=>{const dot=svgNode('circle',{cx:X(t),cy:Y(lines[i][j]),r:3,fill:color});const title=svgNode('title',{});title.textContent=team.name+' · '+lines[i][j]+' pkt · '+new Date(t).toLocaleTimeString();dot.append(title);svg.append(dot)});
+ });graph.append(svg);
+ }
+ hours.onchange=()=>{chartWindow=Number(hours.value);draw()};
+ board.forEach((team,i)=>{const check=field(legend,team.pos+'. '+team.name,'checkbox',hiddenTeams.get(team.id)??(i<5||team.id===snapshot.team));check.onchange=()=>{hiddenTeams.set(team.id,check.checked);draw()}});
+ draw();
+}
+async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?await api('spectate',{code:spectator}):await call('state');$('title').textContent=snapshot.title;$('hero').className=snapshot.host?'command':'';if(snapshot.serverNow)clockOffset=Date.parse(snapshot.serverNow)-Date.now();
+ if(snapshot.team && snapshot.board?.length){
+ const key=JSON.stringify(snapshot.board.map(x=>[x.id,x.reached,x.points,x.stages]));
+ if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
+ }
+ drawLive();if(!spectator){controls();if(snapshot.team && snapshot.config.scoreVersion===2){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
+function tick(){const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'W grze',paused:'Pauza',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
 function drawLive(){const s=snapshot,root=$('live');const openCodes=new Set([...root.querySelectorAll('details[open][data-invitation]')].map(d=>d.dataset.invitation));root.replaceChildren();const board=s.board||[],people=s.members||[];if(s.members){const p=sec(root,'Lobby drużyn');const readyTeams=s.teams.filter(t=>people.some(x=>x.team===t.id)&&people.filter(x=>x.team===t.id).every(x=>x.ready));p.append(el('p',people.length+' uczestników · '+readyTeams.length+' gotowych drużyn'));const grid=el('div');grid.className='grid';for(const t of s.teams){const box=el('article');box.className='tile';box.style.setProperty('--t',palette(t.slot));const roster=people.filter(x=>x.team===t.id);box.append(el('strong',['◆','▲','⬢','●'][t.slot%4]+' '+t.name),el('p',roster.length+'/'+s.seats+' · wolne miejsca '+(s.seats-roster.length)));roster.forEach((x,i)=>box.append(el('p',(i===0?'Kapitan · ':'')+x.nick+' · '+x.role+' · '+(x.ready?'gotowy':'oczekuje')+' · '+(x.online?'online':'offline'))));if(t.code){const link=url('join',t.code);qr(box,link);if(openCodes.has(link))box.querySelector('details').open=true}grid.append(box)}p.append(grid)}
@@ -74,7 +115,8 @@ function drawLive(){const s=snapshot,root=$('live');const openCodes=new Set([...
  await loadPage();log.scrollIntoView();
  }));
  }
- if(board.length){const p=sec(root,'Ranking drużyn','printable');const ceiling=Math.max(1,...board.map(t=>Math.abs(t.points)));for(const t of board){const delta=oldRanks[t.id]?oldRanks[t.id]-t.pos:0,line=el('div');line.className='tile'+(delta?' changed':'');const move=el('b',delta?(delta>0?'▲ ':'▼ ')+Math.abs(delta):'');move.className=delta>0?'up':'down';line.append(el('strong',t.pos+'. '+t.name+' · '+t.points+' pkt '),move,el('p',t.solved+' misji · '+t.stages+' etapów · '+Math.round(100*t.stages/(3*s.missions.length))+'%'+(t.last_score?' · '+new Date(t.last_score).toLocaleTimeString():'')));const meter=el('progress');meter.value=t.stages;meter.max=3*s.missions.length;meter.setAttribute('aria-label','Postęp misji');const bar=el('div');bar.className='score-bar';bar.style.width=(Math.abs(t.points)/ceiling*100)+'%';bar.style.background=t.points<0?'#ed927e':palette(t.slot);line.append(bar,meter);p.append(line);oldRanks[t.id]=t.pos}}
+ if(s.team && board.length)performanceChart(root,board);
+ if(board.length){const p=sec(root,'Ranking drużyn','printable');const ceiling=Math.max(1,...board.map(t=>Math.abs(t.points)));for(const t of board){const delta=oldRanks[t.id]?oldRanks[t.id]-t.pos:0,line=el('div');line.className='tile'+(delta?' changed':'');const move=el('b',delta?(delta>0?'▲ ':'▼ ')+Math.abs(delta):'');move.className=delta>0?'up':'down';line.append(el('strong',t.pos+'. '+t.name+' · '+t.points+' pkt '),move,el('p',t.solved+' misji · '+t.stages+' etapów · '+Math.round(100*t.stages/(3*s.missions.length))+'%'+(t.last_score?' · '+new Date(t.last_score).toLocaleTimeString():'')));const meter=el('progress');meter.value=t.stages;meter.max=3*s.missions.length;meter.setAttribute('aria-label','Postęp misji');const bar=el('div');bar.className='score-bar';bar.style.width=(Math.abs(t.points)/ceiling*100)+'%';bar.style.background=t.points<0?'#ed927e':palette(t.slot);if(s.team===t.id)line.style.border='2px solid #55d4c6';if(t.plus!=null)line.append(el('p','Zdobyte +'+t.plus+' · stracone '+t.minus+' · do lidera '+(board[0].points-t.points)+' pkt'));line.append(bar,meter);p.append(line);oldRanks[t.id]=t.pos}}
  const feed=s.chat||s.history||[];if(feed.length){const p=sec(root,spectator?'Wydarzenia turnieju':'Komunikaty i czat drużyny');for(const x of feed.slice(-20))p.append(el('p',new Date(x.created).toLocaleTimeString()+' · '+(x.nick||'')+' '+(x.detail||x.notice||x.kind+' '+(x.points||0)+' pkt')))}
  if(spectator){const p=sec(root,'Ekran publiczny');p.append(btn('Pełny ekran',()=>document.documentElement.requestFullscreen()));if(s.series?.length)plot(p,s.series,s.board,false)}
 }
@@ -110,7 +152,7 @@ const questions=window.genesisCaseWorkbench.questions;
 async function openMission(m){const s=await call('open',{mission:m});activeMission=m;const root=$('play');root.replaceChildren();const p=sec(root,'OP'+m+' · '+snapshot.catalog.find(x=>x.id===m).title);
  p.append(window.genesisCaseWorkbench.view(m,s.files));
  for(const [path,value] of Object.entries(s.files)){const d=el('details');d.append(el('summary',path),el('pre',value));p.append(d)}
- if(s.next<=3){const answer=field(p,questions[m][s.next-1]);p.append(btn('Sprawdź etap '+s.next,async()=>{const r=await act('answer',{mission:m,stage:s.next,answer:answer.value});note(r.accepted?'Etap zaliczony.':'Błędna odpowiedź · kara '+(r.due??snapshot.config.wrongPenalty)+' pkt');if(r.accepted)await openMission(m)}))}else{const flag=field(p,'Flaga końcowa');p.append(el('p','Flaga z zaliczenia etapów: '+s.flag),btn('Zatwierdź flagę drużyny',async()=>{const result=await act('flag',{mission:m,answer:flag.value});note(result.accepted?'Flaga zatwierdzona.':'Błędna flaga · kara '+(result.due??snapshot.config.wrongPenalty)+' pkt')}))}
+ if(s.next<=3){const answer=field(p,questions[m][s.next-1]);p.append(btn('Sprawdź etap '+s.next,async()=>{const r=await act('answer',{mission:m,stage:s.next,answer:answer.value});note(r.accepted?'Etap zaliczony.':'Błędna odpowiedź · kara '+(r.due??snapshot.config.wrongPenalty)+' pkt');if(r.accepted)await openMission(m)}))}else{const flag=field(p,'Flaga końcowa');p.append(el('p','Flaga z zaliczenia etapów: '+s.flag),btn('Zatwierdź flagę drużyny',async()=>{const result=await act('flag',{mission:m,answer:flag.value});note(result.completed?'Drużyna już ukończyła tę misję.':result.accepted?'Flaga zatwierdzona.':'Błędna flaga · kara '+(result.due??snapshot.config.wrongPenalty)+' pkt')}))}
  if(snapshot.config.hints){const box=el('details');box.append(el('summary','Podpowiedzi · kara '+(snapshot.config.hintPenalty||0)+' pkt za poziom'));p.append(box);for(let stage=1;stage<=4;stage++)box.append(btn('Poziom '+stage,async()=>{const d=await act('hint',{mission:m,stage});box.append(el('p',d.hint))}))}p.scrollIntoView({block:'start'})}
 const scoringKinds=new Set(['score','wrong','hint','adjust']);
 const historyHead=['Czas','Uczestnik','Misja','Etap','Zmiana pkt','Powód'];
