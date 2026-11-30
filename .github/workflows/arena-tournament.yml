@@ -1,0 +1,45 @@
+name: CTF Arena tournament checks
+on:
+  push:
+    paths:
+      - 'web/*arena*'
+      - 'supabase/migrations/*arena_multiplayer*'
+      - 'supabase/tests/arena2035/**'
+      - 'scripts/test-arena-tournament.py'
+      - '.github/workflows/arena-tournament.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tournament:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JavaScript
+        run: node --check web/genesis-ctf-arena.js
+      - name: Isolated PostgreSQL and PostgREST
+        run: |
+          set -eu
+          docker network create arena-test
+          docker run -d --name arpg --network arena-test -p 127.0.0.1:54322:5432 -e POSTGRES_PASSWORD=local-arena postgres:17 -c wal_level=logical -c max_connections=220
+          for i in $(seq 1 40); do docker exec arpg pg_isready -U postgres && break || sleep 1; done
+          docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/arena2035/bootstrap.sql
+          for file in supabase/migrations/*arena_multiplayer*.sql; do docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < "$file"; done
+          docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/arena2035/functional.sql
+          docker run -d --name arhttp --network arena-test -p 127.0.0.1:54321:3000 -e PGRST_DB_URI=postgresql://authenticator:local-arena@arpg/postgres -e PGRST_DB_ANON_ROLE=anon -e PGRST_DB_POOL=45 -e PGRST_DB_POOL_ACQUISITION_TIMEOUT=40 -e PGRST_JWT_SECRET=local-only-arena-test-secret-01234567890123456789 postgrest/postgrest:v12.2.12
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:54321/ > /dev/null && break || sleep 1; done
+      - name: Install test dependencies
+        run: python -m pip install 'psycopg[binary]==3.2.10' 'PyJWT==2.10.1' 'playwright==1.56.0' zxing-cpp pillow requests
+      - name: Concurrent sessions, QR and responsive UI
+        run: |
+          python scripts/test-arena-tournament.py
+          echo '### PostgreSQL / PostgREST load measurements' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          cat arena-metrics.json >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          docker stats --no-stream arpg arhttp >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-transport-metrics
+          path: arena-metrics.json
