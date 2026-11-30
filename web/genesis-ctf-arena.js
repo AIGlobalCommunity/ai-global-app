@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id), el=(tag,text)=>{const n=document.create
 const params=new URLSearchParams(location.search),url=(key,value)=>location.origin+location.pathname+'?'+new URLSearchParams({[key]:value});
 let eventId=params.get('event'),spectator=params.get('watch'),snapshot,homeInfo,channel,beat,retry,stopped=false,loading=false,oldRanks={},sessionLock=null,sequence=0,lastMember='',lastHost='',activeMission=0;
 const note=s=>{$('feedback').textContent=s||''};
-async function run(fn){try{await fn()}catch(e){note(e.message||String(e))}}
+async function run(fn){try{await fn()}catch(e){if(!stopped)note(e.message||String(e))}}
 function btn(text,fn){const b=el('button',text);b.type='button';b.onclick=()=>run(async()=>{b.disabled=true;try{await fn()}finally{b.disabled=false}});return b}
 function sec(parent,title,cls){const node=el('section');if(cls)node.className=cls;node.append(el('h2',title));parent.append(node);return node}
 function field(parent,label,type='text',val=''){const l=el('label',label),i=el('input');i.type=type;if(type==='checkbox')i.checked=!!val;else i.value=val;l.append(i);parent.append(l);return i}
@@ -14,7 +14,12 @@ async function auth(path,body){const r=await fetch(API+'/auth/v1/'+path,{method:
 async function token(){const s=saved();if(!s)return null;if(s.data.refresh_token&&s.data.expires_at<Date.now()/1000+30){if(!sessionLock)sessionLock=auth('token?grant_type=refresh_token',{refresh_token:s.data.refresh_token}).then(data=>{localStorage.setItem(s.key,JSON.stringify(data));return data.access_token}).finally(()=>sessionLock=null);return sessionLock}return s.data.access_token}
 const guestKey=id=>'arena2035.event.'+id;
 function guestSession(){return eventId?localStorage.getItem(guestKey(eventId)):null}
-async function api(action,data={},guest=false){const t=action==='spectate'||guest&&action!=='redeem'?null:await token();const r=await fetch(API+'/rest/v1/rpc/'+(guest?'agc_arena_guest':'agc_arena_match'),{method:'POST',headers:{apikey:KEY,...(t?{Authorization:'Bearer '+t}:{}),'Content-Type':'application/json'},body:JSON.stringify({action,data})});const j=await r.json();if(!r.ok)throw Error(j.message==='query returned no rows'?'Nie znaleziono aktywnego turnieju lub zaproszenia.':j.message||'Błąd połączenia');return j}
+async function api(action,data={},guest=false){const t=action==='spectate'||guest&&action!=='redeem'?null:await token();const r=await fetch(API+'/rest/v1/rpc/'+(guest?'agc_arena_guest':'agc_arena_match'),{method:'POST',headers:{apikey:KEY,...(t?{Authorization:'Bearer '+t}:{}),'Content-Type':'application/json'},body:JSON.stringify({action,data})});const j=await r.json();if(!r.ok&&j.message==='Turniej zakończony. Dostęp do archiwum ma organizator.'&&(eventId||spectator)){
+ stopped=true;snapshot=null;channel?.close();clearTimeout(retry);
+ const main=el('main'),link=el('a','Wróć do lobby');link.href=location.pathname;
+ main.append(el('h1','Turniej zakończony'),el('p',j.message),link);document.body.replaceChildren(main);
+ throw Error(j.message)
+ }if(!r.ok)throw Error(j.message==='query returned no rows'?'Nie znaleziono aktywnego turnieju lub zaproszenia.':j.message||'Błąd połączenia');return j}
 const call=(action,data={})=>{const session=guestSession();return api(action,{id:eventId,...data,...(session?{session}:{})},!!session)};
 function qr(parent,link){const d=el('details');d.dataset.invitation=link;d.append(el('summary','Zaproszenie i kod QR'));const a=el('a',link);a.href=link;a.style.overflowWrap='anywhere';d.append(a);d.ontoggle=()=>{if(!d.open||d.querySelector('canvas'))return;const q=qrcode(0,'M');q.addData(link);q.make();const c=el('canvas'),n=q.getModuleCount(),scale=4;c.width=c.height=(n+8)*scale;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);d.append(el('br'),c)};parent.append(d)}
 function signin(){const p=sec($('home'),'Wejście do Areny');const email=field(p,'E-mail','email'),pass=field(p,'Hasło','password');p.append(btn('Zaloguj się',async()=>{const s=await auth('token?grant_type=password',{email:email.value,password:pass.value});localStorage.setItem(sessionKeys[0],JSON.stringify(s));location.reload()}));}
@@ -34,7 +39,7 @@ async function home(){
  signin();try{await joinScreen(true)}catch{note('To zaproszenie wymaga logowania lub zapisy są zamknięte.')}return}
  if(!guestSession()&&!saved()){signin();for(const k of Object.keys(localStorage).filter(k=>k.startsWith('arena2035.event.'))){const a=el('a','Wróć do sesji gościnnej · '+k.slice(-6));a.href=url('event',k.slice('arena2035.event.'.length));$('home').append(a,el('br'))}return}
  if(!eventId)homeInfo=await api('home');
-if(eventId){await refresh();const peerCount=snapshot.teams.length*snapshot.seats;const isCaptain=snapshot.members.find(x=>x.team===snapshot.team)?.id===snapshot.me;if(!guestSession()&&(peerCount<=40||snapshot.host||isCaptain))connect();setInterval(()=>run(async()=>{if(!document.hidden){if(snapshot?.team)await call('heartbeat');await refresh()}}),5500+Math.random()*1500);return}
+if(eventId){await refresh();const peerCount=snapshot.teams.length*snapshot.seats;const isCaptain=snapshot.members.find(x=>x.team===snapshot.team)?.id===snapshot.me;if(!guestSession()&&(peerCount<=40||snapshot.host||isCaptain))connect();setInterval(()=>run(async()=>{if(!stopped&&!document.hidden){if(snapshot?.team)await call('heartbeat');await refresh()}}),5500+Math.random()*1500);return}
 renderArenaHome(false)}
 function renderArenaHome(admin){
  const root=$('home');root.replaceChildren();$('hero').className=admin?'command':'';
@@ -52,7 +57,7 @@ const p=sec($('home'),'Twoje turnieje');
  function eventLink(parent,e){const a=el('a',e.title+' · '+e.mode+' · '+(labels[e.state]||e.state));a.href=url('event',e.id);parent.append(a,el('br'))}
  current.forEach(e=>eventLink(p,e));
  if(!current.length)p.append(el('p','Brak bieżących turniejów. Dołącz przez link lub QR od organizatora.'));
- if(past.length&&(admin||!current.some(e=>['running','paused'].includes(e.state)))){
+ if(past.length&&admin){
  const archive=el('details');archive.append(el('summary','Archiwum turniejów ('+past.length+')'));past.forEach(e=>eventLink(archive,e));p.append(archive)
  }
 for(const e of homeInfo.publicEvents){const a=el('a','Dołącz · '+e.title);a.href=url('join',e.join_code);p.append(a,el('br'))}}
@@ -137,9 +142,11 @@ function performanceChart(parent,board){
  const graph=el('div');section.append(graph);
  function draw(){
  graph.replaceChildren();
- const visible=board.filter((team,index)=>hiddenTeams.get(team.id)??(index<5||team.id===snapshot.team));
- if(!visible.length || !chartSeries.length){graph.append(el('p','Brak danych do wyświetlenia.'));return}
- const start=Date.parse(snapshot.start),end=Math.max(start+1000,...chartSeries.map(x=>Date.parse(x.bucket)));
+ const visible=board.filter(team=>hiddenTeams.get(team.id)??true);
+ if(!visible.length){graph.append(el('p','Brak danych do wyświetlenia.'));return}
+ const start=Date.parse(snapshot.start),now=Date.now()+clockOffset;
+ const horizon=snapshot.state==='paused'?Date.parse(snapshot.paused):snapshot.state==='ended'?Math.min(now,Date.parse(snapshot.deadline)||now):now;
+ const end=Math.max(start+1000,horizon,...chartSeries.map(x=>Date.parse(x.bucket)));
  const from=chartWindow?Math.max(start,end-chartWindow*60000):start;
  const times=[...new Set([from,end,...chartSeries.map(x=>Date.parse(x.bucket)).filter(t=>t>=from && t<=end)])].sort((a,b)=>a-b);
  const lines=visible.map(team=>{
@@ -159,15 +166,15 @@ function performanceChart(parent,board){
  });graph.append(svg);
  }
  hours.onchange=()=>{chartWindow=Number(hours.value);draw()};
- board.forEach((team,i)=>{const check=field(legend,team.pos+'. '+team.name,'checkbox',hiddenTeams.get(team.id)??(i<5||team.id===snapshot.team));check.onchange=()=>{hiddenTeams.set(team.id,check.checked);draw()}});
+ board.forEach((team,i)=>{const check=field(legend,team.pos+'. '+team.name,'checkbox',hiddenTeams.get(team.id)??true);check.onchange=()=>{hiddenTeams.set(team.id,check.checked);draw()}});
  draw();
 }
-async function refresh(){if(loading)return;loading=true;try{snapshot=spectator?await api('spectate',{code:spectator}):await call('state');$('title').textContent=spectator?snapshot.title:['CTF Arena Multiplayer',snapshot.title,snapshot.teams?.find(t=>t.id===snapshot.team)?.name].filter(Boolean).join(' · ');if(snapshot.team){let hud=$('participant-hud');if(!hud){hud=el('div');hud.id='participant-hud';$('clock').after(hud)}const scores=snapshot.teamScores||[],sum=k=>scores.reduce((n,x)=>n+Number(x[k]),0),own=snapshot.board?.find(t=>t.id===snapshot.team);hud.textContent='Wynik '+sum('net')+' pkt · zdobyte +'+sum('plus')+' · kary '+sum('minus')+(own?' · miejsce '+own.pos+' · ukończone misje '+own.solved:'')}$('hero').className=snapshot.host?'command':'';if(snapshot.serverNow)clockOffset=Date.parse(snapshot.serverNow)-Date.now();
- if(snapshot.team && snapshot.board?.length){
+async function refresh(){if(loading||stopped)return;loading=true;try{snapshot=spectator?await api('spectate',{code:spectator}):await call('state');$('title').textContent=spectator?snapshot.title:['CTF Arena Multiplayer',snapshot.title,snapshot.teams?.find(t=>t.id===snapshot.team)?.name].filter(Boolean).join(' · ');if(snapshot.team){let hud=$('participant-hud');if(!hud){hud=el('div');hud.id='participant-hud';$('clock').after(hud)}const scores=snapshot.teamScores||[],sum=k=>scores.reduce((n,x)=>n+Number(x[k]),0),own=snapshot.board?.find(t=>t.id===snapshot.team);hud.textContent='Wynik '+sum('net')+' pkt · zdobyte +'+sum('plus')+' · kary '+sum('minus')+(own?' · miejsce '+own.pos+' · ukończone misje '+own.solved:'')}$('hero').className=snapshot.host?'command':'';if(snapshot.serverNow)clockOffset=Date.parse(snapshot.serverNow)-Date.now();
+ if(snapshot.team && !snapshot.host && snapshot.board?.length){
  const key=JSON.stringify(snapshot.board.map(x=>[x.id,x.reached,x.points,x.stages]));
  if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
  }
- showArenaRole(snapshot.host,spectator);if(snapshot.host){const stats=await call('stats');drawOrganizerDashboard(snapshot,stats)}drawTeamProgress(snapshot);drawLive();teamChat(snapshot);if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
+ showArenaRole(snapshot.host,spectator);if(snapshot.host){const stats=await call('stats');chartSeries=stats.series||[];drawOrganizerDashboard(snapshot,stats)}drawTeamProgress(snapshot);drawLive();teamChat(snapshot);if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
 function tick(){for(const item of document.querySelectorAll('[data-started]')){const secs=Math.max(0,Math.floor(((Date.parse(item.dataset.finished)||Date.now()+clockOffset)-Date.parse(item.dataset.started))/1000));item.textContent='Czas od rozpoczęcia · '+Math.floor(secs/60)+' min '+secs%60+' s'}const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'Do końca turnieju',paused:'Pauza · pozostało',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
@@ -283,7 +290,7 @@ function drawLive(){const s=snapshot,root=$('live');const legendOpen=!!root.quer
  await loadPage();log.scrollIntoView();
  }));panel.lastElementChild.dataset.showHistory='1';
  }
- if(s.team && board.length){performanceChart(root,board);root.querySelector('details[data-legend]').open=legendOpen;}
+ if((s.host||s.team) && board.length){performanceChart(root,board);root.prepend(root.lastElementChild);root.querySelector('details[data-legend]').open=legendOpen;}
  if(board.length){const p=sec(root,'Ranking drużyn','printable');const ceiling=Math.max(1,...board.map(t=>Math.abs(t.points)));for(const t of board){const delta=oldRanks[t.id]?oldRanks[t.id]-t.pos:0,line=el('div');line.className='tile'+(delta?' changed':'');const move=el('b',delta?(delta>0?'▲ ':'▼ ')+Math.abs(delta):'');move.className=delta>0?'up':'down';line.append(el('strong',t.pos+'. '+t.name+' · '+t.points+' pkt '),move,el('p',t.solved+' misji · '+t.stages+' etapów · '+Math.round(100*t.stages/(3*s.missions.length))+'%'+(t.last_score?' · '+new Date(t.last_score).toLocaleTimeString():'')));const meter=el('progress');meter.value=t.stages;meter.max=3*s.missions.length;meter.setAttribute('aria-label','Postęp misji');const bar=el('div');bar.className='score-bar';bar.style.width=(Math.abs(t.points)/ceiling*100)+'%';bar.style.background=t.points<0?'#ed927e':palette(t.slot);if(s.team===t.id)line.style.border='2px solid #55d4c6';if(t.plus!=null)line.append(el('p','Zdobyte +'+t.plus+' · stracone '+t.minus+' · do lidera '+(board[0].points-t.points)+' pkt'));line.append(bar,meter);p.append(line);oldRanks[t.id]=t.pos}}
  const feed=s.team?[]:(s.chat||s.history||[]);if(feed.length){const p=sec(root,spectator?'Wydarzenia turnieju':'Komunikaty i czat drużyny');for(const x of feed.slice(-20))p.append(el('p',new Date(x.created).toLocaleTimeString()+' · '+(x.nick||'')+' '+(x.detail||x.notice||x.kind+' '+(x.points||0)+' pkt')))}
  if(spectator){const p=sec(root,'Ekran publiczny');p.append(btn('Pełny ekran',()=>document.documentElement.requestFullscreen()));if(s.series?.length)plot(p,s.series,s.board,false)}
