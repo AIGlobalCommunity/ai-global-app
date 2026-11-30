@@ -45,7 +45,16 @@ function renderArenaHome(admin){
  root.append(nav);
  }
  browseCatalog(root,homeInfo.catalog);
-const p=sec($('home'),'Twoje turnieje');for(const e of homeInfo.events){const a=el('a',e.title+' · '+e.mode+' · '+e.state);a.href=url('event',e.id);p.append(a,el('br'))}if(!homeInfo.events.length)p.append(el('p','Dołącz przez link lub QR od organizatora.'));for(const e of homeInfo.publicEvents){const a=el('a','Dołącz · '+e.title);a.href=url('join',e.join_code);p.append(a,el('br'))}if(admin)createForm()}
+const p=sec($('home'),'Twoje turnieje');
+ const current=homeInfo.events.filter(e=>e.state!=='ended'),past=homeInfo.events.filter(e=>e.state==='ended');
+ const labels={running:'W trakcie',paused:'Pauza',lobby:'Zapisy',ended:'Zakończony'};
+ function eventLink(parent,e){const a=el('a',e.title+' · '+e.mode+' · '+(labels[e.state]||e.state));a.href=url('event',e.id);parent.append(a,el('br'))}
+ current.forEach(e=>eventLink(p,e));
+ if(!current.length)p.append(el('p','Brak bieżących turniejów. Dołącz przez link lub QR od organizatora.'));
+ if(past.length&&(admin||!current.some(e=>['running','paused'].includes(e.state)))){
+ const archive=el('details');archive.append(el('summary','Archiwum turniejów ('+past.length+')'));past.forEach(e=>eventLink(archive,e));p.append(archive)
+ }
+for(const e of homeInfo.publicEvents){const a=el('a','Dołącz · '+e.title);a.href=url('join',e.join_code);p.append(a,el('br'))}if(admin)createForm()}
 function browseCatalog(root,catalog){
  const panel=sec(root,'Katalog misji · Jeopardy','mission-deck'),grid=el('div'),detail=el('div');
  grid.className='division-grid';panel.append(grid,detail);
