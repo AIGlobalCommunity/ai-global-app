@@ -119,7 +119,7 @@ function mount(root){
  const key='genesis.binary.v2.'+index;let step=0;
  try{const saved=Number(sessionStorage.getItem(key));if(Number.isInteger(saved)&&saved>=0&&saved<=3)step=saved}catch{}
  let completed=step===3;try{completed=completed||sessionStorage.getItem(key+'.done')==='1'}catch{}
- const card=button('',open),status=node('small');const img=node('img');img.className='arena-cover';img.alt='';img.loading='lazy';img.src='./assets/cyber-war/first-signal/op-'+['003','008','006'][index]+'.webp';card.append(img);card.append(node('span',c.title.split(' · ')[0]+'   /   Trudność '+c.level+'/10'),node('strong',c.title.split(' · ')[1]),node('p',c.brief),status);grid.append(card);
+ const card=button('',open),status=node('small');const img=node('img');img.className='arena-cover';img.alt='';img.loading='lazy';img.src='./assets/arena2035/'+['command','lobby','command'][index]+'.png';card.append(img);card.append(node('span',c.title.split(' · ')[0]+'   /   Trudność '+c.level+'/10'),node('strong',c.title.split(' · ')[1]),node('p',c.brief),status);grid.append(card);
  function update(){card.dataset.complete=String(completed);card.dataset.step=String(step);status.textContent=step===3?'Ukończono · Otwórz omówienie':step?'Kontynuuj · '+step+'/3 etapów':'Rozpocznij laboratorium'}
  function save(){completed=completed||step===3;try{sessionStorage.setItem(key,String(step));if(completed)sessionStorage.setItem(key+'.done','1')}catch{}update();document.dispatchEvent(new Event('binary-progress'))}
  function open(){render();dialog.showModal()}
