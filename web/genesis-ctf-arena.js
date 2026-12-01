@@ -20,7 +20,8 @@ async function api(action,data={},guest=false){const t=action==='spectate'||gues
  main.append(el('h1','Turniej zakończony'),el('p',j.message),link);document.body.replaceChildren(main);
  throw Error(j.message)
  }if(!r.ok)throw Error(j.message==='query returned no rows'?'Nie znaleziono aktywnego turnieju lub zaproszenia.':j.message||'Błąd połączenia');return j}
-const call=(action,data={})=>{const session=guestSession();return api(action,{id:eventId,...data,...(session?{session}:{})},!!session)};
+let archiveTeam=null;
+const call=(action,data={})=>{const session=guestSession();return api(action,{id:eventId,...(archiveTeam&&['stats','history'].includes(action)?{archiveTeam}:{}),...data,...(session?{session}:{})},!!session)};
 function qr(parent,link){const d=el('details');d.dataset.invitation=link;d.append(el('summary','Zaproszenie i kod QR'));const a=el('a',link);a.href=link;a.style.overflowWrap='anywhere';d.append(a);d.ontoggle=()=>{if(!d.open||d.querySelector('canvas'))return;const q=qrcode(0,'M');q.addData(link);q.make();const c=el('canvas'),n=q.getModuleCount(),scale=4;c.width=c.height=(n+8)*scale;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);d.append(el('br'),c)};parent.append(d)}
 function signin(){const p=sec($('home'),'Wejście do Areny');const email=field(p,'E-mail','email'),pass=field(p,'Hasło','password');p.append(btn('Zaloguj się',async()=>{const s=await auth('token?grant_type=password',{email:email.value,password:pass.value});localStorage.setItem(sessionKeys[0],JSON.stringify(s));location.reload()}));}
 async function joinScreen(guest){
@@ -39,7 +40,7 @@ async function home(){
  signin();try{await joinScreen(true)}catch{note('To zaproszenie wymaga logowania lub zapisy są zamknięte.')}return}
  if(!guestSession()&&!saved()){signin();for(const k of Object.keys(localStorage).filter(k=>k.startsWith('arena2035.event.'))){const a=el('a','Wróć do sesji gościnnej · '+k.slice(-6));a.href=url('event',k.slice('arena2035.event.'.length));$('home').append(a,el('br'))}return}
  if(!eventId)homeInfo=await api('home');
-if(eventId){await refresh();const peerCount=snapshot.teams.length*snapshot.seats;const isCaptain=snapshot.members.find(x=>x.team===snapshot.team)?.id===snapshot.me;if(!guestSession()&&(peerCount<=40||snapshot.host||isCaptain))connect();setInterval(()=>run(async()=>{if(!stopped&&!document.hidden){if(snapshot?.team)await call('heartbeat');await refresh()}}),5500+Math.random()*1500);return}
+if(eventId){await refresh();const peerCount=snapshot.teams.length*snapshot.seats;const isCaptain=snapshot.members.find(x=>x.team===snapshot.team)?.id===snapshot.me;if(!guestSession()&&(peerCount<=40||snapshot.host||isCaptain))connect();setInterval(()=>run(async()=>{if(!stopped&&!document.hidden){if(snapshot?.team&&!archiveTeam)await call('heartbeat');await refresh()}}),5500+Math.random()*1500);return}
 renderArenaHome(false)}
 async function roomRpc(action,data={}){
  const jwt=await token();const response=await fetch(API+'/rest/v1/rpc/agc_arena_room_requests',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:JSON.stringify({action,data})});const result=await response.json();if(!response.ok)throw Error(result.message||'Nie udało się obsłużyć zgłoszenia');return result;
@@ -196,9 +197,13 @@ async function refresh(){if(loading||stopped)return;loading=true;try{snapshot=sp
  let switcher=$('event-view');
  if(!switcher){switcher=el('nav');switcher.id='event-view';switcher.setAttribute('aria-label','Tryb konta');$('hero').append(switcher);
  for(const [label,value] of [['Użytkownik','user'],['Administrator','admin']]){const link=btn(label,()=>{sessionStorage.setItem(roleKey,value);location.reload()});link.dataset.view=value;switcher.append(link)}}
- const player=sessionStorage.getItem(roleKey)==='user'&&snapshot.state!=='ended';
- for(const b of switcher.children){b.setAttribute('aria-pressed',String(b.dataset.view===(player?'user':'admin')));b.disabled=snapshot.state==='ended'&&b.dataset.view==='user'}
- if(player){const code=snapshot.join_code;snapshot={...snapshot,host:false,canExport:false,join_code:null,spectator:null,teams:snapshot.teams.map(t=>({...t,code:null}))};
+ const player=sessionStorage.getItem(roleKey)==='user';
+ for(const b of switcher.querySelectorAll('button')){b.setAttribute('aria-pressed',String(b.dataset.view===(player?'user':'admin')));b.disabled=false}
+ if(player&&snapshot.state==='ended'&&snapshot.canExport){
+ const teams=snapshot.teams;let pick=$('archive-team');
+ if(!pick){pick=select(switcher,'Podgląd drużyny',teams.map(t=>[t.id,t.name]));pick.id='archive-team';pick.value=teams.find(t=>t.id===sessionStorage.getItem(roleKey+'.team'))?.id||snapshot.team||teams[0].id;pick.onchange=()=>{sessionStorage.setItem(roleKey+'.team',pick.value);location.reload()}}
+ archiveTeam=pick.value;snapshot=await call('state',{archiveTeam})
+ }else if(player){const code=snapshot.join_code;snapshot={...snapshot,host:false,canExport:false,join_code:null,spectator:null,teams:snapshot.teams.map(t=>({...t,code:null}))};
  if(!snapshot.team){let info=$('join-as-player');if(!info){info=sec($('home'),'Udział w turnieju');info.id='join-as-player'}info.replaceChildren(el('p','Twoje konto nie należy do drużyny w tym turnieju.'));if(code&&snapshot.state==='lobby'&&!snapshot.closed){const link=el('a','Wybierz drużynę i dołącz');link.href=url('join',code);info.append(link)}}}
  }
  $('title').textContent=spectator?snapshot.title:['CTF Arena Multiplayer',snapshot.title,snapshot.teams?.find(t=>t.id===snapshot.team)?.name].filter(Boolean).join(' · ');if(snapshot.team){let hud=$('participant-hud');if(!hud){hud=el('div');hud.id='participant-hud';$('clock').after(hud)}const scores=snapshot.teamScores||[],sum=k=>scores.reduce((n,x)=>n+Number(x[k]),0),own=snapshot.board?.find(t=>t.id===snapshot.team);hud.textContent='Wynik '+sum('net')+' pkt · zdobyte +'+sum('plus')+' · kary '+sum('minus')+(own?' · miejsce '+own.pos+' · ukończone misje '+own.solved:'')}$('hero').className=snapshot.host?'command':'';if(snapshot.serverNow)clockOffset=Date.parse(snapshot.serverNow)-Date.now();
@@ -242,7 +247,7 @@ function teamChat(s){
  if(atBottom)feed.scrollTop=feed.scrollHeight;
  };
  }
- chatUI.update(s);
+ chatUI.update(s);if(archiveTeam)chatUI.querySelectorAll('textarea,textarea+button').forEach(x=>x.disabled=true);
 }
 function drawTeamProgress(s){
  let root=$('team-analytics');
@@ -362,7 +367,7 @@ function controls(){const s=snapshot;const roster=s.members.filter(x=>x.team===s
  const team=select(details,'Drużyna',s.teams.map(t=>[t.id,t.name])),pts=field(details,'Korekta punktów','number','0');details.append(btn('Zapisz korektę',()=>act('adjust',{team:team.value,points:+pts.value,text:message.value})));
  if(s.state==='lobby'){const member=select(details,'Uczestnik',s.members.map(x=>[x.id,x.nick]));details.append(btn('Przenieś do drużyny',()=>act('move',{team:team.value,member:member.value})));const title=field(details,'Nazwa','text',s.title),rules=field(details,'Regulamin','text',s.config.rules||'');details.append(btn('Zapisz nazwę i regulamin',()=>act('edit',{title:title.value,rules:rules.value})))}
  if(['running','paused'].includes(s.state)){const time=field(details,'Przedłuż o minuty','number',5);details.append(btn('Przedłuż',()=>act('extend',{minutes:+time.value})))}}
- if(s.team){const p=sec(root,'Stanowisko uczestnika');
+ if(s.team&&!archiveTeam){const p=sec(root,'Stanowisko uczestnika');
  if(guestSession()){const d=el('details');d.append(el('summary','Powiąż raport ze zweryfikowanym kontem'));const mail=field(d,'Adres konta','email'),password=field(d,'Hasło konta','password');d.append(btn('Przypisz moje zaliczenia',async()=>{const session=await auth('token?grant_type=password',{email:mail.value,password:password.value});localStorage.setItem(sessionKeys[0],JSON.stringify(session));await api('redeem',{id:eventId,session:guestSession()},true);localStorage.removeItem(guestKey(eventId));location.reload()}));p.append(d)}
  const mine=s.mine||[];p.append(el('p','Twoje zaliczenia indywidualne: '+mine.reduce((v,x)=>v+x.points,0)+' pkt · zweryfikowane etapy '+mine.filter(x=>x.kind==='credit').length));if(s.state==='lobby'){p.append(btn('Gotowość · przełącz',()=>act('ready',{ready:!snapshot.members.find(x=>x.id===s.me)?.ready})),btn('Opuść turniej',async()=>{await call('leave');localStorage.removeItem(guestKey(eventId));location.assign(location.pathname)}))}
  
@@ -401,7 +406,7 @@ const divisions=[
  ['Linux Security','Systemy, uprawnienia i konfiguracja','>_','#6fe4d3']
 ];
 function arenaCover(id){const img=document.createElement('img');img.className='arena-cover';img.alt='';img.loading='lazy';img.src=id<=25?'./assets/cyber-war/first-signal/op-'+String(id).padStart(3,'0')+'.webp':'./assets/arena2035/command.png';img.onerror=()=>{img.onerror=null;img.src='./assets/arena2035/command.png'};return img}
-let division='',catalogFingerprint='',listMode=false,missionFilter='all';
+let division='',catalogFingerprint='',listMode=false,missionFilter='all',missionQuery='';
 function drawMissionCatalog(){
  const s=snapshot;
  if(!s?.team||s.config.missionMode!=='independent')return;
@@ -430,7 +435,7 @@ function drawMissionCatalog(){
  p.append(grid);
  if(!division&&other.length)p.append(btn('Pozostałe specjalizacje · '+other.length,async()=>{division='Pozostałe specjalizacje';drawMissionCatalog()}));
  if(!division)return;
- const heading=el('h3',division);p.append(heading);const filter=select(p,'Stan misji',[['all','Wszystkie'],['done','Ukończone'],['todo','Nieukończone']]);filter.value=missionFilter;filter.onchange=()=>{missionFilter=filter.value;drawMissionCatalog()};
+ const heading=el('h3',division);p.append(heading);const filter=select(p,'Stan misji',[['all','Wszystkie'],['done','Ukończone'],['todo','Nieukończone']]);const search=field(p,'Szukaj w kategorii','search',missionQuery);search.placeholder='Tytuł, OP lub operator';const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');function searchCards(){const words=fold(missionQuery.trim()).split(/\s+/).filter(Boolean);for(const card of missionGrid.children)if(card.matches('article'))card.hidden=!words.every(w=>fold(card.textContent).includes(w));notice.hidden=!!missionGrid.querySelector('article:not([hidden])')}search.oninput=()=>{missionQuery=search.value;searchCards()};filter.value=missionFilter;filter.onchange=()=>{missionFilter=filter.value;drawMissionCatalog()};
  if(division)p.append(btn('← Wróć do kategorii misji',async()=>{division='';drawMissionCatalog()}));
  p.append(btn(listMode?'Kafelki':'Lista',()=>{listMode=!listMode;drawMissionCatalog()}));if(division){
  const categoryItems=allowed.filter(x=>group(x).toLowerCase()===division.toLowerCase()).sort((a,b)=>a.id-b.id);
@@ -453,7 +458,7 @@ function drawMissionCatalog(){
  const open=btn(state.completed?'Zaliczona':activeMission===m.id?'Wróć do stanowiska':ops.length?'Dołącz do misji':'Otwórz misję',async()=>{chosen='Misje';drawTabs();await openMission(m.id);drawMissionCatalog();$('play').scrollIntoView({block:'start'})});
  open.disabled=s.state!=='running'||!!locked||!!state.completed;card.append(open);missionGrid.append(card);
  }
- if(!missionGrid.children.length)missionGrid.append(el('p','Brak dostępnych misji dla wybranej kategorii i filtra.'));
+ const notice=el('p','Brak dostępnych misji dla wybranych kryteriów.');p.append(notice);searchCards();
  if(s.state!=='running')p.append(el('p',s.state==='lobby'?'Katalog jest dostępny do podglądu. Poczekaj na rozpoczęcie turnieju.':'Rozgrywka nie przyjmuje odpowiedzi.'));
 }
 let workbenchLoad;
