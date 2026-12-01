@@ -16,7 +16,10 @@ with sync_playwright() as pw:
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
-   if fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':28,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   if fn=='genesis_mode_access':
+    assert a=={'p_mode':'campaign'}
+    d={'owned':True,'balance':12,'price':1000}
+   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':28,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
