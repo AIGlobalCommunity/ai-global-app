@@ -17,8 +17,11 @@ with sync_playwright() as pw:
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
    if fn=='genesis_mode_access':
-    assert a=={'p_mode':'campaign'}
+    assert a=={'p_mode':'game'}
     d={'owned':True,'balance':12,'price':1000}
+   elif fn=='genesis_single_access':
+    assert a=={}
+    d={'owned':True,'balance':12,'expires_at':'2099-01-01T00:00:00Z'}
    elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':28,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
@@ -47,6 +50,10 @@ with sync_playwright() as pw:
    if m>=13:
     page.locator('.chronicle-node').filter(has_text=f'OP {m:03}').click()
    else: page.evaluate('(m)=>window.genesisOpenMission(m)',m)
+   if m==1:
+    page.reload()
+    page.wait_for_selector('#lab.campaign-fullscreen')
+    assert 'operation=1' in page.url
    tracking=page.locator('#mission-competencies summary')
    tracking.wait_for()
    assert ('6 mapowań' if m==1 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
