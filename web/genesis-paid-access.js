@@ -1,0 +1,6 @@
+(()=>{'use strict';
+function sessionToken(){for(const key of ['sb-gjnddmurmegbklvedhnp-auth-token','supabase.auth.token']){try{const value=JSON.parse(localStorage.getItem(key));const token=value?.access_token||value?.currentSession?.access_token;if(token)return token}catch{}}return null}
+async function rpc(name,body){const token=sessionToken();if(!token)throw Error('Zaloguj się w zakładce Konto, aby sprawdzić dostęp.');const response=await fetch('https://gjnddmurmegbklvedhnp.supabase.co/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:'sb_publishable_Ty3Beae5ztODv0MM3Z_HDA_WEGwOyLP',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw Error(result.message||'Nie udało się sprawdzić dostępu.');return result}
+async function enter(mode){const status=await rpc('genesis_mode_access',{p_mode:mode});if(status.owned)return true;const label=mode==='campaign'?'kampanii':'Single Mode';if(status.balance<1000)throw Error('Dostęp do '+label+' kosztuje 1000 GCO. Twoje saldo: '+status.balance+' GCO.');if(!window.confirm('Odblokować dostęp do '+label+' za 1000 GCO jednorazowo? Saldo przed zakupem: '+status.balance+' GCO.'))return false;return (await rpc('genesis_mode_access',{p_mode:mode,p_purchase:true})).owned}
+window.genesisPaidAccess={enter,rpc};
+})();
