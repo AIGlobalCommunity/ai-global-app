@@ -7,6 +7,7 @@ on:
     paths:
       - 'lib/**'
       - 'test/**'
+      - 'scripts/test-foundation-browser.py'
       - 'assets/**'
       - 'pubspec.yaml'
       - 'web/**'
