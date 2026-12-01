@@ -86,6 +86,8 @@ def browser(e,host,user,code,public):
             guest_page.set_viewport_size({'width':width,'height':900})
             assert guest_page.locator('.division-card').count()==14
             assert guest_page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        guest_page.locator('.division-card').filter(has_text='0/1 ukończonych').first.click()
+        guest_page.get_by_role('button',name='← Wróć do kategorii misji').wait_for()
         rpc(host,'start',{'id':guest_event})
         guest_page.get_by_role('button',name='Otwórz misję',exact=True).click(timeout=20000)
         guest_page.get_by_role('button',name='← Wróć do katalogu').wait_for()
