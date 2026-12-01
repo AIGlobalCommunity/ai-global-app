@@ -79,7 +79,10 @@ const soloTypes=['Cryptography','Cryptography','Reverse Engineering','Cryptograp
 function soloRoute(values){
  const url=new URL(location.href);
  for(const [key,value] of Object.entries(values)){if(value)url.searchParams.set(key,value);else url.searchParams.delete(key)}
- window.history.replaceState(window.history.state,'',url)
+ window.history.replaceState(window.history.state,'',url);
+ if(window.top!==window){
+  try{if(window.top.location.origin===url.origin)window.top.history.replaceState(window.top.history.state,'',url.href)}catch{}
+ }
 }
 let selectedSolo='';
 function arenaCover(id){const img=document.createElement('img');img.className='arena-cover';img.alt='';img.loading='lazy';img.src=id<=25?'./assets/cyber-war/first-signal/op-'+String(id).padStart(3,'0')+'.webp':'./assets/arena2035/command.png';img.onerror=()=>{img.onerror=null;img.src='./assets/arena2035/command.png'};return img}
@@ -139,7 +142,11 @@ return steps.join('\n\n')+'\n\nPRAWIDŁOWA FLAGA TWOJEJ MISJI:\n'+flag+'\n\nWkle
 $('review').onclick=()=>run(async()=>{if(!lab)return;const solved=progress.some(x=>Number(x.mission)===Number(lab.mission)&&x.solved);if(!solved&&!testerMode){$('helpText').textContent='Omówienie odblokuje się po zatwierdzeniu poprawnej flagi.';return;}const h=await helpRpc('review',lab.mission);$('helpText').textContent=!arenaMode&&[9,10,11,12].includes(Number(lab.mission))?await GenesisR17.review((h.text||'').match(/GENESIS\{[^}]+\}/)?.[0]||'Niedostępna'):detailedReview(h);await refresh()});
 
 $('refresh').onclick=()=>run(refresh);for(const c of ['help','scan','ls','pwd','cd /','clear']){const b=document.createElement('button');b.textContent=c;b.onclick=()=>command(c);$('quick').append(b)};
-</script><script defer src="./genesis-cyber-op01.js?v=2035r16-review1"></script><script defer src="./genesis-cyber-progress.js?v=preview2"></script><script defer src="./genesis-cyber-op02.js?v=assessment44"></script><script defer src="./genesis-cyber-op0304.js?v=operations46"></script><script defer src="./genesis-cyber-op0506.js?v=operations46"></script><script defer src="./genesis-cyber-op0708.js?v=operations46"></script><script defer src="./genesis-case-workbench.js"></script><script defer src="./genesis-cyber-competencies.js?v=rolechapters1"></script><script defer src="./genesis-cyber-op0910.js?v=operations46"></script><script defer src="./genesis-cyber-briefings.js?v=1"></script><script>(()=>{const get=id=>document.getElementById(id);let careerTab=null;function leaveCareer(){if(careerTab&&get(careerTab)?.getAttribute('aria-pressed')==='true')get(careerTab).click();careerTab=null}get('training-home').onclick=()=>{soloRoute({view:null,mission:null,category:null,query:null,state:null});leaveCareer();get('mission-close').click();document.body.dataset.trainingView='home';window.scrollTo(0,0)};document.querySelectorAll('#unified-center [data-mode]').forEach(b=>b.addEventListener('click',async()=>{const mode=b.dataset.mode;if(mode!=='multiplayer'){b.disabled=true;try{if(!await window.genesisPaidAccess.enter(mode==='arena'?'single':'campaign'))return;if(mode==='arena')await window.genesisBinaryLoad()}catch(err){get('msg').textContent=err.message;get('msg').scrollIntoView({block:'center'});return}finally{b.disabled=false}}leaveCareer();if(mode==="multiplayer"){location.assign("./genesis-ctf-arena.html");return}const career=mode==='competencies-tab'||mode==='enisa-tab';document.body.dataset.trainingView=career?'career':mode;get('training-label').textContent=b.querySelector('strong').textContent;if(career){careerTab=mode;window.genesisPickRole(mode==='enisa-tab'?'ecsf':'nice')}else get(mode).click();
+</script><script defer src="./genesis-cyber-op01.js?v=2035r16-review1"></script><script defer src="./genesis-cyber-progress.js?v=preview2"></script><script defer src="./genesis-cyber-op02.js?v=assessment44"></script><script defer src="./genesis-cyber-op0304.js?v=operations46"></script><script defer src="./genesis-cyber-op0506.js?v=operations46"></script><script defer src="./genesis-cyber-op0708.js?v=operations46"></script><script defer src="./genesis-case-workbench.js"></script><script defer src="./genesis-cyber-competencies.js?v=rolechapters1"></script><script defer src="./genesis-cyber-op0910.js?v=operations46"></script><script defer src="./genesis-cyber-briefings.js?v=1"></script><script>(()=>{const get=id=>document.getElementById(id);const positionKey='genesis.war.reload-position';let reloadPosition=null;
+ try{const saved=JSON.parse(sessionStorage.getItem(positionKey));
+ if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&saved?.url===location.href)reloadPosition=saved.y}catch{}
+ window.addEventListener('pagehide',()=>{try{sessionStorage.setItem(positionKey,JSON.stringify({url:location.href,y:window.scrollY}))}catch{}});
+ let careerTab=null;function leaveCareer(){if(careerTab&&get(careerTab)?.getAttribute('aria-pressed')==='true')get(careerTab).click();careerTab=null}get('training-home').onclick=()=>{soloRoute({view:null,mission:null,category:null,query:null,state:null});leaveCareer();get('mission-close').click();document.body.dataset.trainingView='home';window.scrollTo(0,0)};document.querySelectorAll('#unified-center [data-mode]').forEach(b=>b.addEventListener('click',async()=>{const mode=b.dataset.mode;if(mode!=='multiplayer'){b.disabled=true;try{if(!await window.genesisPaidAccess.enter(mode==='arena'?'single':'campaign'))return;if(mode==='arena')await window.genesisBinaryLoad()}catch(err){get('msg').textContent=err.message;get('msg').scrollIntoView({block:'center'});return}finally{b.disabled=false}}leaveCareer();if(mode==="multiplayer"){location.assign("./genesis-ctf-arena.html");return}const career=mode==='competencies-tab'||mode==='enisa-tab';document.body.dataset.trainingView=career?'career':mode;get('training-label').textContent=b.querySelector('strong').textContent;if(career){careerTab=mode;window.genesisPickRole(mode==='enisa-tab'?'ecsf':'nice')}else get(mode).click();
 soloRoute({view:mode});
 if(mode==='arena'){
  const route=new URLSearchParams(location.search);
@@ -150,8 +157,11 @@ if(mode==='arena'){
  const mission=route.get('mission');
  if(mission&&/^\d+$/.test(mission))get('binary-missions').querySelector('[data-case="'+mission+'"]')?.click();
 }
-get('training-shell').scrollIntoView({block:'start'})}));
+const savedScroll=reloadPosition;reloadPosition=null;
+ if(savedScroll!==null)requestAnimationFrame(()=>window.scrollTo(0,savedScroll));else get('training-shell').scrollIntoView({block:'start'})
+}));
 window.addEventListener('DOMContentLoaded',async()=>{
+ if(window.top!==window)soloRoute({});
  const mode=new URLSearchParams(location.search).get('view');
  if(!['arena','campaign','enisa-tab','competencies-tab'].includes(mode))return;
  try{const pass=await window.genesisPaidAccess.rpc('genesis_mode_access',{p_mode:mode==='arena'?'single':'campaign'});
