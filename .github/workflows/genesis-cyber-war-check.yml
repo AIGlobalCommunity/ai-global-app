@@ -4,12 +4,16 @@ on:
     branches: [main, 'feat/cyber-war-*']
     paths:
       - 'web/genesis-cyber-*'
+      - 'scripts/test-foundation-browser.py'
+      - 'web/genesis-paid-access.js'
       - 'scripts/test-cyber-war.mjs'
       - '.github/workflows/genesis-cyber-war-check.yml'
       - 'supabase/migrations/*genesis_cyber*'
   pull_request:
     paths:
       - 'web/genesis-cyber-*'
+      - 'scripts/test-foundation-browser.py'
+      - 'web/genesis-paid-access.js'
       - 'scripts/test-cyber-war.mjs'
 jobs:
   cyber-war-tests:
