@@ -10,11 +10,12 @@ function paint(){
  label.textContent=left?'Pozostało '+Math.floor(left/86400)+' dni '+[Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map(v=>String(v).padStart(2,'0')).join(':'):'Dostęp na miesiąc · 1000 GCO';
  renew.hidden=false;renew.textContent=left?'Przedłuż o miesiąc · 1000 GCO':'Kup dostęp na miesiąc · 1000 GCO';
 }
-async function status(){if(sessionToken())pass=await rpc('genesis_single_access',{});else pass=null;paint()}
+function paintBalance(){const balance=document.getElementById('balance');if(balance&&Number.isFinite(pass?.balance))balance.textContent=pass.balance.toLocaleString('pl-PL')+' GCO'}
+async function status(){if(sessionToken())pass=await rpc('genesis_single_access',{});else pass=null;paintBalance();paint()}
 function setup(){
  const renew=document.getElementById('single-renew');if(!renew)return;
  renew.onclick=async()=>{if(!confirm('Dodać miesiąc dostępu do gry za 1000 GCO?'))return;
- renew.disabled=true;try{pass=await rpc('genesis_single_access',{p_purchase:true,p_expected:pass?.expires_at||null});paint()}catch(e){alert(e.message)}finally{renew.disabled=false}};
+ renew.disabled=true;try{pass=await rpc('genesis_single_access',{p_purchase:true,p_expected:pass?.expires_at||null});paintBalance();paint()}catch(e){alert(e.message)}finally{renew.disabled=false}};
  status().catch(()=>{});setInterval(paint,1000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
