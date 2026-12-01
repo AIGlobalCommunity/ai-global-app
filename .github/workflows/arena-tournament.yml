@@ -25,7 +25,7 @@ jobs:
           docker run -d --name arpg --network arena-test -p 127.0.0.1:54322:5432 -e POSTGRES_PASSWORD=local-arena postgres:17 -c wal_level=logical -c max_connections=220
           for i in $(seq 1 40); do docker exec arpg pg_isready -U postgres && break || sleep 1; done
           docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/arena2035/bootstrap.sql
-          for file in supabase/migrations/20261130*arena*.sql supabase/migrations/20261201083000_arena_operator_mission_duration.sql; do docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < "$file"; done
+          for file in supabase/migrations/20261130*arena*.sql supabase/migrations/20261201083000_arena_operator_mission_duration.sql supabase/migrations/20261201090000_arena_mission_completion_report.sql; do docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < "$file"; done
           docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/arena2035/functional.sql
           docker exec -i arpg psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/arena2035/shared_penalties.sql
           docker run -d --name arhttp --network arena-test -p 127.0.0.1:54321:3000 -e PGRST_DB_URI=postgresql://authenticator:local-arena@arpg/postgres -e PGRST_DB_ANON_ROLE=anon -e PGRST_DB_POOL=45 -e PGRST_DB_POOL_ACQUISITION_TIMEOUT=40 -e PGRST_JWT_SECRET=local-only-arena-test-secret-01234567890123456789 postgrest/postgrest:v12.2.12
@@ -66,7 +66,7 @@ jobs:
           . "$RUNNER_TEMP/arena-local.env"
           set +a
           sed '/^create schema if not exists agc_ctf_private/,$!d; /^create role /d; /^grant anon,authenticated to authenticator/d; /^create table auth.users/d; /^create function auth.uid/d; /^create publication /d' supabase/tests/arena2035/bootstrap.sql | psql "$DB_URL" -v ON_ERROR_STOP=1
-          for file in supabase/migrations/20261130*arena*.sql supabase/migrations/20261201083000_arena_operator_mission_duration.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$file"; done
+          for file in supabase/migrations/20261130*arena*.sql supabase/migrations/20261201083000_arena_operator_mission_duration.sql supabase/migrations/20261201090000_arena_mission_completion_report.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$file"; done
           psql "$DB_URL" -c "notify pgrst, 'reload schema'"
           python -m pip install 'psycopg[binary]==3.2.10' requests websocket-client
           python scripts/test-arena-realtime.py
