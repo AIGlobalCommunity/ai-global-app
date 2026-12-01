@@ -45,7 +45,7 @@ async function roomRpc(action,data={}){
  const jwt=await token();const response=await fetch(API+'/rest/v1/rpc/agc_arena_room_requests',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:JSON.stringify({action,data})});const result=await response.json();if(!response.ok)throw Error(result.message||'Nie udało się obsłużyć zgłoszenia');return result;
 }
 function roomRequest(root){
- const form=sec(root,'Poproś o utworzenie CTF'),email=field(form,'E-mail do odpowiedzi','email'),label=el('label','Proponowany termin, liczba graczy i potrzeby grupy'),message=el('textarea'),status=el('p');email.required=true;email.maxLength=254;message.maxLength=1500;label.append(message);status.setAttribute('role','status');
+ const form=sec(root,'Wniosek o zorganizowanie turnieju CTF'),email=field(form,'E-mail do odpowiedzi','email'),label=el('label','Proponowany termin, liczba graczy i potrzeby grupy'),message=el('textarea'),status=el('p');email.required=true;email.maxLength=254;message.maxLength=1500;label.append(message);status.setAttribute('role','status');
  form.append(label,btn('Wyślij prośbę do administratora',async()=>{if(!email.reportValidity())return;await roomRpc('request',{contact:email.value,message:message.value});form.replaceChildren(status);status.textContent='Prośba została zapisana. Administrator może odpowiedzieć na podany e-mail.'}),status);
 }
 function roomInbox(root){
@@ -55,7 +55,7 @@ function roomInbox(root){
  before=rows.at(-1)?.created_at;more.hidden=rows.length<50}
  const more=btn('Wczytaj starsze zgłoszenia',()=>read(true));more.hidden=true;box.append(btn('Odśwież zgłoszenia',()=>read(false)),list,more);run(()=>read(false));
 }
-function renderArenaHome(admin){
+function renderArenaHome(admin,tab='turnieje'){
  const root=$('home');root.replaceChildren();$('hero').className=admin?'command':'';
  if(homeInfo.organizer){
  const nav=el('nav');nav.className='row';nav.setAttribute('aria-label','Tryb konta');
@@ -63,18 +63,22 @@ function renderArenaHome(admin){
  const button=btn(label,()=>renderArenaHome(value));button.setAttribute('aria-pressed',String(admin===value));button.disabled=admin===value;nav.append(button)}
  root.append(nav);
  }
- showArenaRole(admin); if(admin)createForm();
- if(admin)roomInbox(root);
+ showArenaRole(admin);
+ if(admin){const tabs=el('nav');tabs.className='row';tabs.setAttribute('aria-label','Panel administratora');root.append(tabs);
+ for(const [key,label] of [['turnieje','Turnieje'],['wnioski','Wnioski']]){const b=btn(label,()=>renderArenaHome(true,key));b.setAttribute('aria-pressed',String(tab===key));tabs.append(b)}
+ if(tab==='wnioski'){roomInbox(root);return}createForm()}
 const p=sec($('home'),'Twoje turnieje');
  const current=homeInfo.events.filter(e=>e.state!=='ended'),past=homeInfo.events.filter(e=>e.state==='ended');
+ const publicRooms=homeInfo.publicEvents.filter(e=>!current.some(m=>m.id===e.id));
  const labels={running:'W trakcie',paused:'Pauza',lobby:'Zapisy',ended:'Zakończony'};
  function eventLink(parent,e){const a=el('a',e.title+' · '+e.mode+' · '+(labels[e.state]||e.state));a.href=url('event',e.id);parent.append(a,el('br'))}
- current.forEach(e=>eventLink(p,e));
+ function schedule(parent,e){if(!e.start_at)return;const start=el('small');start.dataset.lobbyStart=e.start_at;parent.append(start);updateStart(start)}
+ for(const e of current){eventLink(p,e);if(e.state==='lobby')schedule(p,e)}
  if(!current.length&&!homeInfo.publicEvents.length){p.append(el('p','Brak dostępnych turniejów.'));if(!admin)roomRequest(p)}
  if(past.length&&admin){
  const archive=el('details');archive.append(el('summary','Archiwum turniejów ('+past.length+')'));past.forEach(e=>eventLink(archive,e));p.append(archive)
  }
-for(const e of homeInfo.publicEvents){const a=el('a','Dołącz · '+e.title);a.href=url('join',e.join_code);p.append(a,el('br'))}}
+for(const e of publicRooms){const a=el('a','Dołącz · '+e.title);a.href=url('join',e.join_code);p.append(a,el('br'));schedule(p,e)}}
 function browseCatalog(root,catalog){
  const panel=sec(root,'Katalog misji · Jeopardy','mission-deck'),grid=el('div'),detail=el('div');
  grid.className='division-grid';panel.append(grid,detail);
@@ -203,7 +207,9 @@ async function refresh(){if(loading||stopped)return;loading=true;try{snapshot=sp
  if(key!==chartFingerprint){const stats=await call('stats');chartSeries=stats.series;chartFingerprint=key}
  }
  showArenaRole(snapshot.host,spectator);if(snapshot.host){const stats=await call('stats');chartSeries=stats.series||[];snapshot.completions=stats.completions||[];$('host-mission-results')?.dispatchEvent(new Event('arena-results'));drawOrganizerDashboard(snapshot,stats)}drawTeamProgress(snapshot);drawLive();if(snapshot.team){let roster=$('dashboard-roster');if(!roster){roster=el('section');roster.id='dashboard-roster';$('live').after(roster)}roster.replaceChildren(el('h2','Skład · '+snapshot.teams.find(t=>t.id===snapshot.team)?.name));table(roster,['Uczestnik','Zdobyte','Kary','Netto'],(snapshot.teamScores||[]).map(x=>[x.nick,'+'+x.plus,x.minus,x.net]))}teamChat(snapshot);if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
-function tick(){for(const item of document.querySelectorAll('[data-started]')){const secs=Math.max(0,Math.floor(((Date.parse(item.dataset.finished)||Date.now()+clockOffset)-Date.parse(item.dataset.started))/1000));item.textContent=(item.dataset.operator?item.dataset.operator+' · ':'Czas zadania · ')+Math.floor(secs/60)+' min '+secs%60+' s'}const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'Do końca turnieju',paused:'Pauza · pozostało',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');const count=$('dashboard-countdown');if(count)count.textContent=s.state==='lobby'?'Lobby':s.state==='ended'?'Koniec':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(s.state==='running'&&!left&&!loading)run(refresh)}
+function updateStart(node){const at=Date.parse(node.dataset.lobbyStart),seconds=Math.max(0,Math.ceil((at-Date.now()-clockOffset)/1000));
+ node.textContent='Planowany start · '+new Date(at).toLocaleString('pl-PL')+' · '+(seconds?'Za '+Math.floor(seconds/3600)+' godz. '+Math.floor(seconds/60)%60+' min '+seconds%60+' s':'Oczekiwanie na rozpoczęcie przez organizatora');node.style.display='block'}
+function tick(){document.querySelectorAll('[data-lobby-start]').forEach(updateStart);for(const item of document.querySelectorAll('[data-started]')){const secs=Math.max(0,Math.floor(((Date.parse(item.dataset.finished)||Date.now()+clockOffset)-Date.parse(item.dataset.started))/1000));item.textContent=(item.dataset.operator?item.dataset.operator+' · ':'Czas zadania · ')+Math.floor(secs/60)+' min '+secs%60+' s'}const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'Do końca turnieju',paused:'Pauza · pozostało',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');const count=$('dashboard-countdown');if(count)count.textContent=s.state==='lobby'?'Lobby':s.state==='ended'?'Koniec':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
 let chatUI=null;
@@ -402,6 +408,7 @@ function drawMissionCatalog(){
  if(!root){root=el('div');root.id='mission-catalog';$('controls').before(root)}
  const key=JSON.stringify([s.state,s.missionStatus,s.catalog,s.missions,s.assignments,s.teamScores,s.board?.find(t=>t.id===s.team),division,activeMission,listMode,s.unlocked]);
  if(key===catalogFingerprint)return;catalogFingerprint=key;root.replaceChildren();
+ if(s.state==='lobby'){const waiting=sec(root,'Oczekiwanie na start');const timer=el('p');timer.dataset.lobbyStart=s.start;waiting.append(timer,el('p','Misje pojawią się po rozpoczęciu turnieju przez organizatora.'));updateStart(timer);return}
  const p=sec(root,'Katalog misji · Jeopardy','mission-deck');
  const intro=el('p','Wybierz własną misję. Możesz współpracować z innymi operatorami lub wykonywać niezależne zadanie. Punkty i kary są wspólne dla drużyny.');intro.className='deck-intro';p.append(intro);
  const own=s.board?.find(t=>t.id===s.team),rows=s.teamScores||[],sum=k=>rows.reduce((n,r)=>n+Number(r[k]||0),0);
@@ -447,12 +454,14 @@ function drawMissionCatalog(){
  if(!missionGrid.children.length)missionGrid.append(el('p','Brak misji w tej kategorii. Kolejne zadania zostaną dodane później.'));
  if(s.state!=='running')p.append(el('p',s.state==='lobby'?'Katalog jest dostępny do podglądu. Poczekaj na rozpoczęcie turnieju.':'Rozgrywka nie przyjmuje odpowiedzi.'));
 }
-const questions=window.genesisCaseWorkbench.questions;
-async function openMission(m){const s=await call('open',{mission:m});if(s.completed&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;$('play').replaceChildren();drawMissionCatalog();note('Drużyna już ukończyła tę misję.');return}activeMission=m;drawTabs();const root=$('play');root.replaceChildren();const p=sec(root,'OP'+m+' · '+snapshot.catalog.find(x=>x.id===m).title);
+let workbenchLoad;
+function loadWorkbench(){if(window.genesisCaseWorkbench)return Promise.resolve(window.genesisCaseWorkbench);
+ if(!workbenchLoad)workbenchLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./genesis-case-workbench.js';script.onload=()=>resolve(window.genesisCaseWorkbench);script.onerror=()=>{workbenchLoad=null;script.remove();reject(Error('Nie udało się pobrać stanowiska. Spróbuj ponownie.'))};document.head.append(script)});return workbenchLoad}
+async function openMission(m){const s=await call('open',{mission:m});if(s.completed&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;$('play').replaceChildren();drawMissionCatalog();note('Drużyna już ukończyła tę misję.');return}const workbench=await loadWorkbench();activeMission=m;drawTabs();const root=$('play');root.replaceChildren();const p=sec(root,'OP'+m+' · '+snapshot.catalog.find(x=>x.id===m).title);
  if(snapshot.config.missionMode==='independent')p.append(btn('← Wróć do katalogu',async()=>{await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();drawTabs();$('mission-catalog')?.scrollIntoView({block:'start'})}));
- p.append(window.genesisCaseWorkbench.view(m,s.files));
+ p.append(workbench.view(m,s.files));
  for(const [path,value] of Object.entries(s.files)){const d=el('details');d.append(el('summary',path),el('pre',value));p.append(d)}
- if(s.next<=3){const answer=field(p,questions[m][s.next-1]);p.append(btn('Sprawdź etap '+s.next,async()=>{const r=await act('answer',{mission:m,stage:s.next,answer:answer.value});note(r.accepted?'Etap zaliczony.':'Błędna odpowiedź · kara '+(r.due??snapshot.config.wrongPenalty)+' pkt');if(r.accepted)await openMission(m)}))}else{const flag=field(p,'Flaga końcowa');p.append(el('p','Flaga z zaliczenia etapów: '+s.flag),btn('Zatwierdź flagę drużyny',async()=>{const result=await act('flag',{mission:m,answer:flag.value});note(result.completed?'Drużyna już ukończyła tę misję.':result.accepted?'Flaga zatwierdzona.':'Błędna flaga · kara '+(result.due??snapshot.config.wrongPenalty)+' pkt');if((result.accepted||result.completed)&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();drawTabs();$('mission-catalog')?.scrollIntoView({block:'start'})}}))}
+ if(s.next<=3){const answer=field(p,workbench.questions[m][s.next-1]);p.append(btn('Sprawdź etap '+s.next,async()=>{const r=await act('answer',{mission:m,stage:s.next,answer:answer.value});note(r.accepted?'Etap zaliczony.':'Błędna odpowiedź · kara '+(r.due??snapshot.config.wrongPenalty)+' pkt');if(r.accepted)await openMission(m)}))}else{const flag=field(p,'Flaga końcowa');p.append(el('p','Flaga z zaliczenia etapów: '+s.flag),btn('Zatwierdź flagę drużyny',async()=>{const result=await act('flag',{mission:m,answer:flag.value});note(result.completed?'Drużyna już ukończyła tę misję.':result.accepted?'Flaga zatwierdzona.':'Błędna flaga · kara '+(result.due??snapshot.config.wrongPenalty)+' pkt');if((result.accepted||result.completed)&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();drawTabs();$('mission-catalog')?.scrollIntoView({block:'start'})}}))}
  if(snapshot.config.hints){const box=el('details');box.append(el('summary','Podpowiedzi · kara '+(snapshot.config.hintPenalty||0)+' pkt za poziom'));p.append(box);for(let stage=1;stage<=4;stage++)box.append(btn('Poziom '+stage,async()=>{const d=await act('hint',{mission:m,stage});box.append(el('p',d.hint))}))}p.scrollIntoView({block:'start'})}
 const scoringKinds=new Set(['score','wrong','hint','adjust']);
 const historyHead=['Czas','Uczestnik','Misja','Etap','Zmiana pkt','Powód'];
