@@ -26,7 +26,8 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  end loop;
  if (select count(*) from arena2035.log where event=eid and kind='score')<>18 then raise exception 'score duplication';end if;
  if (select count(*) from arena2035.evidence where event=eid)<>24 then raise exception 'passport';end if;
- perform public.agc_arena_match('stats',jsonb_build_object('id',eid));perform public.agc_arena_match('report',jsonb_build_object('id',eid));
+ ret:=public.agc_arena_match('stats',jsonb_build_object('id',eid));if ret-'series'<>'{}'::jsonb then raise exception 'participant analytics exposed';end if;
+ begin perform public.agc_arena_match('report',jsonb_build_object('id',eid));raise exception 'participant report exposed';exception when insufficient_privilege then null;end;
  if public.agc_arena_match('spectate',jsonb_build_object('code',pub))::text like '%tajna rozmowa%' then raise exception 'spectator privacy';end if;
 end $test$;
 do $guest$
