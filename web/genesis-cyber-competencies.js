@@ -253,8 +253,31 @@ async function openRole(r,button,action){button.disabled=true;try{if(!r||!r.keys
 function renderCareer(){const root=$('career-training');if(!root||!activeCareer)return;const {name,keys,result}=activeCareer;root.hidden=false;root.replaceChildren(el('small',keys[0]?.startsWith('nice:')?'NIST NICE · Ścieżka zawodowa':'ENISA ECSF · Ścieżka zawodowa'),el('h2',name),el('p','Twoja ścieżka szkoleniowa · '+keys.filter(k=>pct(k)<100).length+' elementów do rozwinięcia'));const back=el('button','← Wybierz inną rolę');back.onclick=()=>{root.hidden=true;activeCareer=null;window.genesisPickRole(keys[0]?.startsWith('ecsf:')?'ecsf':'nice')};const mappedCount=keys.filter(mapped).length;
 root.append(el('p','Pokrycie programu: '+mappedCount+' z '+keys.length+' wymagań roli ma przypisaną misję · '+(keys.length-mappedCount)+' bez przypisania.'),back,el('h3','Dopasowane misje — rozpocznij szkolenie'));const missions=pathMissions(keys);
 const next=missions.find(id=>!completedMission(id));
-const grid=el('div',undefined,'chronicle-missions');root.append(grid);
-for(const id of missions){
+const grid=el('div',undefined,'chronicle-missions');
+if(missions.length){
+ const chapters=window.genesisCampaignChapters;
+ const chapterOf=id=>Math.floor((id-1)/25);
+ const selected=activeCareer.chapter??chapterOf(next??missions[0]);
+ const layout=el('div',undefined,'chronicle-layout');
+ const nav=el('nav',undefined,'chronicle-route');
+ nav.setAttribute('aria-label','Rozdziały ścieżki');
+ const panel=el('section',undefined,'chronicle-panel');
+ layout.append(nav,panel);root.append(layout);
+ for(const index of new Set(missions.map(chapterOf))){
+  const ids=missions.filter(id=>chapterOf(id)===index);
+  const completed=ids.filter(completedMission).length;
+  const button=el('button',undefined,'chronicle-chapter');button.type='button';
+  button.disabled=completed===0&&next!==undefined&&index>chapterOf(next);
+  button.dataset.state=button.disabled?'locked':'available';
+  button.classList.toggle('active',index===selected);
+  button.setAttribute('aria-pressed',String(index===selected));
+  const title=chapters?.[index]?.[0]||'Rozdział '+(index+1);
+  button.append(el('small','CHAPTER '+String(index+1).padStart(2,'0')),el('strong',title),el('span',(button.disabled?'🔒 · ':'')+completed+' / '+ids.length+' misji ścieżki'));
+  button.onclick=()=>{activeCareer.chapter=index;renderCareer();root.querySelector('[aria-pressed="true"]')?.focus()};
+  nav.append(button);
+  if(index===selected)panel.append(el('h3',title),el('p',chapters?.[index]?.[1]||''),grid);
+ }
+for(const id of missions.filter(id=>chapterOf(id)===selected)){
  const solved=completedMission(id), locked=!solved&&id!==next;
  const op='OP '+String(id).padStart(3,'0');
  const card=el('button',undefined,'chronicle-node');card.type='button';card.disabled=locked;
@@ -265,6 +288,7 @@ for(const id of missions){
  card.append(cover,el('small',op),el('strong',catalog[id]?.[0]||op),el('span',solved?'✓ Ukończona · Powtórz':locked?'Zablokowana · najpierw OP '+String(next).padStart(3,'0'):'Rozpocznij misję'));
  card.onclick=()=>window.genesisOpenMission(id,{role:activeCareer.role,framework:activeCareer.framework});
  grid.append(card);
+}
 }
 if(!missions.length)root.append(el('p','Nie ma jeszcze zweryfikowanych misji dla tej roli. Wybierz inną rolę lub wróć do kampanii.'));const overview=el('details');overview.open=true;overview.append(el('summary','Postęp całej roli'));roleMeter(overview,keys.length,keys.reduce((s,k)=>s+pct(k)/100,0));root.append(overview);if(activeCareer.description)root.append(el('p',activeCareer.description));const filter=el('select');for(const [v,l] of [['all','Wszystkie kompetencje'],['missing','Do rozwinięcia'],['started','Rozpoczęte'],['done','100% potwierdzone']]){const o=el('option',l);o.value=v;filter.append(o)}const groups=el('div',undefined,'career-competency-groups');root.append(el('h3','Kompetencje wymagane w tej roli'),filter,groups);function drawGroups(){groups.replaceChildren();for(const [prefix,label] of (keys[0]?.startsWith('nice:')?[['nice:T','T — Tasks / Zadania'],['nice:K','K — Knowledge / Wiedza'],['nice:S','S — Skills / Umiejętności']]:[['ecsf:tasks:','Tasks / Zadania'],['ecsf:knowledge:','Knowledge / Wiedza'],['ecsf:skills:','Skills / Umiejętności']])){const all=keys.filter(k=>k.startsWith(prefix));const g=el('details');groupMeter(g,label,all);const list=el('div',undefined,'career-element-grid');let built=false;g.addEventListener('toggle',()=>{if(!g.open||built)return;built=true;for(const k of all.filter(k=>filter.value==='all'||filter.value==='missing'&&pct(k)<100||filter.value==='started'&&pct(k)>0&&pct(k)<100||filter.value==='done'&&pct(k)>=100)){const id=k.startsWith('nice:')?k.slice(5):k.slice(prefix.length);list.append(competencyCard(k,id,activeCareer.descriptions?.get(k)||id))}});g.append(list);groups.append(g)}}filter.onchange=drawGroups;drawGroups();root.scrollIntoView({block:'start'})}
 function careerPath(d,keys,name,roleId){const section=el('section',undefined,'career-path');const framework=keys[0]?.split(':')[0]||'nice';const btn=el('button','WYBIERZ ROLĘ I ROZPOCZNIJ SZKOLENIE');btn.type='button';btn.onclick=async()=>{btn.disabled=true;try{const result=await assessmentRpc('agc_ctf_career',{p_action:'save',p_framework:framework,p_role:roleId,p_elements:keys.map(k=>k.slice(framework.length+1))});activeCareer={framework,role:roleId,name,keys,result};document.body.dataset.trainingView='career';show(false);renderCareer()}catch(e){section.append(el('p','Nie udało się otworzyć ścieżki: '+e.message))}finally{btn.disabled=false}};section.append(btn);d.append(section)}
