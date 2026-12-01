@@ -248,9 +248,15 @@ for(const id of saved.paths){
  tile.onclick=()=>openRole(role,tile,'recommend');
  tiles.append(tile);
 }
-start.onclick=()=>openRole(roles.find(item=>item.id===select.value),start,'save');
-async function openRole(r,button,action){button.disabled=true;try{if(!r||!r.keys.length)throw Error('Brak elementów roli');const result=await assessmentRpc('agc_ctf_career',{p_action:action,p_framework:framework,p_role:r.id,p_elements:r.keys.map(k=>k.slice(framework.length+1))});activeCareer={framework,role:r.id,name:r.name,keys:r.keys,result,description:framework==='nice'?data.elements.find(x=>x.element_identifier===r.id)?.text:[data.roles.find(x=>x.id===r.id)?.mission,data.roles.find(x=>x.id===r.id)?.summary].filter(Boolean).join(' '),descriptions:framework==='nice'?new Map(data.elements.map(x=>['nice:'+x.element_identifier,x.text||x.title])):new Map()};root.hidden=true;await refreshEarned();renderCareer()}catch(e){root.append(el('p',e.message))}finally{button.disabled=false}}}catch(e){root.replaceChildren(el('p',e.message))}};
-function renderCareer(){const root=$('career-training');if(!root||!activeCareer)return;const {name,keys,result}=activeCareer;root.hidden=false;root.replaceChildren(el('small',keys[0]?.startsWith('nice:')?'NIST NICE · Ścieżka zawodowa':'ENISA ECSF · Ścieżka zawodowa'),el('h2',name),el('p','Twoja ścieżka szkoleniowa · '+keys.filter(k=>pct(k)<100).length+' elementów do rozwinięcia'));const back=el('button','← Wybierz inną rolę');back.onclick=()=>{root.hidden=true;activeCareer=null;window.genesisPickRole(keys[0]?.startsWith('ecsf:')?'ecsf':'nice')};const mappedCount=keys.filter(mapped).length;
+const route=new URLSearchParams(location.search);
+ const resume=roles.find(item=>item.id===route.get('role')&&saved.paths.includes(item.id));
+ if(resume)await openRole(resume,start,'recommend');
+ start.onclick=()=>openRole(roles.find(item=>item.id===select.value),start,'save');
+async function openRole(r,button,action){button.disabled=true;try{if(!r||!r.keys.length)throw Error('Brak elementów roli');const result=await assessmentRpc('agc_ctf_career',{p_action:action,p_framework:framework,p_role:r.id,p_elements:r.keys.map(k=>k.slice(framework.length+1))});activeCareer={framework,role:r.id,name:r.name,keys:r.keys,result,description:framework==='nice'?data.elements.find(x=>x.element_identifier===r.id)?.text:[data.roles.find(x=>x.id===r.id)?.mission,data.roles.find(x=>x.id===r.id)?.summary].filter(Boolean).join(' '),descriptions:framework==='nice'?new Map(data.elements.map(x=>['nice:'+x.element_identifier,x.text||x.title])):new Map()};const route=new URLSearchParams(location.search);
+ if(route.get('role')===r.id&&/^\d+$/.test(route.get('chapter')||''))activeCareer.chapter=Number(route.get('chapter'));
+ soloRoute({role:r.id,chapter:activeCareer.chapter==null?null:String(activeCareer.chapter)});
+ root.hidden=true;await refreshEarned();renderCareer()}catch(e){root.append(el('p',e.message))}finally{button.disabled=false}}}catch(e){root.replaceChildren(el('p',e.message))}};
+function renderCareer(){const root=$('career-training');if(!root||!activeCareer)return;const {name,keys,result}=activeCareer;root.hidden=false;root.replaceChildren(el('small',keys[0]?.startsWith('nice:')?'NIST NICE · Ścieżka zawodowa':'ENISA ECSF · Ścieżka zawodowa'),el('h2',name),el('p','Twoja ścieżka szkoleniowa · '+keys.filter(k=>pct(k)<100).length+' elementów do rozwinięcia'));const back=el('button','← Wybierz inną rolę');back.onclick=()=>{soloRoute({role:null,chapter:null,operation:null});root.hidden=true;activeCareer=null;window.genesisPickRole(keys[0]?.startsWith('ecsf:')?'ecsf':'nice')};const mappedCount=keys.filter(mapped).length;
 root.append(el('p','Pokrycie programu: '+mappedCount+' z '+keys.length+' wymagań roli ma przypisaną misję · '+(keys.length-mappedCount)+' bez przypisania.'),back,el('h3','Dopasowane misje — rozpocznij szkolenie'));const missions=pathMissions(keys);
 const next=missions.find(id=>!completedMission(id));
 const grid=el('div',undefined,'chronicle-missions');
@@ -273,7 +279,7 @@ if(missions.length){
   button.setAttribute('aria-pressed',String(index===selected));
   const title=chapters?.[index]?.[0]||'Rozdział '+(index+1);
   button.append(el('small','CHAPTER '+String(index+1).padStart(2,'0')),el('strong',title),el('span',(button.disabled?'🔒 · ':'')+completed+' / '+ids.length+' misji ścieżki'));
-  button.onclick=()=>{activeCareer.chapter=index;renderCareer();root.querySelector('[aria-pressed="true"]')?.focus()};
+  button.onclick=()=>{activeCareer.chapter=index;soloRoute({chapter:String(index)});renderCareer();root.querySelector('[aria-pressed="true"]')?.focus()};
   nav.append(button);
   if(index===selected)panel.append(el('h3',title),el('p',chapters?.[index]?.[1]||''),grid);
  }
