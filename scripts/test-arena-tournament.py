@@ -81,14 +81,17 @@ def browser(e,host,user,code,public):
         guest_page.get_by_role('heading',name='Stanowisko uczestnika').wait_for()
         guest_page.reload()
         guest_page.get_by_role('heading',name='Stanowisko uczestnika').wait_for()
-        guest_page.get_by_role('heading',name='Katalog misji · Jeopardy').wait_for()
+        guest_page.get_by_role('heading',name='Oczekiwanie na start').wait_for()
+        assert guest_page.locator('.division-card').count()==0
+        assert guest_page.evaluate("performance.getEntriesByType('resource').every(r=>!r.name.includes('genesis-case-workbench.js'))")
+        rpc(host,'start',{'id':guest_event})
+        guest_page.get_by_role('heading',name='Katalog misji · Jeopardy').wait_for(timeout=20000)
         for width in (360,768,1440):
             guest_page.set_viewport_size({'width':width,'height':900})
             assert guest_page.locator('.division-card').count()==14
             assert guest_page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         guest_page.locator('.division-card').filter(has_text='0/1 ukończonych').first.click()
         guest_page.get_by_role('button',name='← Wróć do kategorii misji').wait_for()
-        rpc(host,'start',{'id':guest_event})
         guest_page.get_by_role('button',name='Otwórz misję',exact=True).click(timeout=20000)
         guest_page.get_by_role('button',name='← Wróć do katalogu').wait_for()
         guest_page.get_by_role('button',name='← Wróć do katalogu').click()
