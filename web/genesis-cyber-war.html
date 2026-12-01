@@ -173,6 +173,6 @@ window.addEventListener('DOMContentLoaded',async()=>{
  if(window.top!==window)soloRoute({});
  const mode=new URLSearchParams(location.search).get('view');
  if(!['arena','campaign','enisa-tab','competencies-tab'].includes(mode))return;
- try{const pass=await window.genesisPaidAccess.rpc('genesis_mode_access',{p_mode:mode==='arena'?'single':'campaign'});
+ try{const pass=await window.genesisPaidAccess.rpc('genesis_mode_access',{p_mode:'game'});
  if(pass.owned)document.querySelector('#unified-center [data-mode="'+mode+'"]').click()}catch(e){get('msg').textContent=e.message}
-});})();</script><script>document.querySelectorAll('#passport-top [data-passport]').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.passport);try{if(!await window.genesisPaidAccess.enter('campaign'))return}catch(err){document.getElementById('msg').textContent=err.message;return}document.body.dataset.trainingView='career';document.getElementById('training-label').textContent=b.textContent;if(t.getAttribute('aria-pressed')!=='true')t.click();document.getElementById('competencies-panel').scrollIntoView({block:'start'})});</script></body></html>
+});})();</script><script>document.querySelectorAll('#passport-top [data-passport]').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.passport);try{if(!await window.genesisPaidAccess.enter('game'))return}catch(err){document.getElementById('msg').textContent=err.message;return}document.body.dataset.trainingView='career';document.getElementById('training-label').textContent=b.textContent;if(t.getAttribute('aria-pressed')!=='true')t.click();document.getElementById('competencies-panel').scrollIntoView({block:'start'})});</script></body></html>
