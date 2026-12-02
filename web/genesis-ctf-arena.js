@@ -263,20 +263,23 @@ function drawOps(s,root){
  const status=sec(root,'Status misji');const value=el('strong',pct(done)+'%');value.className='ops-value';
  const bar=el('progress');bar.max=100;bar.value=pct(done);bar.setAttribute('aria-label','Postęp drużyny');
  status.append(value,bar,el('p',done+' / '+total+' misji ukończonych'));
+ status.className='ops-status';const metrics=el('div');metrics.className='ops-counts';
+ for(const [label,n] of [['W trakcie',active],['Ukończone',done],['Pozostałe',Math.max(0,total-done)]]){const cell=el('div');cell.append(el('small',label),el('b',n));metrics.append(cell)}status.append(metrics);
  const board=sec(root,'Ranking zespołów');board.className='ops-ranking';
  table(board,['#','Zespół','Punkty','Misje','Postęp'],(s.board||[]).map(t=>[t.pos,t.name+(t.id===s.team?' · Ty':''),t.points,t.solved,pct(t.solved)+'%']));
- const feed=sec(root,'Wydarzenia na żywo');const filters=el('div');filters.className='ops-filters';feed.append(filters);
+ board.querySelectorAll('tbody tr').forEach((row,i)=>{const team=s.board[i];const meter=el('progress');meter.value=pct(team.solved);meter.max=100;meter.setAttribute('aria-label','Postęp '+team.name);row.lastElementChild.append(meter)});
+ const feed=sec(root,'Wydarzenia na żywo');feed.className='ops-events';const filters=el('div');filters.className='ops-filters';feed.append(filters);
  const list=el('div');feed.append(list);
  function events(){list.replaceChildren();for(const b of filters.children)b.setAttribute('aria-pressed',String(b.textContent===opsFilter));
  const filtered=opsLog.filter(x=>opsFilter==='Wszystkie'||(opsFilter==='Flagi'?(x.kind==='score'&&x.stage===3||x.kind==='wrong'&&!x.stage):opsFilter==='System'?x.kind==='notice':!!x.mission));
  for(const x of filtered.slice(0,6)){const row=historyRow(x);list.append(el('p',[row[0],row[1],row[2],row[5],row[4]==='—'?'':row[4]+' pkt'].filter(Boolean).join(' · ')))}
  if(!filtered.length)list.append(el('p','Brak wpisów w tym widoku.'))}
  for(const name of ['Wszystkie','Flagi','Zadania','System'])filters.append(btn(name,()=>{opsFilter=name;events()}));events();
- const overview=sec(root,'Zadania drużyny');const ring=el('strong',String(total));ring.className='ops-ring';ring.style.background='radial-gradient(circle,#0b1727 52%,transparent 54%),conic-gradient(#31dfa5 0 '+pct(done)+'%,#31abff 0 '+pct(done+active)+'%,#334158 0)';overview.append(ring,el('p','Rozwiązane '+done+' · W trakcie '+active+' · Pozostałe '+Math.max(0,total-done-active)));
- const connection=sec(root,'Stan turnieju');connection.append(el('p','Synchronizacja · '+new Date().toLocaleTimeString('pl-PL')),el('p','Drużyny · '+s.teams.length),el('p','Uczestnicy online · '+(s.members||[]).filter(x=>x.online).length));
+ const overview=sec(root,'Zadania drużyny');const ring=el('strong',String(total));ring.className='ops-ring';ring.style.background='radial-gradient(circle,#0b1727 52%,transparent 54%),conic-gradient(#31dfa5 0 '+pct(done)+'%,#31abff 0 '+pct(done+active)+'%,#334158 0)';overview.className='ops-overview';const legend=el('div');for(const [label,n] of [['Rozwiązane',done],['W trakcie',active],['Nierozpoczęte',Math.max(0,total-done-active)]]){const line=el('p');line.append(el('span',label),el('b',n+' ('+pct(n)+'%)'));legend.append(line)}overview.append(ring,legend);
+ const connection=sec(root,'Stan turnieju');connection.className='ops-state';connection.append(el('p','Synchronizacja · '+new Date().toLocaleTimeString('pl-PL')),el('p','Drużyny · '+s.teams.length),el('p','Uczestnicy online · '+(s.members||[]).filter(x=>x.online).length));
  const cats=sec(root,'Kategorie zadań');cats.className='ops-categories';const grid=el('div');cats.append(grid);
  const missions=(s.catalog||[]).filter(m=>ids.includes(m.id));
- for(const category of new Set(missions.map(m=>m.category))){const group=missions.filter(m=>m.category===category);const count=group.filter(m=>rows.some(r=>r.mission===m.id&&r.completed)).length;const card=el('article');const progress=el('progress');progress.max=group.length;progress.value=count;progress.setAttribute('aria-label',category);card.append(el('strong',category),el('small',count+' z '+group.length),progress);grid.append(card)}
+ for(const category of new Set(missions.map(m=>m.category))){const group=missions.filter(m=>m.category===category);const count=group.filter(m=>rows.some(r=>r.mission===m.id&&r.completed)).length;const card=el('article');const symbols={'Web Security':'⌘',Cryptography:'⚿','Digital Forensics':'⚲','Blue Team':'⬡',OSINT:'◎','Network Security':'⌁'};card.append(el('i',symbols[category]||'◇'));const progress=el('progress');progress.max=group.length;progress.value=count;progress.setAttribute('aria-label',category);card.append(el('strong',category),el('small',count+' z '+group.length+' · '+Math.round(count*100/group.length)+'%'),progress);grid.append(card)}
  performanceChart(root,s.board||[]);root.lastElementChild.classList.add('ops-chart');
 }
 function drawTeamProgress(s){
