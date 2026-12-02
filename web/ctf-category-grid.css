@@ -1,0 +1,34 @@
+/* Shared category picker for Single Mode and team tournaments. */
+.ctf-category-grid.ctf-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 10px;
+}
+.ctf-category-grid > [data-category] {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  align-items: start;
+  gap: 8px;
+  padding: 14px;
+  background: #15232f;
+  border: 1px solid #344655;
+  border-radius: 9px;
+  color: #e6edf8;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ctf-category-grid > [data-category] small {
+  margin: 0;
+  color: #bbcad5;
+  font-size: .83em;
+  letter-spacing: normal;
+}
+.ctf-category-grid > [data-category] strong {font-size: 1em}
+.ctf-category-grid > button:is(:hover, :focus-visible, [aria-pressed=true]) {
+  border-color: #72e6be;
+}
