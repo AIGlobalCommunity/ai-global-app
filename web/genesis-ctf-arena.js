@@ -218,7 +218,7 @@ async function refresh(){if(loading||stopped)return;loading=true;try{snapshot=sp
  showArenaRole(snapshot.host,spectator);if(snapshot.host){const stats=await call('stats');chartSeries=stats.series||[];snapshot.completions=stats.completions||[];$('host-mission-results')?.dispatchEvent(new Event('arena-results'));drawOrganizerDashboard(snapshot,stats)}drawTeamProgress(snapshot);drawLive();if(snapshot.team){let roster=$('dashboard-roster');if(!roster){roster=el('section');roster.id='dashboard-roster';$('live').after(roster)}roster.replaceChildren(el('h2','Skład · '+snapshot.teams.find(t=>t.id===snapshot.team)?.name));table(roster,['Uczestnik','Zdobyte','Kary','Netto'],(snapshot.teamScores||[]).map(x=>[x.nick,'+'+x.plus,x.minus,x.net]))}teamChat(snapshot);if(!spectator){controls();drawTabs();drawMissionCatalog();drawTabs();if(snapshot.team)announceTeam();if(snapshot.team && snapshot.config.scoreVersion===2 && snapshot.config.missionMode!=='independent'){if(snapshot.activeMission && snapshot.state==='running' && activeMission!==snapshot.activeMission)await openMission(snapshot.activeMission);if(!snapshot.activeMission){activeMission=0;$('play').replaceChildren()}}}tick()}finally{loading=false}}
 function updateStart(node){const at=Date.parse(node.dataset.lobbyStart),seconds=Math.max(0,Math.ceil((at-Date.now()-clockOffset)/1000));
  node.textContent='Planowany start · '+new Date(at).toLocaleString('pl-PL')+' · '+(seconds?'Za '+Math.floor(seconds/3600)+' godz. '+Math.floor(seconds/60)%60+' min '+seconds%60+' s':'Oczekiwanie na rozpoczęcie przez organizatora');node.style.display='block'}
-function tick(){document.querySelectorAll('[data-lobby-start]').forEach(updateStart);for(const item of document.querySelectorAll('[data-started]')){const secs=Math.max(0,Math.floor(((Date.parse(item.dataset.finished)||Date.now()+clockOffset)-Date.parse(item.dataset.started))/1000));item.textContent=(item.dataset.operator?item.dataset.operator+' · ':'Czas zadania · ')+Math.floor(secs/60)+' min '+secs%60+' s'}const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'Do końca turnieju',paused:'Pauza · pozostało',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');const count=$('dashboard-countdown');if(count)count.textContent=s.state==='lobby'?'Lobby':s.state==='ended'?'Koniec':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(s.state==='running'&&!left&&!loading)run(refresh)}
+function tick(){document.querySelectorAll('[data-lobby-start]').forEach(updateStart);for(const item of document.querySelectorAll('[data-started]')){const secs=Math.max(0,Math.floor(((Date.parse(item.dataset.finished)||Date.now()+clockOffset)-Date.parse(item.dataset.started))/1000));item.textContent=(item.dataset.operator?item.dataset.operator+' · ':'Czas zadania · ')+Math.floor(secs/60)+' min '+secs%60+' s'}const s=snapshot;if(!s)return;let t=s.state==='lobby'?Date.parse(s.start):Date.parse(s.deadline);let left=Number.isFinite(t)?Math.max(0,Math.ceil((t-(s.state==='paused'?Date.parse(s.paused):Date.now()+clockOffset))/1000)):0;$('clock').textContent=({lobby:'Lobby',running:'Do końca turnieju',paused:'Pauza · pozostało',ended:'Zakończony'})[s.state]+(s.state!=='ended'?' · '+Math.floor(left/60)+' min '+left%60+' s':'');const count=$('dashboard-countdown');if(count)count.textContent=s.state==='lobby'?'Lobby':s.state==='ended'?'Koniec':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(s.id!=='demo20'&&s.state==='running'&&!left&&!loading)run(refresh)}
 setInterval(tick,1000);
 const palette=i=>'hsl('+((i*137.5)%360)+' 70% 64%)';
 let chatUI=null;
@@ -529,5 +529,35 @@ async function reports(){const s=snapshot;if(!s.host||!s.canExport)return;const 
  p.append(el('p','Remisy w rankingu rozstrzyga regulamin turnieju. Wykres pozycji porównuje sumy punktów w przedziałach czasu.'));if(s.canExport)p.append(btn('Eksport CSV',()=>csv([['Miejsce','Drużyna','Punkty','Misje','Etapy'],...ranking,[],ledgerHead,...ledgerRows,[],['Drużyna','Operator','Wkład','Etapy','Błędy','Podpowiedzi','Skuteczność'],...personal,[],['Drużyna',...historyHead],...history.map(x=>[names.get(x.team),...historyRow(x)])])),btn('Drukuj raport / PDF',()=>window.print()));
  if(s.state==='ended'&&s.team){p.append(btn('Dyplom uczestnictwa',()=>{const sheet=sec(root,'Dyplom uczestnictwa','printable');document.body.classList.add('diploma-print');sheet.classList.add('diploma');sheet.append(el('h2',s.members.find(x=>x.id===s.me)?.nick),el('p','Udział w turnieju '+s.title+' · '+names.get(s.team)));p.classList.remove('printable');window.print();document.body.classList.remove('diploma-print');sheet.remove();p.classList.add('printable')}))}
  p.scrollIntoView();}
-run(home);
+function demoTournament(){
+ const names=['BlueHex','Orion','Root Squad','Black Orbit','Cyber Wolves','Zero Day','Ghost Protocol','Red Forge','NullSec','Signal Fox','Vector Nine','Cipher Owls','Delta SOC','Amber Guard','Night Shift','Byte Harbor','Iron Key','Echo Unit','Nova Labs','Silver Trace'];
+ const categories=['Web Security','Cryptography','Digital Forensics','Blue Team','OSINT','Network Security'];
+ const catalog=Array.from({length:48},(_,i)=>({id:i+1,category:categories[i%categories.length]}));
+ const now=Date.now(),start=now-48*60000;
+ const byTeam=names.map((name,i)=>{
+  const events=[];let solved=0;
+  for(let turn=0;turn<8+i*7%25;turn++){
+   const wrong=(turn+i)%5===0,kind=wrong?'wrong':'score',stage=wrong?0:3;
+   const points=wrong?-35:100+(i+turn)%6*30;
+   if(!wrong)solved++;
+   const at=start+Math.floor((turn+1)*46*60000/(8+i*7%25))+i*500;
+   events.push({team:i+1,created:new Date(at).toISOString(),mission:(i+turn)%48+1,kind,stage,points,nick:name+' / '+['Echo','Vega','Iris','Atlas'][turn%4]});
+   chartSeries.push({team:i+1,bucket:new Date(at).toISOString(),delta:points});
+  }
+  return {id:i+1,name,slot:i,points:events.reduce((sum,e)=>sum+e.points,0),solved,events};
+ });
+ const board=[...byTeam].sort((a,b)=>b.points-a.points||a.id-b.id).map((team,i)=>({...team,pos:i+1}));
+ snapshot={id:'demo20',state:'running',start:new Date(start).toISOString(),deadline:new Date(now+7200000).toISOString(),catalog,missions:catalog.map(m=>m.id),teams:byTeam,board,members:Array.from({length:80},(_,i)=>({online:i%11!==0}))};
+ document.body.classList.add('event-board');document.body.dataset.dashboard='true';
+ $('title').textContent='CTF Ops Center · Cyber Fortress';
+ const picker=select($('hero'),'Turniej demonstracyjny · widok drużyny',byTeam.map(t=>[String(t.id),t.name]));
+ const root=el('section');root.id='team-analytics';$('home').append(root);
+ function show(){const t=byTeam[Number(picker.value)-1];snapshot.team=t.id;
+ const solved=new Set(t.events.filter(e=>e.kind==='score').map(e=>e.mission));let active=0;
+ snapshot.missionStatus=catalog.map(m=>({mission:m.id,completed:solved.has(m.id),started:!solved.has(m.id)&&active++<2+t.slot%5}));
+ opsLog=[...t.events,{created:new Date(now-60000).toISOString(),kind:'notice',detail:'Organizator: pozostały dwie godziny rozgrywki.'}].reverse();
+ drawOps(snapshot,root);tick()}
+ picker.value='2';picker.onchange=show;show();
+}
+if(params.get('demo')==='20')demoTournament();else run(home);
 })();
