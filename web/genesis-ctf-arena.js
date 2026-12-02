@@ -175,15 +175,16 @@ function performanceChart(parent,board){
  let value=0;for(const [at,delta] of deltas)if(at<from)value+=delta;
  return times.map(at=>value+=deltas.get(at)||0);
  });
- const max=Math.max(1,...lines.flat()),min=Math.min(0,...lines.flat());
+ let max=1,min=0;for(const line of lines)for(const score of line){max=Math.max(max,score);min=Math.min(min,score)}
  const svg=svgNode('svg',{viewBox:'0 0 680 215',class:'plot',role:'img','aria-label':'Wyniki netto drużyn w czasie'});
  const X=t=>52+(t-from)/Math.max(1,end-from)*610,Y=v=>180-(v-min)/(max-min)*154;
  function label(x,y,value){const n=svgNode('text',{x,y,fill:'#bad0da','font-size':12});n.textContent=value;svg.append(n)}
+ for(const fraction of [0,.5,1]){const y=26+154*fraction;svg.append(svgNode('line',{x1:52,x2:662,y1:y,y2:y,stroke:'#293c51'}))}
  label(0,28,max+' pkt');label(0,180,min+' pkt');label(52,206,Math.floor((from-start)/60000)+' min');label(610,206,Math.floor((end-start)/60000)+' min');
  visible.forEach((team,i)=>{
  const color=palette(team.slot),points=times.map((t,j)=>[X(t),Y(lines[i][j])].join(',')).join(' ');
  svg.append(svgNode('polyline',{points,fill:'none',stroke:color,'stroke-width':3}));
- times.forEach((t,j)=>{const dot=svgNode('circle',{cx:X(t),cy:Y(lines[i][j]),r:3,fill:color});const title=svgNode('title',{});title.textContent=team.name+' · '+lines[i][j]+' pkt · '+new Date(t).toLocaleTimeString();dot.append(title);svg.append(dot)});
+ times.forEach((t,j)=>{if(times.length*visible.length>900&&j!==times.length-1)return;const dot=svgNode('circle',{cx:X(t),cy:Y(lines[i][j]),r:3,fill:color});const title=svgNode('title',{});title.textContent=team.name+' · '+lines[i][j]+' pkt · '+new Date(t).toLocaleTimeString();dot.append(title);svg.append(dot)});
  });graph.append(svg);
  }
  hours.onchange=()=>{chartWindow=Number(hours.value);draw()};
@@ -254,6 +255,26 @@ function teamChat(s){
  chatUI.update(s);if(archiveTeam)chatUI.querySelectorAll('textarea,textarea+button').forEach(x=>x.disabled=true);
 }
 let opsFilter='Wszystkie',opsLog=[],opsRead=0,opsScope='';
+function opsArt(category){
+ const files={'Web Security':'web',Cryptography:'crypto','Digital Forensics':'forensics','Binary Exploitation':'pwn','Reverse Engineering':'reverse'};
+ const img=el('img');img.className='ops-art';img.src='./assets/ctf-ops/'+(files[category]||'misc')+'.webp';img.alt='';return img;
+}
+function rankingOverlay(board,open){
+ let dialog=$('ranking-overlay');
+ if(!dialog&&!open)return;
+ if(!dialog){
+  dialog=el('dialog');dialog.id='ranking-overlay';dialog.setAttribute('aria-labelledby','ranking-title');
+  const header=el('header'),title=el('h2','Ranking zespołów');title.id='ranking-title';
+  const close=btn('Zamknij ×',()=>dialog.close());header.append(title,close);dialog.append(header);document.body.append(dialog);
+  dialog.addEventListener('close',()=>document.querySelector('.expand-ranking')?.focus());
+ }
+ if(!open&&!dialog.open)return;
+ const tableCopy=board.querySelector('.scroll').cloneNode(true);
+ const previous=dialog.querySelector('.scroll'),offset=previous?.scrollTop||0;
+ if(previous)previous.replaceWith(tableCopy);else dialog.append(tableCopy);
+ tableCopy.scrollTop=offset;
+ if(!dialog.open)dialog.showModal();
+}
 function drawOps(s,root){
  const rows=s.missionStatus||[],ids=s.missions||[],total=ids.length;
  const done=rows.filter(x=>x.completed).length;
@@ -268,6 +289,9 @@ function drawOps(s,root){
  const board=sec(root,'Ranking zespołów');board.className='ops-ranking';
  table(board,['#','Zespół','Punkty','Misje','Postęp'],(s.board||[]).map(t=>[t.pos,t.name+(t.id===s.team?' · Ty':''),t.points,t.solved,pct(t.solved)+'%']));
  board.querySelectorAll('tbody tr').forEach((row,i)=>{const team=s.board[i];const meter=el('progress');meter.value=pct(team.solved);meter.max=100;meter.setAttribute('aria-label','Postęp '+team.name);row.lastElementChild.append(meter)});
+ const expand=btn('Pełny ekran',()=>rankingOverlay(board,true));expand.className='expand-ranking';expand.setAttribute('aria-haspopup','dialog');board.querySelector('h2').append(expand);
+ board.addEventListener('click',event=>{if(!expand.contains(event.target))rankingOverlay(board,true)});
+ rankingOverlay(board,false);
  const feed=sec(root,'Wydarzenia na żywo');feed.className='ops-events';const filters=el('div');filters.className='ops-filters';feed.append(filters);
  const list=el('div');feed.append(list);
  function events(){list.replaceChildren();for(const b of filters.children)b.setAttribute('aria-pressed',String(b.textContent===opsFilter));
@@ -279,8 +303,10 @@ function drawOps(s,root){
  const connection=sec(root,'Stan turnieju');connection.className='ops-state';connection.append(el('p','Synchronizacja · '+new Date().toLocaleTimeString('pl-PL')),el('p','Drużyny · '+s.teams.length),el('p','Uczestnicy online · '+(s.members||[]).filter(x=>x.online).length));
  const cats=sec(root,'Kategorie zadań');cats.className='ops-categories';const grid=el('div');cats.append(grid);
  const missions=(s.catalog||[]).filter(m=>ids.includes(m.id));
- for(const category of new Set(missions.map(m=>m.category))){const group=missions.filter(m=>m.category===category);const count=group.filter(m=>rows.some(r=>r.mission===m.id&&r.completed)).length;const card=el('article');const symbols={'Web Security':'⌘',Cryptography:'⚿','Digital Forensics':'⚲','Blue Team':'⬡',OSINT:'◎','Network Security':'⌁'};card.append(el('i',symbols[category]||'◇'));const progress=el('progress');progress.max=group.length;progress.value=count;progress.setAttribute('aria-label',category);card.append(el('strong',category),el('small',count+' z '+group.length+' · '+Math.round(count*100/group.length)+'%'),progress);grid.append(card)}
+ for(const category of new Set(missions.map(m=>m.category))){const group=missions.filter(m=>m.category===category);const count=group.filter(m=>rows.some(r=>r.mission===m.id&&r.completed)).length;const card=el('article');card.append(opsArt(category));const progress=el('progress');progress.max=group.length;progress.value=count;progress.setAttribute('aria-label',category);card.append(el('strong',category),el('small',count+' z '+group.length+' · '+Math.round(count*100/group.length)+'%'),progress);grid.append(card)}
  performanceChart(root,s.board||[]);root.lastElementChild.classList.add('ops-chart');
+ const players=sec(root,'Punkty zawodników');players.className='ops-players';
+ table(players,['Zawodnik','Zdobyte','Kary','Netto'],(s.teamScores||[]).map(row=>[row.nick,'+'+row.plus,row.minus,row.net]));
 }
 function drawTeamProgress(s){
  let root=$('team-analytics');
@@ -480,7 +506,7 @@ function drawMissionCatalog(){
  for(const m of allowed.filter(x=>!s.unlocked||s.unlocked.includes(x.id)).filter(x=>!division||(division==='Pozostałe specjalizacje'?other.includes(x):group(x).toLowerCase()===division.toLowerCase()))){
  const state=status.get(m.id)||{},ops=(state.operators||[]).filter(x=>x.online),assignment=s.assignments.find(x=>x.mission===m.id),locked=s.config.assignmentLock&&assignment&&assignment.member!==s.me;
  if(missionFilter!=='all'&&(missionFilter==='done')!==!!state.completed)continue;
- const card=el('article');card.className='mission-card';card.append(arenaCover(m.id));
+ const card=el('article');card.className='mission-card';card.append(arenaCover(m.id));card.append(opsArt(m.category));
  const top=el('div');top.className='row';top.append(el('small','OP'+String(m.id).padStart(3,'0')+' · '+m.category),el('small','TRUDNOŚĆ '+m.difficulty+'/10'));card.append(top,el('h3',m.title));
  const badge=el('span',state.completed?'✓ Ukończona':state.started||ops.length?'● W trakcie':'○ Dostępna');badge.className='mission-status '+(state.completed?'done':ops.length?'busy':'');card.append(badge);
  const progress=el('progress');progress.max=3;progress.value=state.stages||0;progress.setAttribute('aria-label','Zaliczone etapy drużyny');card.append(progress,el('small',(state.stages||0)+'/3 etapów punktowych'));
@@ -556,6 +582,12 @@ function demoTournament(){
  const picker=select($('hero'),'Turniej demonstracyjny · widok drużyny',byTeam.map(t=>[String(t.id),t.name]));
  const root=el('section');root.id='team-analytics';$('home').append(root);
  function show(){const t=byTeam[Number(picker.value)-1];snapshot.team=t.id;
+ const totals=new Map();
+ for(const event of t.events){
+  const row=totals.get(event.nick)||{nick:event.nick,plus:0,minus:0,net:0};
+  row[event.points<0?'minus':'plus']+=event.points;row.net+=event.points;totals.set(event.nick,row);
+ }
+ snapshot.teamScores=[...totals.values()];
  const solved=new Set(t.events.filter(e=>e.kind==='score').map(e=>e.mission));let active=0;
  snapshot.missionStatus=catalog.map(m=>({mission:m.id,completed:solved.has(m.id),started:!solved.has(m.id)&&active++<2+t.slot%5}));
  opsLog=[...t.events,{created:new Date(now-60000).toISOString(),kind:'notice',detail:'Organizator: pozostały dwie godziny rozgrywki.'}].reverse();
