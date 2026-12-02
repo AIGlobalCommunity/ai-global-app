@@ -286,7 +286,10 @@ function drawOps(s,root){
  const bar=el('progress');bar.max=100;bar.value=pct(done);bar.setAttribute('aria-label','Postęp drużyny');
  status.append(value,bar,el('p',done+' / '+total+' misji ukończonych'));
  status.className='ops-status';const metrics=el('div');metrics.className='ops-counts';
- for(const [label,n] of [['W trakcie',active],['Ukończone',done],['Pozostałe',Math.max(0,total-done)]]){const cell=el('div');cell.append(el('small',label),el('b',n));metrics.append(cell)}status.append(metrics);
+ const remaining=ids.filter(id=>!rows.some(r=>r.mission===id&&r.completed));
+ const unlocked=new Set(s.config?.missionMode==='independent'?(s.unlocked||ids):ids);
+ const discovered=remaining.filter(id=>unlocked.has(id)).length;
+ for(const [label,n] of [['Ukończone',done],['W trakcie',active],['Pozostałe odkryte',discovered],['Nieodkryte',remaining.length-discovered]]){const cell=el('div');cell.append(el('small',label),el('b',n));metrics.append(cell)}status.append(metrics);if(s.config?.missionMode==='independent')status.append(el('small','W trakcie wlicza się do odkrytych. Kolejna pula w kategorii po ukończeniu 7 z 10 misji.'));
  const board=sec(root,'Ranking zespołów');board.className='ops-ranking';
  table(board,['#','Zespół','Punkty','Misje','Postęp'],(s.board||[]).map(t=>[t.pos,t.name+(t.id===s.team?' · Ty':''),t.points,t.solved,pct(t.solved)+'%']));
  board.querySelectorAll('tbody tr').forEach((row,i)=>{const team=s.board[i];const meter=el('progress');meter.value=pct(team.solved);meter.max=100;meter.setAttribute('aria-label','Postęp '+team.name);row.lastElementChild.append(meter)});
@@ -304,11 +307,10 @@ function drawOps(s,root){
  const connection=sec(root,'Stan turnieju');connection.className='ops-state';connection.append(el('p','Synchronizacja · '+new Date().toLocaleTimeString('pl-PL')),el('p','Drużyny · '+s.teams.length),el('p','Uczestnicy online · '+(s.members||[]).filter(x=>x.online).length));
  const players=sec(root,'Punkty zawodników');players.className='ops-players';
  table(players,['Zawodnik','Zdobyte','Kary','Netto'],(s.teamScores||[]).map(row=>[row.nick,'+'+row.plus,row.minus,row.net]));
- const cats=sec(root,'Kategorie zadań');cats.className='ops-categories';
- const missions=(s.catalog||[]).filter(m=>ids.includes(m.id));
- const selectable=s.config?.missionMode==='independent'&&!activeMission;
- cats.append(categoryGrid(missions,rows,selectable,false));
-
+ if(s.config?.missionMode!=='independent'){
+  const cats=sec(root,'Kategorie zadań');cats.className='ops-categories';
+  cats.append(categoryGrid((s.catalog||[]).filter(m=>ids.includes(m.id)),rows,false,false));
+ }
  performanceChart(root,s.board||[]);root.lastElementChild.classList.add('ops-chart');
 
 }
@@ -482,11 +484,17 @@ function categoryGrid(missions,rows,selectable,inCatalog){
   card.append(mark,el('strong',name),el('small',description),el('small','Ukończone '+items.filter(m=>completed.has(m.id)).length+' / '+items.length));
   if(selectable){
    card.type='button';card.setAttribute('aria-pressed',String(division===name));
-   card.onclick=()=>{division=name;chosen='Misje';drawMissionCatalog();drawTabs();$('mission-catalog')?.querySelector('h3')?.scrollIntoView({block:'start'})};
+   card.onclick=()=>chooseDivision(name);
   }
   grid.append(card);
  }
  return grid;
+}
+function chooseDivision(name){
+ division=name;
+ if(snapshot.id!=='demo20'){chosen='Misje';drawTabs()}
+ drawMissionCatalog();
+ $('mission-catalog')?.querySelector('.catalog-browser')?.scrollIntoView({block:'start'});
 }
 function drawMissionCatalog(){
  const s=snapshot;
@@ -494,7 +502,9 @@ function drawMissionCatalog(){
  let root=$('mission-catalog');
  if(!root){root=el('div');root.id='mission-catalog';$('controls').before(root)}
  const key=JSON.stringify([s.state,s.missionStatus,s.catalog,s.missions,s.assignments,s.teamScores,s.board?.find(t=>t.id===s.team),division,activeMission,listMode,missionFilter,s.unlocked]);
- if(key===catalogFingerprint)return;catalogFingerprint=key;root.replaceChildren();
+ if(key===catalogFingerprint)return;catalogFingerprint=key;
+ const typing=root.contains(document.activeElement)&&document.activeElement.type==='search';
+ const caret=typing?document.activeElement.selectionStart:0;root.replaceChildren();
  if(s.state==='lobby'){const waiting=sec(root,'Oczekiwanie na start');const timer=el('p');timer.dataset.lobbyStart=s.start;waiting.append(timer,el('p','Misje pojawią się po rozpoczęciu turnieju przez organizatora.'));updateStart(timer);return}
  const p=sec(root,'Katalog misji · Jeopardy','mission-deck');
  const intro=el('p','Wybierz własną misję. Możesz współpracować z innymi operatorami lub wykonywać niezależne zadanie. Punkty i kary są wspólne dla drużyny.');intro.className='deck-intro';p.append(intro);
@@ -506,22 +516,44 @@ function drawMissionCatalog(){
  const allowed=s.catalog.filter(m=>s.missions.includes(m.id)),status=new Map((s.missionStatus||[]).map(x=>[x.mission,x]));
  const group=missionCategory;
  const other=allowed.filter(m=>!divisions.some(d=>d[0].toLowerCase()===group(m).toLowerCase()));
- p.append(categoryGrid(allowed,s.missionStatus||[],true,true));
- if(!division&&other.length)p.append(btn('Pozostałe specjalizacje · '+other.length,async()=>{division='Pozostałe specjalizacje';drawMissionCatalog()}));
- if(!division)return;
- const heading=el('h3',division);p.append(heading);const filter=select(p,'Stan misji',[['all','Wszystkie'],['done','Ukończone'],['todo','Nieukończone']]);const search=field(p,'Szukaj w kategorii','search',missionQuery);search.placeholder='Tytuł, OP lub operator';const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');function searchCards(){const words=fold(missionQuery.trim()).split(/\s+/).filter(Boolean);for(const card of missionGrid.children)if(card.matches('article'))card.hidden=!words.every(w=>fold(card.textContent).includes(w));notice.hidden=!!missionGrid.querySelector('article:not([hidden])')}search.oninput=()=>{missionQuery=search.value;searchCards()};filter.value=missionFilter;filter.onchange=()=>{missionFilter=filter.value;drawMissionCatalog()};
- if(division)p.append(btn('← Wróć do kategorii misji',async()=>{division='';drawMissionCatalog()}));
- p.append(btn(listMode?'Kafelki':'Lista',()=>{listMode=!listMode;drawMissionCatalog()}));if(division){
+ p.append(el('h3','Kategorie zadań'),categoryGrid(allowed,s.missionStatus||[],true,true));
+ const browser=el('div');browser.className='catalog-browser';p.append(browser);
+ const nav=el('nav');nav.setAttribute('aria-label','Kategorie misji');browser.append(nav);
+ for(const name of ['',...divisions.map(d=>d[0]),...(other.length?['Pozostałe specjalizacje']:[])]){
+  const button=btn(name||'Wszystkie kategorie',()=>chooseDivision(name));
+  button.setAttribute('aria-pressed',String(division===name));nav.append(button);
+ }
+ const content=el('div');browser.append(content);
+ const heading=el('h3',division||'Wszystkie odkryte misje');content.append(heading);
+ const tools=el('div');tools.className='catalog-tools';content.append(tools);
+ tools.append(btn('Wyczyść filtry',()=>{missionQuery='';missionFilter='all';catalogFingerprint='';chooseDivision('')}));
+ const search=field(tools,'Szukaj misji','search',missionQuery);search.placeholder='Kod, tytuł, opis lub operator';
+ const filter=select(tools,'Stan misji',[['all','Wszystkie'],['done','Ukończone'],['todo','Nieukończone'],['working','W trakcie']]);
+ const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+ const result=el('p');result.setAttribute('role','status');content.append(result);
+ function searchCards(){
+  const words=fold(missionQuery.trim()).split(/\s+/).filter(Boolean);let visible=0;
+  for(const card of missionGrid.children){
+   const state=card.dataset.state;
+   const matches=missionFilter==='all'||(missionFilter==='todo'?state!=='done':missionFilter===state);
+   card.hidden=!matches||!words.every(w=>fold(card.textContent).includes(w));if(!card.hidden)visible++;
+  }
+  result.textContent='Liczba misji: '+visible;notice.hidden=visible!==0;
+ }
+ search.oninput=()=>{missionQuery=search.value;searchCards()};filter.value=missionFilter;filter.onchange=()=>{missionFilter=filter.value;searchCards()};
+ if(division)content.append(btn('← Wróć do kategorii misji',async()=>{division='';drawMissionCatalog()}));
+ content.append(btn(listMode?'Kafelki':'Lista',()=>{listMode=!listMode;drawMissionCatalog()}));if(division){
  const categoryItems=allowed.filter(x=>group(x).toLowerCase()===division.toLowerCase()).sort((a,b)=>a.id-b.id);
  const next=categoryItems.findIndex(x=>s.unlocked&&!s.unlocked.includes(x.id));
- if(next>=10){const solved=categoryItems.slice(next-10,next).filter(x=>status.get(x.id)?.completed).length;p.append(el('p','Do kolejnego pakietu brakuje '+Math.max(0,7-solved)+' ukończonych zadań.'))}
+ if(next>=10){const solved=categoryItems.slice(next-10,next).filter(x=>status.get(x.id)?.completed).length;content.append(el('p','Do kolejnego pakietu brakuje '+Math.max(0,7-solved)+' ukończonych zadań.'))}
  }
- const missionGrid=el('div');missionGrid.className='mission-grid';if(listMode)missionGrid.style.gridTemplateColumns='1fr';p.append(missionGrid);
+ const missionGrid=el('div');missionGrid.className='mission-grid';if(listMode)missionGrid.style.gridTemplateColumns='1fr';content.append(missionGrid);
  for(const m of allowed.filter(x=>!s.unlocked||s.unlocked.includes(x.id)).filter(x=>!division||(division==='Pozostałe specjalizacje'?other.includes(x):group(x).toLowerCase()===division.toLowerCase()))){
  const state=status.get(m.id)||{},ops=(state.operators||[]).filter(x=>x.online),assignment=s.assignments.find(x=>x.mission===m.id),locked=s.config.assignmentLock&&assignment&&assignment.member!==s.me;
- if(missionFilter!=='all'&&(missionFilter==='done')!==!!state.completed)continue;
+
  const card=el('article');card.className='mission-card';card.append(arenaCover(m.id));card.append(opsArt(m.category));
  const top=el('div');top.className='row';top.append(el('small','OP'+String(m.id).padStart(3,'0')+' · '+m.category),el('small','TRUDNOŚĆ '+m.difficulty+'/10'));card.append(top,el('h3',m.title));
+ if(m.description)card.append(el('p',m.description));
  const badge=el('span',state.completed?'✓ Ukończona':state.started||ops.length?'● W trakcie':'○ Dostępna');badge.className='mission-status '+(state.completed?'done':ops.length?'busy':'');card.append(badge);
  const progress=el('progress');progress.max=3;progress.value=state.stages||0;progress.setAttribute('aria-label','Zaliczone etapy drużyny');card.append(progress,el('small',(state.stages||0)+'/3 etapów punktowych'));
  if(state.started){const timer=el('small');timer.dataset.started=state.started;timer.dataset.finished=state.finished||'';card.append(timer)}if(state.finisher)card.append(el('small','Ukończenie: '+state.finisher));
@@ -530,10 +562,11 @@ function drawMissionCatalog(){
  card.dataset.state=state.completed?'done':state.started||ops.length?'working':'available';
  for(const op of ops){if(!state.completed&&op.entered){const line=el('small');line.dataset.operator=op.nick;line.dataset.started=op.entered;card.append(line)}}
  const open=btn(state.completed?'Zaliczona':activeMission===m.id?'Wróć do stanowiska':ops.length?'Dołącz do misji':'Otwórz misję',async()=>{chosen='Misje';drawTabs();await openMission(m.id);drawMissionCatalog();$('play').scrollIntoView({block:'start'})});
- open.disabled=s.state!=='running'||!!locked||!!state.completed;card.append(open);missionGrid.append(card);
+ open.disabled=s.state!=='running'||!!locked||!!state.completed;card.append(open);if(s.id==='demo20')open.remove();missionGrid.append(card);
  }
- const notice=el('p','Brak dostępnych misji dla wybranych kryteriów.');p.append(notice);searchCards();
- if(s.state!=='running')p.append(el('p',s.state==='lobby'?'Katalog jest dostępny do podglądu. Poczekaj na rozpoczęcie turnieju.':'Rozgrywka nie przyjmuje odpowiedzi.'));
+ const notice=el('p','Brak dostępnych misji dla wybranych kryteriów.');content.append(notice);searchCards();
+ if(typing){search.focus({preventScroll:true});search.setSelectionRange(caret,caret)}
+ if(s.state!=='running')content.append(el('p',s.state==='lobby'?'Katalog jest dostępny do podglądu. Poczekaj na rozpoczęcie turnieju.':'Rozgrywka nie przyjmuje odpowiedzi.'));
 }
 let workbenchLoad;
 function loadWorkbench(){if(window.genesisCaseWorkbench)return Promise.resolve(window.genesisCaseWorkbench);
@@ -575,7 +608,8 @@ async function reports(){const s=snapshot;if(!s.host||!s.canExport)return;const 
 function demoTournament(){
  const names=['BlueHex','Orion','Root Squad','Black Orbit','Cyber Wolves','Zero Day','Ghost Protocol','Red Forge','NullSec','Signal Fox','Vector Nine','Cipher Owls','Delta SOC','Amber Guard','Night Shift','Byte Harbor','Iron Key','Echo Unit','Nova Labs','Silver Trace'];
  const categories=['Web Security','Cryptography','Digital Forensics','Blue Team','OSINT','Network Security'];
- const catalog=Array.from({length:48},(_,i)=>({id:i+1,category:categories[i%categories.length]}));
+ const catalog=Array.from({length:48},(_,i)=>({id:i+1,category:categories[i%categories.length],title:['Audyt nagłówków','Analiza wiadomości','Rekonstrukcja sesji','Analiza alertu','Weryfikacja źródła','Analiza ruchu'][i%6]+' · '+(1+Math.floor(i/6)),difficulty:2+i%8}));
+ for(let i=48;i<72;i++)catalog.push({...catalog[i%6],id:i+1,title:catalog[i%6].title.split(' · ')[0]+' · '+(1+Math.floor(i/6))});
  const now=Date.now(),start=now-48*60000;
  const byTeam=names.map((name,i)=>{
   const events=[];let solved=0;
@@ -590,7 +624,7 @@ function demoTournament(){
   return {id:i+1,name,slot:i,points:events.reduce((sum,e)=>sum+e.points,0),solved,events};
  });
  const board=[...byTeam].sort((a,b)=>b.points-a.points||a.id-b.id).map((team,i)=>({...team,pos:i+1}));
- snapshot={id:'demo20',state:'running',start:new Date(start).toISOString(),deadline:new Date(now+7200000).toISOString(),catalog,missions:catalog.map(m=>m.id),teams:byTeam,board,members:Array.from({length:80},(_,i)=>({online:i%11!==0}))};
+ snapshot={id:'demo20',config:{missionMode:'independent'},assignments:[],state:'running',start:new Date(start).toISOString(),deadline:new Date(now+7200000).toISOString(),catalog,missions:catalog.map(m=>m.id),teams:byTeam,board,members:Array.from({length:80},(_,i)=>({online:i%11!==0}))};
  document.body.classList.add('event-board');document.body.dataset.dashboard='true';
  $('title').textContent='CTF Ops Center · Cyber Fortress';
  const picker=select($('hero'),'Turniej demonstracyjny · widok drużyny',byTeam.map(t=>[String(t.id),t.name]));
@@ -603,9 +637,13 @@ function demoTournament(){
  }
  snapshot.teamScores=[...totals.values()];
  const solved=new Set(t.events.filter(e=>e.kind==='score').map(e=>e.mission));let active=0;
+ snapshot.unlocked=catalog.filter(m=>{
+  const items=catalog.filter(c=>c.category===m.category);
+  return items.indexOf(m)<10||items.slice(0,10).filter(c=>solved.has(c.id)).length>=7;
+ }).map(m=>m.id);
  snapshot.missionStatus=catalog.map(m=>({mission:m.id,completed:solved.has(m.id),started:!solved.has(m.id)&&active++<2+t.slot%5}));
  opsLog=[...t.events,{created:new Date(now-60000).toISOString(),kind:'notice',detail:'Organizator: pozostały dwie godziny rozgrywki.'}].reverse();
- drawOps(snapshot,root);tick()}
+ drawOps(snapshot,root);drawMissionCatalog();tick()}
  picker.value='2';picker.onchange=show;show();
 }
 if(params.get('demo')==='20')demoTournament();else run(home);
