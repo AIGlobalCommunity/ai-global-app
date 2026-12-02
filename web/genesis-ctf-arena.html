@@ -39,4 +39,12 @@ body.event-board #mission-catalog{flex:1 0 100%;min-width:0;max-width:100%;grid-
 @container(max-width:760px){#mission-catalog .mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:450px){#mission-catalog .mission-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.catalog-browser{grid-template-columns:minmax(0,1fr)}.catalog-browser nav{display:flex;overflow-x:auto}.catalog-browser nav button{flex:none}.catalog-tools label{flex:1 1 155px}}
-</style><link rel="stylesheet" href="./ctf-category-grid.css"><main><header id="hero"><a href="./genesis-cyber-war.html">← GENESIS CYBER WAR 2035</a><h1 id="title">CTF Arena Multiplayer</h1><span id="clock" class="metric"></span></header><nav class="row no-print"><a href="./genesis-ctf-arena.html">Moje turnieje</a> <a href="?demo=20">Demo · 20 drużyn</a> <a href="./genesis-cyber-curriculum.html">Katalog kompetencji</a></nav><div id="home"></div><div id="controls"></div><div id="live"></div><div id="play"></div><div id="report"></div><p id="feedback" role="status"></p></main><script src="./genesis-paid-access.js?v=session-refresh2"></script><script src="./arena-qr.js"></script><script src="./genesis-ctf-arena.js?v=catalog-filters6" defer></script></html>
+
+body.event-board #mission-catalog .ctf-category-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));align-items:stretch}
+#mission-catalog .division-card{grid-template-rows:auto auto 1fr auto;min-height:0;padding:12px;gap:6px;word-break:normal}
+#mission-catalog .division-card small{font:400 13px/1.35 system-ui,sans-serif;letter-spacing:normal}
+#mission-catalog .catalog-browser{scroll-margin-block-start:12px}
+#mission-catalog .catalog-tools{display:grid;grid-template-columns:auto minmax(12rem,1fr) minmax(9rem,12rem);align-items:end}
+#mission-catalog .catalog-tools :is(input,select){width:100%;box-sizing:border-box}
+@media(max-width:700px){#mission-catalog .catalog-tools{grid-template-columns:minmax(0,1fr)}}
+</style><link rel="stylesheet" href="./ctf-category-grid.css"><main><header id="hero"><a href="./genesis-cyber-war.html">← GENESIS CYBER WAR 2035</a><h1 id="title">CTF Arena Multiplayer</h1><span id="clock" class="metric"></span></header><nav class="row no-print"><a href="./genesis-ctf-arena.html">Moje turnieje</a> <a href="?demo=20">Demo · 20 drużyn</a> <a href="./genesis-cyber-curriculum.html">Katalog kompetencji</a></nav><div id="home"></div><div id="controls"></div><div id="live"></div><div id="play"></div><div id="report"></div><p id="feedback" role="status"></p></main><script src="./genesis-paid-access.js?v=session-refresh2"></script><script src="./arena-qr.js"></script><script src="./genesis-ctf-arena.js?v=multi-browser7" defer></script></html>

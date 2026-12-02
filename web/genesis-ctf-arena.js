@@ -507,6 +507,11 @@ function drawMissionCatalog(){
  const caret=typing?document.activeElement.selectionStart:0;root.replaceChildren();
  if(s.state==='lobby'){const waiting=sec(root,'Oczekiwanie na start');const timer=el('p');timer.dataset.lobbyStart=s.start;waiting.append(timer,el('p','Misje pojawią się po rozpoczęciu turnieju przez organizatora.'));updateStart(timer);return}
  const p=sec(root,'Katalog misji · Jeopardy','mission-deck');
+ if(!$('catalog-shortcut')){
+  const link=el('a','Katalog misji i filtry');link.id='catalog-shortcut';link.href='#katalog';
+  link.onclick=()=>{if(s.id!=='demo20'){chosen='Misje';drawTabs()}};
+  $('hero').append(link);
+ }
  const intro=el('p','Wybierz własną misję. Możesz współpracować z innymi operatorami lub wykonywać niezależne zadanie. Punkty i kary są wspólne dla drużyny.');intro.className='deck-intro';p.append(intro);
  const own=s.board?.find(t=>t.id===s.team),rows=s.teamScores||[],sum=k=>rows.reduce((n,r)=>n+Number(r[k]||0),0);
  const metrics=el('div');metrics.className='mission-metrics';
@@ -524,6 +529,7 @@ function drawMissionCatalog(){
   button.setAttribute('aria-pressed',String(division===name));nav.append(button);
  }
  const content=el('div');browser.append(content);
+ browser.id='katalog';
  const heading=el('h3',division||'Wszystkie odkryte misje');content.append(heading);
  const tools=el('div');tools.className='catalog-tools';content.append(tools);
  tools.append(btn('Wyczyść filtry',()=>{missionQuery='';missionFilter='all';catalogFingerprint='';chooseDivision('')}));
@@ -628,7 +634,7 @@ function demoTournament(){
  document.body.classList.add('event-board');document.body.dataset.dashboard='true';
  $('title').textContent='CTF Ops Center · Cyber Fortress';
  const picker=select($('hero'),'Turniej demonstracyjny · widok drużyny',byTeam.map(t=>[String(t.id),t.name]));
- const root=el('section');root.id='team-analytics';$('home').append(root);
+ const root=el('section');root.id='team-analytics';$('hero').after(root);
  function show(){const t=byTeam[Number(picker.value)-1];snapshot.team=t.id;
  const totals=new Map();
  for(const event of t.events){

@@ -57,7 +57,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/arena-stack"
           cd "$RUNNER_TEMP/arena-stack"
           supabase init
-          supabase start -x studio,storage-api,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,postgres-meta
+          services=studio,storage-api,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,postgres-meta
+          for registry in public.ecr.aws ghcr.io; do
+            if SUPABASE_INTERNAL_IMAGE_REGISTRY="$registry" supabase start -x "$services"; then
+              break
+            fi
+            if [ "$registry" = ghcr.io ]; then exit 1; fi
+            echo "::warning::Supabase startup failed with $registry. Retrying with ghcr.io."
+          done
           supabase status -o env > "$RUNNER_TEMP/arena-local.env"
       - name: Verify reconnect and authorized updates through real Auth and Realtime
         run: |
