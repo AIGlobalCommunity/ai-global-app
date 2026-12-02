@@ -2,7 +2,7 @@
 const API='https://gjnddmurmegbklvedhnp.supabase.co',KEY='sb_publishable_Ty3Beae5ztODv0MM3Z_HDA_WEGwOyLP',sessionKeys=['sb-gjnddmurmegbklvedhnp-auth-token','supabase.auth.token','arena2035.guest'];
 const $=id=>document.getElementById(id), el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
 const params=new URLSearchParams(location.search),url=(key,value)=>location.origin+location.pathname+'?'+new URLSearchParams({[key]:value});
-let eventId=params.get('event'),spectator=params.get('watch'),snapshot,homeInfo,channel,beat,retry,stopped=false,loading=false,oldRanks={},sessionLock=null,sequence=0,lastMember='',lastHost='',activeMission=0;
+let eventId=params.get('event'),spectator=params.get('watch'),snapshot,homeInfo,channel,beat,retry,stopped=false,loading=false,oldRanks={},sequence=0,lastMember='',lastHost='',activeMission=0;
 const note=s=>{$('feedback').textContent=s||''};
 async function run(fn){try{await fn()}catch(e){if(!stopped)note(e.message||String(e))}}
 function btn(text,fn){const b=el('button',text);b.type='button';b.onclick=()=>run(async()=>{b.disabled=true;try{await fn()}finally{b.disabled=false}});return b}
@@ -11,10 +11,10 @@ function field(parent,label,type='text',val=''){const l=el('label',label),i=el('
 function select(parent,label,opts){const l=el('label',label),s=el('select');for(const [v,t] of opts)s.add(new Option(t,v));l.append(s);parent.append(l);return s}
 function saved(){for(const key of sessionKeys){try{let data=JSON.parse(localStorage.getItem(key));if(data?.currentSession)data=data.currentSession;if(data?.access_token)return {key,data}}catch{}}}
 async function auth(path,body){const r=await fetch(API+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.msg||j.message||j.error_description||'Logowanie nie powiodło się');return j}
-async function token(){const s=saved();if(!s)return null;if(s.data.refresh_token&&s.data.expires_at<Date.now()/1000+30){if(!sessionLock)sessionLock=auth('token?grant_type=refresh_token',{refresh_token:s.data.refresh_token}).then(data=>{localStorage.setItem(s.key,JSON.stringify(data));return data.access_token}).finally(()=>sessionLock=null);return sessionLock}return s.data.access_token}
+const token=()=>genesisSession.access(sessionKeys);
 const guestKey=id=>'arena2035.event.'+id;
 function guestSession(){return eventId?localStorage.getItem(guestKey(eventId)):null}
-async function api(action,data={},guest=false){const t=action==='spectate'||guest&&action!=='redeem'?null:await token();const r=await fetch(API+'/rest/v1/rpc/'+(guest?'agc_arena_guest':'agc_arena_match'),{method:'POST',headers:{apikey:KEY,...(t?{Authorization:'Bearer '+t}:{}),'Content-Type':'application/json'},body:JSON.stringify({action,data})});const j=await r.json();if(!r.ok&&j.message==='Turniej zakończony. Dostęp do archiwum ma organizator.'&&(eventId||spectator)){
+async function api(action,data={},guest=false){const anonymous=action==='spectate'||guest&&action!=='redeem'||!saved();const r=await genesisSession.request(guest?'agc_arena_guest':'agc_arena_match',{action,data},sessionKeys,anonymous);const j=await r.json();if(!r.ok&&j.message==='Turniej zakończony. Dostęp do archiwum ma organizator.'&&(eventId||spectator)){
  stopped=true;snapshot=null;channel?.close();clearTimeout(retry);
  const main=el('main'),link=el('a','Wróć do lobby');link.href=location.pathname;
  main.append(el('h1','Turniej zakończony'),el('p',j.message),link);document.body.replaceChildren(main);
@@ -43,7 +43,7 @@ async function home(){
 if(eventId){await refresh();const peerCount=snapshot.teams.length*snapshot.seats;const isCaptain=snapshot.members.find(x=>x.team===snapshot.team)?.id===snapshot.me;if(!guestSession()&&(peerCount<=40||snapshot.host||isCaptain))connect();setInterval(()=>run(async()=>{if(!stopped&&!document.hidden){if(snapshot?.team&&!archiveTeam)await call('heartbeat');await refresh()}}),5500+Math.random()*1500);return}
 renderArenaHome(false)}
 async function roomRpc(action,data={}){
- const jwt=await token();const response=await fetch(API+'/rest/v1/rpc/agc_arena_room_requests',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:JSON.stringify({action,data})});const result=await response.json();if(!response.ok)throw Error(result.message||'Nie udało się obsłużyć zgłoszenia');return result;
+ const response=await genesisSession.request('agc_arena_room_requests',{action,data},sessionKeys);const result=await response.json();if(!response.ok)throw Error(result.message||'Nie udało się obsłużyć zgłoszenia');return result;
 }
 function roomRequest(root){
  const form=sec(root,'Wniosek o zorganizowanie turnieju CTF'),email=field(form,'E-mail do odpowiedzi','email'),label=el('label','Proponowany termin, liczba graczy i potrzeby grupy'),message=el('textarea'),status=el('p');email.required=true;email.maxLength=254;message.maxLength=1500;label.append(message);status.setAttribute('role','status');
@@ -255,8 +255,9 @@ function teamChat(s){
  chatUI.update(s);if(archiveTeam)chatUI.querySelectorAll('textarea,textarea+button').forEach(x=>x.disabled=true);
 }
 let opsFilter='Wszystkie',opsLog=[],opsRead=0,opsScope='';
+const missionCategory=m=>({'Binary Exploitation':'Binary Exploitation (Pwn)',Pwn:'Binary Exploitation (Pwn)','Analiza binarna':'Reverse Engineering','Incident Response':'Blue Team','OT Security':'Network Security','Data Privacy':'Miscellaneous'}[m.category]||m.category);
 function opsArt(category){
- const files={'Web Security':'web',Cryptography:'crypto','Digital Forensics':'forensics','Binary Exploitation':'pwn','Reverse Engineering':'reverse'};
+ const files={'Web Security':'web',Cryptography:'crypto','Digital Forensics':'forensics','Binary Exploitation (Pwn)':'pwn','Binary Exploitation':'pwn','Reverse Engineering':'reverse'};
  const img=el('img');img.className='ops-art';img.src='./assets/ctf-ops/'+(files[category]||'misc')+'.webp';img.alt='';return img;
 }
 function rankingOverlay(board,open){
@@ -301,12 +302,22 @@ function drawOps(s,root){
  for(const name of ['Wszystkie','Flagi','Zadania','System'])filters.append(btn(name,()=>{opsFilter=name;events()}));events();
  const overview=sec(root,'Zadania drużyny');const ring=el('strong',String(total));ring.className='ops-ring';ring.style.background='radial-gradient(circle,#0b1727 52%,transparent 54%),conic-gradient(#31dfa5 0 '+pct(done)+'%,#31abff 0 '+pct(done+active)+'%,#334158 0)';overview.className='ops-overview';const legend=el('div');for(const [label,n] of [['Rozwiązane',done],['W trakcie',active],['Nierozpoczęte',Math.max(0,total-done-active)]]){const line=el('p');line.append(el('span',label),el('b',n+' ('+pct(n)+'%)'));legend.append(line)}overview.append(ring,legend);
  const connection=sec(root,'Stan turnieju');connection.className='ops-state';connection.append(el('p','Synchronizacja · '+new Date().toLocaleTimeString('pl-PL')),el('p','Drużyny · '+s.teams.length),el('p','Uczestnicy online · '+(s.members||[]).filter(x=>x.online).length));
- const cats=sec(root,'Kategorie zadań');cats.className='ops-categories';const grid=el('div');cats.append(grid);
- const missions=(s.catalog||[]).filter(m=>ids.includes(m.id));
- for(const category of new Set(missions.map(m=>m.category))){const group=missions.filter(m=>m.category===category);const count=group.filter(m=>rows.some(r=>r.mission===m.id&&r.completed)).length;const card=el('article');card.append(opsArt(category));const progress=el('progress');progress.max=group.length;progress.value=count;progress.setAttribute('aria-label',category);card.append(el('strong',category),el('small',count+' z '+group.length+' · '+Math.round(count*100/group.length)+'%'),progress);grid.append(card)}
- performanceChart(root,s.board||[]);root.lastElementChild.classList.add('ops-chart');
  const players=sec(root,'Punkty zawodników');players.className='ops-players';
  table(players,['Zawodnik','Zdobyte','Kary','Netto'],(s.teamScores||[]).map(row=>[row.nick,'+'+row.plus,row.minus,row.net]));
+ const cats=sec(root,'Kategorie zadań');cats.className='ops-categories';const grid=el('div');cats.append(grid);
+ const missions=(s.catalog||[]).filter(m=>ids.includes(m.id));
+ for(const [category,description,icon,color] of divisions){
+  const group=missions.filter(m=>missionCategory(m).toLowerCase()===category.toLowerCase());
+  const count=group.filter(m=>rows.some(r=>r.mission===m.id&&r.completed)).length;
+  const card=el('article');card.style.setProperty('--ink',color);
+  const art=opsArt(category);
+  if(art.src.endsWith('/misc.webp')&&category!=='Miscellaneous')card.append(el('i',icon));else card.append(art);
+  card.append(el('strong',category),el('small',group.length?count+' z '+group.length+' ukończonych':'0 misji w turnieju'));
+  const progress=el('progress');progress.max=Math.max(1,group.length);progress.value=count;progress.setAttribute('aria-label',category);card.append(progress);grid.append(card);
+ }
+
+ performanceChart(root,s.board||[]);root.lastElementChild.classList.add('ops-chart');
+
 }
 function drawTeamProgress(s){
  let root=$('team-analytics');
@@ -483,7 +494,7 @@ function drawMissionCatalog(){
  const card=el('div');card.append(el('small',label),el('strong',value));metrics.append(card)}
  p.append(metrics);
  const allowed=s.catalog.filter(m=>s.missions.includes(m.id)),status=new Map((s.missionStatus||[]).map(x=>[x.mission,x]));
- const group=m=>({'Analiza binarna':'Reverse Engineering','Incident Response':'Blue Team','OT Security':'Network Security','Data Privacy':'Miscellaneous'}[m.category]||m.category);
+ const group=missionCategory;
  const other=allowed.filter(m=>!divisions.some(d=>d[0].toLowerCase()===group(m).toLowerCase()));
  const grid=el('div');grid.className='division-grid';
  for(const [i,[name,description,icon,color]] of divisions.entries()){
