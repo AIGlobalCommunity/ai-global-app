@@ -8,11 +8,11 @@
 const get=id=>document.getElementById(id);
 const el=(tag,value)=>{const node=document.createElement(tag);node.textContent=value??'';return node};
 try{
- const response=await fetch('./genesis-cyber-curriculum.json?v=op034');if(!response.ok)throw Error();
+ const response=await fetch('./genesis-cyber-curriculum.json?v=op036');if(!response.ok)throw Error();
  const db=await response.json();
  const released=db.missions.slice(0,db.released);
  function coverage(label,universe,values){
-  const total=universe.length,planned=new Set(db.missions.flatMap(values)).size,live=new Set(released.flatMap(values)).size;
+  const total=universe.length,planned=new Set(db.missions.map(r=>[r[0],r[1].concat(r[3]||[]),r[2]]).flatMap(values)).size,live=new Set(released.flatMap(values)).size;
   const card=el('article');card.append(el('strong',label),el('div','Plan '+planned+' / '+total+' · '+(100*planned/total).toLocaleString('pl-PL',{maximumFractionDigits:1})+'%'),el('small','Wdrożenie '+live+' / '+total));get('coverage').append(card);
  }
  for(const [kind,label] of [['K','Wiedza'],['S','Umiejętności'],['T','Zadania']])
@@ -20,7 +20,7 @@ try{
  for(const [kind,label] of [['knowledge','Wiedza'],['skills','Umiejętności'],['tasks','Zadania']])
   coverage('ECSF · '+label,db.ecsf.filter(([key])=>key.startsWith(kind+':')),r=>r[2].filter(i=>db.ecsf[i][0].startsWith(kind+':')));
  db.chapters.forEach((name,i)=>get('chapter').add(new Option(name,String(i+1))));
- const rows=db.missions.map(([title,ids,e],i)=>({id:'OP'+String(i+1).padStart(3,'0'),chapter:1+Math.floor(i/25),title,state:i<db.released?'Wdrożona':'Planowana',nice:[...ids].sort().map(id=>id+' — '+db.nice[id]),ecsf:e.map(key=>{const [statement,roles]=db.ecsf[key];return roles.join(' / ')+' — '+statement.replace(/^tasks:/,'Zadanie · ').replace(/^skills:/,'Umiejętność · ').replace(/^knowledge:/,'Wiedza · ')})}));
+ const rows=db.missions.map(([title,ids,e,pending=[]],i)=>({id:'OP'+String(i+1).padStart(3,'0'),chapter:1+Math.floor(i/25),title,state:i<db.released?'Wdrożona':'Planowana',nice:[...ids].sort().map(id=>id+' — '+db.nice[id]).concat(pending.map(id=>id+' — planowane rozszerzenie')),ecsf:e.map(key=>{const [statement,roles]=db.ecsf[key];return roles.join(' / ')+' — '+statement.replace(/^tasks:/,'Zadanie · ').replace(/^skills:/,'Umiejętność · ').replace(/^knowledge:/,'Wiedza · ')})}));
  let visible=[];
  function draw(){
   const query=get('search').value.trim().toLowerCase(), chapter=Number(get('chapter').value), state=get('state').value;
