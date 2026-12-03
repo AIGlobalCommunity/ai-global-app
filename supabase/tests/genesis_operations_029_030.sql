@@ -36,9 +36,16 @@ begin
    j:=cols[4]::int-cols[5]::int;
    a:=array[line,cols[3]||'|'||j,substring(h from '(CHG-[A-F0-9]+)')||'|'||id||'|'||case when j<=1 then 'RELEASE' else 'ROLLBACK' end];
   end if;
+  if m=30 then a[2]:=a[2]||'|'||split_part(a[3],'|',3); end if;
   for i in 1..3 loop
    v:=public.agc_ctf_operation_stage(m,'answer',i-1,'incorrect'); if (v->>'accepted')::bool or v->>'flag' is not null then raise exception 'wrong answer'; end if;
    v:=public.agc_ctf_operation_stage(m,'answer',i-1,a[i]);if not coalesce((v->>'accepted')::bool,false) then raise exception 'OP% stage%',m,i;end if;
+   if m=30 and i=1 and (v->>'retest') is not null then raise exception 'early retest'; end if;
+   if m=30 and i=2 then
+    if public.agc_ctf_operation_stage(m,'state',2,'')->'retest' is distinct from v->'retest' then raise exception 'unstable retest'; end if;
+    j:=100-(v->'retest'->>'received')::int;
+    a[3]:=split_part(a[3],'|',1)||'|'||id||'|'||case when j<=1 then 'RELEASE' else 'ROLLBACK' end||'|'||j;
+   end if;
    if i<3 and v->>'flag' is not null then raise exception 'early disclosure';end if;
    if (public.agc_ctf_operation_stage(m,'answer',i-1,a[i])->>'accepted')::bool then raise exception 'replay';end if;
   end loop;

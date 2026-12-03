@@ -102,6 +102,12 @@ async function foundation(mission) {
       detail.dataset.validatedStage=String(stage);
       detail.querySelector('.competency-tracking')?.dispatchEvent(new Event('assessment-state'));
       root.replaceChildren(el('h3', 'Raport operacyjny · '+stage+'/'+questions[mission].length));
+      if (mission===30 && d.retest) {
+        const measurement=d.retest;
+        root.append(el('h4','Pomiar kontrolny po decyzji'),
+          el('p','Pierwsza decyzja: '+measurement.first_decision+'. Łącze UP. Wysłano '+measurement.sent+' pakietów, odebrano '+measurement.received+'.'),
+          el('p','Zastosuj próg ze zlecenia do nowego wyniku. Możesz podtrzymać lub zmienić decyzję.'));
+      }
       if (d.artifact) root.append(el('p','Próbka do analizy'), el('code', d.artifact));
       if (action==='answer') {
         const feedback = el('p',d.accepted?'✓ Etap zaliczony przez serwer.':'Odpowiedź nie została zaliczona.');

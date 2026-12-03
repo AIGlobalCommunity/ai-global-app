@@ -43,6 +43,8 @@ with sync_playwright() as pw:
      if mission>=13: assert a['p_answer']==cases[str(m)]['answers'][stages[m]]
      stages[mission]+=1
     d={'stage':stages[mission],'accepted':a['p_action']=='answer','artifact':'6162' if mission==1 else ''}
+     # The second observation becomes visible only after the first decision.
+    if mission==30 and stages[m]>=2: d['retest']={'sent':100,'received':97,'first_decision':cases['30']['answers'][1].split('|')[-1]}
    elif fn=='agc_ctf_lab':
     if a['p_action']!='state': stages[m]+=1
     records=[{'id':f'SIM-{i}','filename':f'/documents/SIM-{i}.txt','content':'training sample','sha256':hashlib.sha256(b'training sample').hexdigest(),'source':'USER-01','modified_at':'2035-04-22T08:00:00Z'} for i in range({9:24,10:32,11:60,12:20}[m])]
@@ -105,6 +107,9 @@ with sync_playwright() as pw:
     f=page.locator('.stage-assessment form')
     total=5 if m<=2 else 3
     for step in range(1,total+1):
+     if m==30:
+      observation=page.get_by_role('heading',name='Pomiar kontrolny po decyzji')
+      assert observation.is_visible()==(step==3)
      f.locator('input').fill(cases[str(m)]['answers'][step-1] if m>=13 else 'fixture answer')
      f.locator('button').click()
      page.get_by_text(f'Raport operacyjny · {step}/{total}').wait_for()
