@@ -480,6 +480,36 @@
     ]
   },
   {
+    "id": "OP33",
+    "name": "Wireless Witness",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "inspektor i konsola",
+      "pomiar po diagnozie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP34",
+    "name": "Capture Window",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "inspektor i konsola",
+      "pomiar po diagnozie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
     "id": "BIN-01",
     "name": "Awaria dekodera obrazu",
     "mode": "Single",
