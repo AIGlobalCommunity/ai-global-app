@@ -20,6 +20,8 @@ const catalog={
 26:['Common Ground',['SS'],['ARCH'],['PR.IR'],['Zasilanie niezależnych torów OT']],
 27:['Buffer Tide',['NO'],['CI'],['PR.IR'],['Pojemność bufora telemetrii']],
 29:['Voice Gateway',['NO'],['CI'],['PR.PS'],['Dobór obrazu bramy VoIP i profilu VPN']],
+37:['Intent Relay',['SS'],['LEGAL'],['PR.DS'],['Routing zgłoszeń i projekcja XML']],
+38:['Blind Panel',['SS'],['AUD'],['GV.RR'],['Opis stanowiska i audyt kwalifikacji']],
 35:['Clock Divide',['IR','NO'],['IR'],['RS.AN'],['Atrybucja po korekcie czasu i deduplikacji']],
 36:['Broken Index',['SS'],['EDU'],['GV.PO'],['Odbiór mapy wiedzy i ocena transferu szkolenia']],
 33:['Wireless Witness',['NO'],['IR'],['DE.CM'],['Weryfikacja obserwacji WLAN']],
@@ -191,7 +193,7 @@ async function missionAssessment(mission,files) {
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(files){if(mission>=23&&mission<=36)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
+  if(files){if(mission>=23&&mission<=38)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
   if(questions[mission]) foundation(mission);
   else {
     const report=el('p'); detail.append(report);
