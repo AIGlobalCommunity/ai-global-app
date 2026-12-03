@@ -22,6 +22,7 @@ with sync_playwright() as pw:
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
   stages=dict.fromkeys(range(1,31),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
+  binary_steps={i:0 for i in range(1,4)}
   copy_events=[]
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -30,6 +31,15 @@ with sync_playwright() as pw:
    if fn=='genesis_campaign_copy_attempt':
     copy_events.append(m)
     d=-10
+   elif fn=='agc_ctf_career': d={'paths':[]}
+   elif fn=='genesis_single_cases':
+    d=[{'title':f'BIN-0{i} · Misja {i}','brief':'Materiał testowy','level':i,'artifact':'Pomiar stanowiska','hint':'Sprawdź dane','tool':'Raport','doc':'Odbiór','step':binary_steps[i],'completed':binary_steps[i]==3} for i in binary_steps]
+   elif fn=='genesis_solo_copy': copy_events.append(('bin',m));d=-10
+   elif fn=='genesis_binary_stage':
+    if a.get('p_step')==binary_steps[m] and a.get('p_choice')==1: binary_steps[m]+=1
+    d={'step':binary_steps[m],'accepted':a.get('p_choice')==1,'completed':binary_steps[m]==3,'operator':'fixture01'}
+    if binary_steps[m]==3:d.update(review='Zweryfikowana decyzja',result='Zaliczone')
+    else:d['question']=['Oceń dowód','Pierwsza','Druga','Trzecia']
    elif fn=='genesis_integrity_operator': d='fixture01'
    elif fn=='genesis_mode_access':
     assert a=={'p_mode':'game'}
@@ -150,6 +160,43 @@ with sync_playwright() as pw:
    assert page.locator('.competency-tracking p').first.inner_text().startswith('✓')
    assert page.locator('#lab').evaluate('(x)=>x.scrollWidth <= x.clientWidth+1'),(w,m)
    page.locator('#mission-close').click()
+  home=f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html'
+  for m in range(1,4):
+   page.goto(home)
+   page.locator('#unified-center [data-mode="arena"]').click()
+   page.locator(f'[data-binary-labs] [data-case="{m}"]').click()
+   lab=page.locator('.binary-dialog:visible')
+   lab.get_by_text('Operator fixture01',exact=False).wait_for()
+   for _ in range(3):
+    lab.get_by_label('Druga',exact=True).check()
+    lab.get_by_role('button',name='Sprawdź decyzję').click()
+    page.wait_for_function('(step)=>document.querySelector(".binary-dialog:not([hidden])").textContent.includes("ukończone etapy "+step+"/3")',arg=_+1)
+   lab.get_by_text('Zweryfikowana decyzja').wait_for()
+  if w==1440:
+   stage_rows=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
+   nice=json.loads(Path('web/genesis-nice-official.json').read_text())
+   ecsf=json.loads(Path('web/genesis-ecsf-official.json').read_text())
+   roles={e['element_identifier']:set() for e in nice['elements'] if e['element_type']=='work_role'}
+   for r in nice['relationships']:
+    if r['source_element_identifier'] in roles: roles[r['source_element_identifier']].add(r['dest_element_identifier'])
+   profiles={r['id']:{k+':'+v for k in ('tasks','skills','knowledge') for v in r[k]} for r in ecsf['roles']}
+   for framework,mode,config in [('nice','competencies-tab',roles),('ecsf','enisa-tab',profiles)]:
+    tested=set()
+    for role,keys in config.items():
+     ids={r['mission'] for r in stage_rows if r['framework']==framework and r['element_id'] in keys}-tested
+     if not ids:continue
+     page.goto(home)
+     page.locator(f'#unified-center [data-mode="{mode}"]').click()
+     page.locator('#role-picker select').select_option(role)
+     page.get_by_role('button',name='ROZPOCZNIJ SZKOLENIE W TEJ ROLI').click()
+     for m in sorted(ids):
+      chapter=1+(m-1)//25
+      page.locator('#career-training .chronicle-chapter').filter(has_text=f'CHAPTER {chapter:02}').click()
+      page.locator('#career-training .chronicle-node').filter(has_text=f'OP {m:03}').click()
+      page.locator('#lab [data-copy-allowed] small').filter(has_text=f'OP{m} ·').wait_for()
+      page.locator('#mission-close').click()
+      tested.add(m)
+    assert tested==set(range(1,31)),(framework,tested)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html')
   page.get_by_text('Widoczne misje: 600 / 600').wait_for()
   assert page.locator('tbody tr').count()==600
