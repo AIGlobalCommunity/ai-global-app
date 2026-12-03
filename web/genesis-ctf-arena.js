@@ -154,13 +154,37 @@ function drawTabs(){
 }
 let chartSeries=[],chartFingerprint='',clockOffset=0,chartWindow=0;
 const hiddenTeams=new Map();
-function performanceChart(parent,board){
+function openChartPreview(source,board){
+ if($('chart-preview'))return;
+ const dialog=el('dialog');dialog.id='chart-preview';dialog.setAttribute('aria-label','Wyniki drużyn w czasie');
+ const close=el('button','Zamknij ×');close.type='button';close.onclick=()=>dialog.close();
+ dialog.append(close);document.body.append(dialog);
+ performanceChart(dialog,board,true);
+ dialog.querySelector('details').open=source.querySelector('details').open;
+ const parent=source.parentElement;
+ dialog.addEventListener('close',()=>{
+  const expanded=dialog.querySelector('details').open;
+  dialog.remove();
+  for(const chart of document.querySelectorAll('.team-score-chart'))chart.dispatchEvent(new Event('chart-sync'));
+  const current=parent.querySelector('.team-score-chart');
+  if(current){current.querySelector('details').open=expanded;current.querySelector('.expand-chart')?.focus({preventScroll:true})}
+ },{once:true});
+ dialog.showModal();close.focus();
+}
+function performanceChart(parent,board,preview=false){
  const section=sec(parent,'Wyniki drużyn w czasie');
+ section.className='team-score-chart';
  const options=el('div');options.className='row';section.append(options);
+ if(!preview){
+  const expand=el('button','Pełny ekran');expand.type='button';expand.className='expand-chart';expand.setAttribute('aria-haspopup','dialog');
+  expand.onclick=()=>openChartPreview(section,board);options.append(expand);
+  section.addEventListener('click',event=>{if(!event.target.closest('button,select,option,label,input,details'))openChartPreview(section,board)});
+  $('chart-preview')?.querySelector('.team-score-chart')?.dispatchEvent(new Event('chart-sync'));
+ }
  const hours=select(options,'Zakres',[['0','Cały turniej'],['15','15 minut'],['5','5 minut']]);
  hours.value=String(chartWindow);
  const legend=el('details');legend.dataset.legend='';legend.append(el('summary','Wybierz drużyny'));section.append(legend);
- const graph=el('div');section.append(graph);
+ const graph=el('div');graph.className='chart-canvas';section.append(graph);
  function draw(){
  graph.replaceChildren();
  const visible=board.filter(team=>hiddenTeams.get(team.id)??true);
@@ -188,8 +212,24 @@ function performanceChart(parent,board){
  });graph.append(svg);
  }
  hours.onchange=()=>{chartWindow=Number(hours.value);draw()};
- board.forEach((team,i)=>{const check=field(legend,team.pos+'. '+team.name,'checkbox',hiddenTeams.get(team.id)??true);check.onchange=()=>{hiddenTeams.set(team.id,check.checked);draw()}});
- draw();
+ const checks=new Map();
+ function sync(){
+  const teams=snapshot.board||board;
+  const ids=new Set(teams.map(team=>team.id));
+  for(const [id,check] of checks)if(!ids.has(id)){check.parentElement.remove();checks.delete(id)}
+  board=teams;hours.value=String(chartWindow);
+  for(const team of teams){
+   let check=checks.get(team.id);
+   if(!check){check=field(legend,team.pos+'. '+team.name,'checkbox',true);checks.set(team.id,check);
+    check.onchange=()=>{hiddenTeams.set(team.id,check.checked);draw()};
+   }
+   check.parentElement.firstChild.textContent=team.pos+'. '+team.name;
+   check.checked=hiddenTeams.get(team.id)??true;
+  }
+  draw();
+ }
+ section.addEventListener('chart-sync',sync);
+ sync();
 }
 async function refresh(){if(loading||stopped)return;loading=true;try{snapshot=spectator?await api('spectate',{code:spectator}):await call('state');
  const owner=snapshot.host;document.body.classList.toggle('event-board',!spectator);
