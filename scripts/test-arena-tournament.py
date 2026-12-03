@@ -94,6 +94,12 @@ def browser(e,host,user,code,public):
         guest_page.get_by_role('button',name='← Wróć do kategorii misji').wait_for()
         guest_page.get_by_role('button',name='Otwórz misję',exact=True).click(timeout=20000)
         guest_page.get_by_role('button',name='← Wróć do katalogu').wait_for()
+        guest_page.locator('#play [data-integrity-region] h2').evaluate('''node=>{
+            const r=document.createRange();r.selectNodeContents(node);
+            const s=getSelection();s.removeAllRanges();s.addRange(r)
+        }''')
+        guest_page.keyboard.press('Control+x')
+        guest_page.get_by_text('Do rozliczenia z kolejnych punktów: 10 pkt.',exact=False).wait_for()
         guest_page.get_by_role('button',name='← Wróć do katalogu').click()
         guest_page.get_by_role('heading',name='Katalog misji · Jeopardy').wait_for()
         guest_page.close()

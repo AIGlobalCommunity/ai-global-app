@@ -94,6 +94,18 @@ with sync_playwright() as pw:
     assert copy_events[-1]==m
     page.evaluate('getSelection().removeAllRanges()')
    assert ('6 mapowań' if m in (1,29) else '5 mapowań' if m==30 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
+   if m==1 and w==360:
+    before=len(copy_events)
+    field=page.locator('#answer')
+    field.fill('własna odpowiedź');field.evaluate('(node)=>node.select()');page.keyboard.press('Control+c')
+    assert field.input_value()=='własna odpowiedź'
+    page.locator('#output').evaluate('''node=>{
+      const r=document.createRange();r.selectNodeContents(node);getSelection().removeAllRanges();getSelection().addRange(r)
+    }''')
+    page.keyboard.press('Control+c')
+    page.evaluate('getSelection().removeAllRanges()')
+    field.fill('')
+    assert len(copy_events)==before
    tracking.click()
    mappings=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
    for mapping in mappings:

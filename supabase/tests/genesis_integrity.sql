@@ -23,4 +23,17 @@ begin
  if not exists(select from jsonb_array_elements(arena2035.board(e)) x where x->>'id'=t::text and (x->>'points')::int=3) then raise exception 'board';end if;
 end $test$;
 
+do $variants$
+declare u uuid; reference jsonb; sample jsonb;
+begin
+ for i in 1..2 loop
+  u:=gen_random_uuid();insert into auth.users(id,is_anonymous) values(u,false);
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  insert into agc_ctf_private.mode_pass(member_id,mode,expires_at) values(u,'single',now()+interval '1 month');
+  sample:=public.genesis_single_cases();
+  if sample is distinct from public.genesis_single_cases() then raise exception 'Unstable catalog';end if;
+  if reference=sample then raise exception 'Identical variants';end if;
+  reference:=sample;
+ end loop;
+end $variants$;
 rollback;

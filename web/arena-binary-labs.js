@@ -14,7 +14,8 @@ function mount(root){
  window.genesisLeaveSoloMission=leave;
  cases.forEach((c,index)=>{
  let step=c.step||0,completed=!!c.completed,state=null;
- const legacy=sessionStorage.getItem('genesis.binary.v2.'+index+'.done')==='1';
+ let legacy=0;
+ try{const key='genesis.binary.v2.'+index;legacy=sessionStorage.getItem(key+'.done')==='1'?3:Number(sessionStorage.getItem(key))||0}catch{}
  const request=(args={})=>genesisPaidAccess.rpc('genesis_binary_stage',{p_mission:index+1,...args});
  const card=button('',open),status=node('small');const img=node('img');img.className='arena-cover';img.alt='';img.loading='lazy';img.src='./assets/arena2035/'+['command','lobby','command'][index]+'.png';card.append(img);card.append(node('span',c.title.split(' · ')[0]+'   /   Trudność '+c.level+'/10'),node('strong',c.title.split(' · ')[1]),node('p',c.brief),status);card.dataset.case=String(index+1);grid.append(card);
  function update(){card.dataset.complete=String(completed);card.dataset.step=String(step);status.textContent=step===3?'Ukończono · Otwórz omówienie':step?'Kontynuuj · '+step+'/3 etapów':'Rozpocznij laboratorium'}
@@ -28,7 +29,7 @@ function mount(root){
  dialog.replaceChildren();const title=node('h2',c.title);title.id='binary-title';const close=button('← Powrót do wyboru misji',leave);close.setAttribute('aria-label','Zamknij laboratorium');
  dialog.append(close,title,node('small','Trudność '+c.level+'/10 · ukończone etapy '+step+'/3'),node('h3','Odprawa'),node('p',c.brief),node('h3',c.tool),node('pre',c.artifact));
  genesisIntegrity.attach(dialog,{mission:c.title.split(' · ')[0],operator:state.operator,charge:step<3?id=>genesisPaidAccess.rpc('genesis_solo_copy',{p_mode:'bin',p_mission:index+1,p_event:id}):null});
- if(legacy&&!completed)dialog.append(node('p','Poprzednia wersja zapisała lokalne ukończenie. Nowe potwierdzenie serwerowe wymaga zaliczenia etapów.'));
+ if(legacy&&!completed)dialog.append(node('p','Archiwalny postęp na tym urządzeniu: '+legacy+'/3. Bieżące etapy potwierdza serwer.'));
  if(step===3){dialog.append(node('h3','Omówienie'),node('p',state.review),node('h3',c.doc),node('p',state.result),button('Powtórz laboratorium',async()=>{try{apply(await request({p_repeat:true}));render()}catch(e){dialog.append(node('p',e.message))}}),button('Wróć do wyboru misji',leave));return}
  const [q,...options]=state.question;const group=node('fieldset');group.append(node('legend',q));options.forEach((opt,i)=>{const label=node('label'),input=node('input');input.type='radio';input.name='binary-answer';input.value=i;label.append(input,document.createTextNode(opt));group.append(label)});
  const heading=node('h3','Etap '+(step+1)+' · '+stages[step]);heading.tabIndex=-1;heading.dataset.step=step;const hint=node('details');hint.append(node('summary','Podpowiedź'),node('p',c.hint));const msg=node('p');msg.setAttribute('role','status');

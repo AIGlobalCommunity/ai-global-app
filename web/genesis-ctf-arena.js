@@ -60,20 +60,33 @@ async function integrityCenter(root){
  box.append(details);
  }
  const search=field(box,'Filtr: turniej, operator, drużyna, misja, czas lub typ');
+ const dimensions=[['mode','Tryb'],['tournament','Turniej'],['team','Drużyna'],['operator','Operator'],['mission','Misja'],['kind','Zdarzenie']];
+ const filters=dimensions.map(([key,label])=>[key,select(box,label,[['','Wszystkie'],...Array.from(new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))).sort().map(v=>[v,v])])]);
+ const since=field(box,'Od dnia (UTC)','date'),until=field(box,'Do dnia (UTC)','date');
  const view=el('div');box.append(view);
  const header=['Czas UTC','Tryb','Turniej','Drużyna','Operator','Misja','Zdarzenie','Punkty'];
  let values=[];
  function paint(){
- values=rows.map(r=>[r.at,r.mode,r.tournament||'',r.team||'',r.operator,r.mission,({adjust:'Rozliczenie wcześniejszej kary',copy:'Próba kopiowania',wrong:'Błędna odpowiedź',bad_flag:'Błędna flaga',hint:'Podpowiedź',score:'Punkty',credit:'Etap zaliczony'})[r.kind]||r.kind,r.points])
+ const filtered=rows.filter(r=>filters.every(([key,input])=>!input.value||String(r[key])===input.value)&&(!since.value||r.at.slice(0,10)>=since.value)&&(!until.value||r.at.slice(0,10)<=until.value));
+ values=filtered.map(r=>[r.at,r.mode,r.tournament||'',r.team||'',r.operator,r.mission,({adjust:'Rozliczenie wcześniejszej kary',copy:'Próba kopiowania',wrong:'Błędna odpowiedź',bad_flag:'Błędna flaga',hint:'Podpowiedź',score:'Punkty',credit:'Etap zaliczony'})[r.kind]||r.kind,r.points])
  .filter(row=>row.join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
  view.replaceChildren(el('p','Ostatnie wpisy (maks. 1000) · widoczne '+values.length+' · suma punktów '+values.reduce((sum,row)=>sum+Number(row[7]),0)));
+ const previous=new Map(),signals=[];
+ for(const r of [...filtered].reverse()){
+   if(!['credit','score'].includes(r.kind))continue;
+   const key=JSON.stringify([r.operator,r.tournament,r.team,r.mode,r.mission,r.kind]),time=Date.parse(r.at),last=previous.get(key);
+   if(last!==undefined&&time>last&&time-last<2000)signals.push([r.operator,r.mission,((time-last)/1000).toFixed(2)+' s']);
+   previous.set(key,time);
+ }
+ view.append(el('p','W wybranym zakresie: wpisy kopiowania '+filtered.filter(r=>r.kind==='copy').length+' · odstępy poniżej 2 s między zaliczeniami: '+signals.length+'. Krótki odstęp podlega interpretacji i nie skutkuje karą.'));
+ if(signals.length){const d=el('details');d.append(el('summary','Odstępy między zaliczeniami'));table(d,['Operator','Misja','Odstęp'],signals);view.append(d)}
  const days=new Map();
  for(const row of values){const day=row[0].slice(0,10);days.set(day,(days.get(day)||0)+1)}
  const max=Math.max(1,...days.values());
  for(const [day,count] of Array.from(days).sort()){const label=el('label',day+' · '+count+' zdarzeń ');const bar=el('progress');bar.max=max;bar.value=count;label.append(bar);view.append(label)}
  table(view,header,values);
  }
- search.oninput=paint;paint();
+ search.oninput=paint;for(const input of [...filters.map(f=>f[1]),since,until])input.onchange=paint;paint();
  box.append(btn('Eksport CSV',()=>csv([header,...values])),btn('Drukuj / PDF',()=>window.print()));
 }
 function roomInbox(root){
