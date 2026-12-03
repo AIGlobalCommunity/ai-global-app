@@ -13,20 +13,33 @@ function mount(root){
  }
  window.genesisLeaveSoloMission=leave;
  cases.forEach((c,index)=>{
- const key='genesis.binary.v2.'+index;let step=0;
- try{const saved=Number(sessionStorage.getItem(key));if(Number.isInteger(saved)&&saved>=0&&saved<=3)step=saved}catch{}
- let completed=step===3;try{completed=completed||sessionStorage.getItem(key+'.done')==='1'}catch{}
+ let step=c.step||0,completed=!!c.completed,state=null;
+ const legacy=sessionStorage.getItem('genesis.binary.v2.'+index+'.done')==='1';
+ const request=(args={})=>genesisPaidAccess.rpc('genesis_binary_stage',{p_mission:index+1,...args});
  const card=button('',open),status=node('small');const img=node('img');img.className='arena-cover';img.alt='';img.loading='lazy';img.src='./assets/arena2035/'+['command','lobby','command'][index]+'.png';card.append(img);card.append(node('span',c.title.split(' · ')[0]+'   /   Trudność '+c.level+'/10'),node('strong',c.title.split(' · ')[1]),node('p',c.brief),status);card.dataset.case=String(index+1);grid.append(card);
  function update(){card.dataset.complete=String(completed);card.dataset.step=String(step);status.textContent=step===3?'Ukończono · Otwórz omówienie':step?'Kontynuuj · '+step+'/3 etapów':'Rozpocznij laboratorium'}
- function save(){completed=completed||step===3;try{sessionStorage.setItem(key,String(step));if(completed)sessionStorage.setItem(key+'.done','1')}catch{}update();document.dispatchEvent(new Event('binary-progress'))}
- function open(){soloRoute({mission:String(index+1)});active={card,finished:()=>step===3};render();grid.hidden=true;dialog.hidden=false;dialog.querySelector("button").focus()}
+ function apply(next){state=next;step=next.step;completed=next.completed;update();document.dispatchEvent(new Event('binary-progress'))}
+ async function open(){
+   card.disabled=true;
+   try{apply(await request());soloRoute({mission:String(index+1)});active={card,finished:()=>step===3};render();grid.hidden=true;dialog.hidden=false;dialog.querySelector("button").focus()}
+   catch(e){status.textContent=e.message}finally{card.disabled=false}
+ }
  function render(){
  dialog.replaceChildren();const title=node('h2',c.title);title.id='binary-title';const close=button('← Powrót do wyboru misji',leave);close.setAttribute('aria-label','Zamknij laboratorium');
  dialog.append(close,title,node('small','Trudność '+c.level+'/10 · ukończone etapy '+step+'/3'),node('h3','Odprawa'),node('p',c.brief),node('h3',c.tool),node('pre',c.artifact));
- if(step===3){dialog.append(node('h3','Omówienie'),node('p',c.review),node('h3',c.doc),node('p',c.result),button('Powtórz laboratorium',()=>{step=0;save();render()}),button('Wróć do wyboru misji',leave));return}
- const [q,...options]=c.questions[step];const group=node('fieldset');group.append(node('legend',q));options.forEach((opt,i)=>{const label=node('label'),input=node('input');input.type='radio';input.name='binary-answer';input.value=i;label.append(input,document.createTextNode(opt));group.append(label)});
- const heading=node('h3','Etap '+(step+1)+' · '+stages[step]);heading.tabIndex=-1;const hint=node('details');hint.append(node('summary','Podpowiedź'),node('p',c.hint));const msg=node('p');msg.setAttribute('role','status');
- dialog.append(heading,group,hint,button('Sprawdź decyzję',()=>{const v=group.querySelector(':checked');if(!v||Number(v.value)!==c.answers[step]){msg.textContent=v?'Wróć do raportu i porównaj wybraną odpowiedź z dowodami.':'Wybierz odpowiedź.';return}step++;save();render();const next=dialog.querySelector('[tabindex]')||dialog.querySelector('button');next.focus()}),msg)
+ genesisIntegrity.attach(dialog,{mission:c.title.split(' · ')[0],operator:state.operator,charge:step<3?id=>genesisPaidAccess.rpc('genesis_solo_copy',{p_mode:'bin',p_mission:index+1,p_event:id}):null});
+ if(legacy&&!completed)dialog.append(node('p','Poprzednia wersja zapisała lokalne ukończenie. Nowe potwierdzenie serwerowe wymaga zaliczenia etapów.'));
+ if(step===3){dialog.append(node('h3','Omówienie'),node('p',state.review),node('h3',c.doc),node('p',state.result),button('Powtórz laboratorium',async()=>{try{apply(await request({p_repeat:true}));render()}catch(e){dialog.append(node('p',e.message))}}),button('Wróć do wyboru misji',leave));return}
+ const [q,...options]=state.question;const group=node('fieldset');group.append(node('legend',q));options.forEach((opt,i)=>{const label=node('label'),input=node('input');input.type='radio';input.name='binary-answer';input.value=i;label.append(input,document.createTextNode(opt));group.append(label)});
+ const heading=node('h3','Etap '+(step+1)+' · '+stages[step]);heading.tabIndex=-1;heading.dataset.step=step;const hint=node('details');hint.append(node('summary','Podpowiedź'),node('p',c.hint));const msg=node('p');msg.setAttribute('role','status');
+ dialog.append(heading,group,hint,button('Sprawdź decyzję',async event=>{
+ const input=group.querySelector(':checked');if(!input){msg.textContent='Wybierz odpowiedź.';return}
+ const submit=event.currentTarget;submit.disabled=true;
+ try{const next=await request({p_step:step,p_choice:Number(input.value)});apply(next);
+ if(!next.accepted){msg.textContent='Wróć do raportu i porównaj odpowiedź z dowodami.';if(next.step===Number(heading.dataset.step))return}
+ if(active?.card===card)render();
+ }catch(e){msg.textContent=e.message}finally{submit.disabled=false}
+ }),msg)
  }
  update();
  });

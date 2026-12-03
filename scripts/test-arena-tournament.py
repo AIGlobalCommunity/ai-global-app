@@ -126,6 +126,8 @@ def main():
             if count==4: browser(eid,host,users[0],code,state['spectator'])
             rpc(host,'start',{'id':eid})
             opening,_=wave(n,lambda i:rpc(users[i],'open',{'id':eid,'mission':26}))
+            copylat,charges=wave(n,lambda i:rpc(users[i],'copy',{'id':eid,'mission':26,'request':uid()}))
+            assert all(x.get('pending')==10 and x['points']==0 for x in charges)
             keys=dict(db.execute("select team::text,arena2035.case_data(mission,secret)->'answers' from arena2035.instance where mission=26 and team in(select id from arena2035.team where event=%s)",(eid,)).fetchall())
             stage_lat=[]
             for stage in (1,2,3):
@@ -134,10 +136,10 @@ def main():
                 stage_lat.append(lat)
             flaglat,_=wave(n,lambda i:rpc(users[i],'flag',{'id':eid,'mission':26,'answer':answers[i]['flag'],'request':uid()}))
             ranklat,boards=wave(n,lambda i:rpc(users[i],'state',{'id':eid}))
-            assert all(len(b['board'])==count and all(t['points']==700 and t['solved']==1 for t in b['board']) for b in boards)
+            assert all(len(b['board'])==count and all(t['points']==650 and t['solved']==1 for t in b['board']) for b in boards)
             rpc(host,'end',{'id':eid})
             resource=db.execute("select pg_database_size(current_database()),(select count(*) from pg_stat_activity)").fetchone()
-            results.append(dict(teams=count,participants=n,join=join,open=opening,steps=stage_lat,flag=flaglat,ranking_read=ranklat,unexpected_errors=0,db_bytes=resource[0],db_connections_at_end=resource[1]))
+            results.append(dict(teams=count,participants=n,join=join,open=opening,clipboard=copylat,steps=stage_lat,flag=flaglat,ranking_read=ranklat,unexpected_errors=0,db_bytes=resource[0],db_connections_at_end=resource[1]))
             print('ARENA_METRICS',json.dumps(results[-1]),flush=True)
     Path('arena-metrics.json').write_text(json.dumps(results,indent=2))
 if __name__=='__main__':main()

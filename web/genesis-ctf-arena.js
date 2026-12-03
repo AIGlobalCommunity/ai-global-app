@@ -49,6 +49,33 @@ function roomRequest(root){
  const form=sec(root,'Wniosek o zorganizowanie turnieju CTF'),email=field(form,'E-mail do odpowiedzi','email'),label=el('label','Proponowany termin, liczba graczy i potrzeby grupy'),message=el('textarea'),status=el('p');email.required=true;email.maxLength=254;message.maxLength=1500;label.append(message);status.setAttribute('role','status');
  form.append(label,btn('Wyślij prośbę do administratora',async()=>{if(!email.reportValidity())return;await roomRpc('request',{contact:email.value,message:message.value});form.replaceChildren(status);status.textContent='Prośba została zapisana. Administrator może odpowiedzieć na podany e-mail.'}),status);
 }
+async function integrityCenter(root){
+ const box=sec(root,'Anti-AI & Integrity Center','printable');
+ const response=await genesisSession.request('genesis_integrity_events',{p_limit:1000},sessionKeys);
+ const rows=await response.json();if(!response.ok)throw Error(rows.message);
+ const coverageResponse=await fetch('./genesis-integrity-coverage.json');
+ if(coverageResponse.ok){
+ const inventory=await coverageResponse.json();const details=el('details');details.append(el('summary','Pokrycie A01–A08 · katalog misji'));
+ table(details,['Misja','Nazwa','Tryb','A01','A02','A03','A04','A05','A06','A07','A08'],inventory.map(m=>[m.id,m.name,m.mode,...m.layers]));
+ box.append(details);
+ }
+ const search=field(box,'Filtr: turniej, operator, drużyna, misja, czas lub typ');
+ const view=el('div');box.append(view);
+ const header=['Czas UTC','Tryb','Turniej','Drużyna','Operator','Misja','Zdarzenie','Punkty'];
+ let values=[];
+ function paint(){
+ values=rows.map(r=>[r.at,r.mode,r.tournament||'',r.team||'',r.operator,r.mission,({adjust:'Rozliczenie wcześniejszej kary',copy:'Próba kopiowania',wrong:'Błędna odpowiedź',bad_flag:'Błędna flaga',hint:'Podpowiedź',score:'Punkty',credit:'Etap zaliczony'})[r.kind]||r.kind,r.points])
+ .filter(row=>row.join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
+ view.replaceChildren(el('p','Ostatnie wpisy (maks. 1000) · widoczne '+values.length+' · suma punktów '+values.reduce((sum,row)=>sum+Number(row[7]),0)));
+ const days=new Map();
+ for(const row of values){const day=row[0].slice(0,10);days.set(day,(days.get(day)||0)+1)}
+ const max=Math.max(1,...days.values());
+ for(const [day,count] of Array.from(days).sort()){const label=el('label',day+' · '+count+' zdarzeń ');const bar=el('progress');bar.max=max;bar.value=count;label.append(bar);view.append(label)}
+ table(view,header,values);
+ }
+ search.oninput=paint;paint();
+ box.append(btn('Eksport CSV',()=>csv([header,...values])),btn('Drukuj / PDF',()=>window.print()));
+}
 function roomInbox(root){
  const box=sec(root,'Prośby o utworzenie CTF'),list=el('div');let before=null;
  async function read(append){const rows=await roomRpc('list',append?{before}:{});if(!append)list.replaceChildren();if(!rows.length&&!append)list.append(el('p','Brak zgłoszeń.'));
@@ -66,7 +93,8 @@ function renderArenaHome(admin,tab='turnieje'){
  }
  showArenaRole(admin);
  if(admin){const tabs=el('nav');tabs.className='row';tabs.setAttribute('aria-label','Panel administratora');root.append(tabs);
- for(const [key,label] of [['turnieje','Turnieje'],['wnioski','Wnioski']]){const b=btn(label,()=>renderArenaHome(true,key));b.setAttribute('aria-pressed',String(tab===key));tabs.append(b)}
+ for(const [key,label] of [['turnieje','Turnieje'],['wnioski','Wnioski'],['integrity','Integrity Center']]){const b=btn(label,()=>renderArenaHome(true,key));b.setAttribute('aria-pressed',String(tab===key));tabs.append(b)}
+ if(tab==='integrity'){run(()=>integrityCenter(root));return}
  if(tab==='wnioski'){roomInbox(root);return}createForm()}
 const p=sec($('home'),'Twoje turnieje');
  const current=homeInfo.events.filter(e=>e.state!=='ended'),past=homeInfo.events.filter(e=>e.state==='ended');
@@ -619,6 +647,8 @@ function loadWorkbench(){if(window.genesisCaseWorkbench)return Promise.resolve(w
  if(!workbenchLoad)workbenchLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./genesis-case-workbench.js';script.onload=()=>resolve(window.genesisCaseWorkbench);script.onerror=()=>{workbenchLoad=null;script.remove();reject(Error('Nie udało się pobrać stanowiska. Spróbuj ponownie.'))};document.head.append(script)});return workbenchLoad}
 async function openMission(m){const s=await call('open',{mission:m});if(s.completed&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;$('play').replaceChildren();drawMissionCatalog();note('Drużyna już ukończyła tę misję.');return}const workbench=await loadWorkbench();activeMission=m;drawTabs();const root=$('play');root.replaceChildren();const p=sec(root,'OP'+m+' · '+snapshot.catalog.find(x=>x.id===m).title);
  if(snapshot.config.missionMode==='independent')p.append(btn('← Wróć do katalogu',async()=>{await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();drawTabs();$('mission-catalog')?.scrollIntoView({block:'start'})}));
+ genesisIntegrity.attach(p,{mission:'OP'+m,operator:snapshot.me?.slice(0,8),team:snapshot.team?.slice(0,8),
+ charge:s.integrity?async request=>{const reply=await call('copy',{mission:m,request});return reply}:null});
  p.append(workbench.view(m,s.files));
  for(const [path,value] of Object.entries(s.files)){const d=el('details');d.append(el('summary',path),el('pre',value));p.append(d)}
  if(s.next<=3){const answer=field(p,workbench.questions[m][s.next-1]);p.append(btn('Sprawdź etap '+s.next,async()=>{const r=await act('answer',{mission:m,stage:s.next,answer:answer.value});note(r.accepted?'Etap zaliczony.':'Błędna odpowiedź · kara '+(r.due??snapshot.config.wrongPenalty)+' pkt');if(r.accepted)await openMission(m)}))}else{const flag=field(p,'Flaga końcowa');p.append(el('p','Flaga z zaliczenia etapów: '+s.flag),btn('Zatwierdź flagę drużyny',async()=>{const result=await act('flag',{mission:m,answer:flag.value});note(result.completed?'Drużyna już ukończyła tę misję.':result.accepted?'Flaga zatwierdzona.':'Błędna flaga · kara '+(result.due??snapshot.config.wrongPenalty)+' pkt');if((result.accepted||result.completed)&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();drawTabs();$('mission-catalog')?.scrollIntoView({block:'start'})}}))}

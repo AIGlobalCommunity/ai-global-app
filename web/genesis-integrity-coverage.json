@@ -1,0 +1,587 @@
+[
+  {
+    "id": "OP001",
+    "name": "Fractured Signal",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP002",
+    "name": "Ghost Transmission",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP003",
+    "name": "Reverse Signal",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP004",
+    "name": "Cipher Labyrinth",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP005",
+    "name": "Silent Intruder",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP006",
+    "name": "Digital Evidence",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP007",
+    "name": "Network Anomaly",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP008",
+    "name": "Configuration Audit",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP009",
+    "name": "Classified Report",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP010",
+    "name": "Fragmented Signal",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP011",
+    "name": "Phantom Identity",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP012",
+    "name": "Malware Autopsy",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP013",
+    "name": "Broken Custody",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP014",
+    "name": "Recovery Window",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP015",
+    "name": "Privilege Drift",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP016",
+    "name": "Clock Skew",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP017",
+    "name": "Retention Gap",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP018",
+    "name": "Certificate Watch",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP019",
+    "name": "Sealed Image",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP020",
+    "name": "Silent Sensor",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP021",
+    "name": "Orphan Grant",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP022",
+    "name": "Failover Quorum",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP023",
+    "name": "Raster Echo",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP024",
+    "name": "Threshold Watch",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP025",
+    "name": "Last Dispatch",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP026",
+    "name": "Common Ground",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP027",
+    "name": "Buffer Tide",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP028",
+    "name": "Minimum Disclosure",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP029",
+    "name": "Voice Gateway",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP030",
+    "name": "Maintenance Window",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "częściowo",
+      "wdrożono",
+      "test OP030",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "BIN-01",
+    "name": "Awaria dekodera obrazu",
+    "mode": "Single",
+    "layers": [
+      "wdrożono",
+      "test RPC",
+      "kolejność opcji",
+      "laboratorium",
+      "kolejne etapy",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "BIN-02",
+    "name": "Bramka wydania ELF",
+    "mode": "Single",
+    "layers": [
+      "wdrożono",
+      "test RPC",
+      "kolejność opcji",
+      "laboratorium",
+      "kolejne etapy",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "BIN-03",
+    "name": "Cykl życia dekodera",
+    "mode": "Single",
+    "layers": [
+      "wdrożono",
+      "test RPC",
+      "kolejność opcji",
+      "laboratorium",
+      "kolejne etapy",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "MULTI-23",
+    "name": "Raster Echo",
+    "mode": "Multiplayer · Analiza binarna",
+    "layers": [
+      "wdrożono",
+      "nowe turnieje",
+      "wariant drużyny",
+      "laboratorium",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "MULTI-24",
+    "name": "Threshold Watch",
+    "mode": "Multiplayer · AI Security",
+    "layers": [
+      "wdrożono",
+      "nowe turnieje",
+      "wariant drużyny",
+      "laboratorium",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "MULTI-25",
+    "name": "Last Dispatch",
+    "mode": "Multiplayer · Incident Response",
+    "layers": [
+      "wdrożono",
+      "nowe turnieje",
+      "wariant drużyny",
+      "laboratorium",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "MULTI-26",
+    "name": "Common Ground",
+    "mode": "Multiplayer · OT Security",
+    "layers": [
+      "wdrożono",
+      "nowe turnieje",
+      "wariant drużyny",
+      "laboratorium",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "MULTI-27",
+    "name": "Buffer Tide",
+    "mode": "Multiplayer · Network Security",
+    "layers": [
+      "wdrożono",
+      "nowe turnieje",
+      "wariant drużyny",
+      "laboratorium",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "MULTI-28",
+    "name": "Minimum Disclosure",
+    "mode": "Multiplayer · Data Privacy",
+    "layers": [
+      "wdrożono",
+      "nowe turnieje",
+      "wariant drużyny",
+      "laboratorium",
+      "częściowo",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  }
+]

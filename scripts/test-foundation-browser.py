@@ -22,11 +22,16 @@ with sync_playwright() as pw:
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
   stages=dict.fromkeys(range(1,31),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
+  copy_events=[]
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
-   if fn=='genesis_mode_access':
+   if fn=='genesis_campaign_copy_attempt':
+    copy_events.append(m)
+    d=-10
+   elif fn=='genesis_integrity_operator': d='fixture01'
+   elif fn=='genesis_mode_access':
     assert a=={'p_mode':'game'}
     d={'owned':True,'balance':12,'price':1000}
    elif fn=='genesis_single_access':
@@ -79,6 +84,15 @@ with sync_playwright() as pw:
     assert 'operation=1' in page.url
    tracking=page.locator('#mission-competencies .competency-tracking > summary')
    tracking.wait_for()
+   if w==360:
+    page.locator('#brief').evaluate('''node=>{
+      const r=document.createRange(); r.selectNodeContents(node);
+      const selection=getSelection();selection.removeAllRanges();selection.addRange(r)
+    }''')
+    page.keyboard.press('Control+c')
+    page.get_by_text('Kopiowanie zablokowane. Zapisano -10 pkt.',exact=False).wait_for()
+    assert copy_events[-1]==m
+    page.evaluate('getSelection().removeAllRanges()')
    assert ('6 mapowań' if m in (1,29) else '5 mapowań' if m==30 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    tracking.click()
    mappings=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
