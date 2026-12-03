@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     page.reload()
     page.wait_for_selector('#lab.campaign-fullscreen')
     assert 'operation=1' in page.url
-   tracking=page.locator('#mission-competencies summary')
+   tracking=page.locator('#mission-competencies .competency-tracking > summary')
    tracking.wait_for()
    assert ('6 mapowań' if m in (1,29) else '5 mapowań' if m==30 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    tracking.click()
