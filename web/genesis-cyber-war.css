@@ -96,3 +96,18 @@ body[data-view=arena] main>section:not(#lab),body[data-view=campaign] main>secti
 
 /* Touch and responsive layout */
 main,main>section,main>header,.chronicle-layout,.chronicle-panel,.skill-card,#lab article,#lab aside{min-width:0;max-width:100%;box-sizing:border-box} [hidden]{display:none!important} button,summary{touch-action:manipulation} .chronicle-node img,.chronicle-node>*{pointer-events:none} .chronicle-node:not(:disabled){cursor:pointer} .mode-nav,.hud{flex-wrap:wrap} #lab svg{max-width:100%;height:auto} #lab pre,#output{max-width:100%;overflow:auto;overflow-wrap:anywhere} #lab input,#lab textarea,#lab select{min-width:0;max-width:100%;box-sizing:border-box} #competencies-panel details,#mission-competencies details{min-width:0;overflow-wrap:anywhere} #competencies-panel summary,#mission-competencies summary{cursor:pointer;padding:12px 4px;min-height:44px;box-sizing:border-box} #lab table{max-width:100%} @media(max-width:1024px){.chronicle-layout{grid-template-columns:minmax(0,1fr)}.chronicle-layout .chronicle-route{display:flex;overflow-x:auto;max-width:100%}.chronicle-layout .chronicle-chapter{flex:0 0 155px}.chronicle-layout .chronicle-missions{grid-template-columns:repeat(2,minmax(0,1fr))}button{min-height:44px} #lab input,#lab textarea,#lab select{font-size:16px} #lab .work{grid-template-columns:minmax(0,1fr)} #cmdform{flex-wrap:wrap} #cmdform #prompt{flex-basis:100%;overflow-wrap:anywhere} #cmdform input{flex:1 1 120px} } @media(max-width:600px){main{padding:8px}main>section,main>header{padding:12px}.chronicle-layout .chronicle-missions,.skill-grid,.progress-metrics{grid-template-columns:minmax(0,1fr)}.mode-nav button{flex:1 1 100%}.chronicle-hero{padding:12px}.op56-controls input,.op78-controls input,.op78-controls select{min-width:0;width:100%} #lab label{display:block} #answer{width:100%} }
+
+/* Use the live topology when available. Size the fallback to its SVG viewBox. */
+#lab-network-map:not([hidden]) + .network-map {
+  display: none;
+}
+#lab .network-map {
+  height: auto;
+  min-width: 0;
+}
+#lab .network-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+}
