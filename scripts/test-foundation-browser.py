@@ -3,7 +3,17 @@ from pathlib import Path
 import hashlib, json, shutil, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
-server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory="web"))
+# Pages overlays this asset directory on web/ during packaging.
+art_dir = Path("assets/cyber-war/first-signal")
+campaign_art = {art_dir / f"op-{n:03}.webp" for n in range(1, 26)}
+
+class CampaignHandler(SimpleHTTPRequestHandler):
+ def translate_path(self, path):
+  local = Path(super().translate_path(path))
+  asset = local.relative_to(self.directory)
+  return str(asset) if asset in campaign_art else str(local)
+
+server=ThreadingHTTPServer(("127.0.0.1",0),partial(CampaignHandler,directory="web"))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
@@ -43,6 +53,17 @@ with sync_playwright() as pw:
    route.fulfill(json=d)
   page.route('**/rest/v1/rpc/*',rpc)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
+  # Request the exact artwork URLs the cards use and require decodable images.
+  if w == 360:
+   for art in sorted(campaign_art):
+    response = page.request.get(f"http://127.0.0.1:{server.server_port}/{art}")
+    assert response.ok and response.body() == art.read_bytes(), art
+    assert page.evaluate("""async path => {
+      const image = new Image();
+      image.src = path;
+      await image.decode();
+      return image.naturalWidth > 0;
+    }""", "/" + art.as_posix()), art
   page.locator('#unified-center [data-mode="campaign"]').click()
   for m in range(1,31):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
