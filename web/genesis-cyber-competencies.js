@@ -19,6 +19,8 @@ const catalog={
 21:['Orphan Grant',['SS'],['IR'],['PR.AA'],['Weryfikacja dostępu usług']],
 26:['Common Ground',['SS'],['ARCH'],['PR.IR'],['Zasilanie niezależnych torów OT']],
 27:['Buffer Tide',['NO'],['CI'],['PR.IR'],['Pojemność bufora telemetrii']],
+29:['Voice Gateway',['NO'],['CI'],['PR.PS'],['Dobór obrazu bramy VoIP i profilu VPN']],
+30:['Maintenance Window',['NO'],['CI'],['PR.IR'],['Odbiór techniczny i decyzja o wycofaniu zmiany']],
 28:['Minimum Disclosure',['SS'],['PRIV'],['PR.DS'],['Minimalizacja danych na styku z partnerem']],
 23:['Raster Echo',['DF'],['DF'],['RS.AN'],['Rekonstrukcja bajtów i kontrola ramki']],
 24:['Threshold Watch',['SS'],['AUD'],['DE.CM'],['Ocena wyników klasyfikatora']],
@@ -176,7 +178,7 @@ async function missionAssessment(mission,files) {
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(files){if(mission>=23&&mission<=28)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
+  if(files){if(mission>=23&&mission<=30)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
   if(questions[mission]) foundation(mission);
   else {
     const report=el('p'); detail.append(report);

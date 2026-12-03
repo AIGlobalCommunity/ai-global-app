@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  for w in (360,768,1440):
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages=dict.fromkeys(range(1,29),0)
+  stages=dict.fromkeys(range(1,31),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -22,7 +22,7 @@ with sync_playwright() as pw:
    elif fn=='genesis_single_access':
     assert a=={}
     d={'owned':True,'balance':12,'expires_at':'2099-01-01T00:00:00Z'}
-   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':28,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':30,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
   page.route('**/rest/v1/rpc/*',rpc)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.locator('#unified-center [data-mode="campaign"]').click()
-  for m in range(1,29):
+  for m in range(1,31):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Shadow Network").click()
    if m>=13:
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     assert 'operation=1' in page.url
    tracking=page.locator('#mission-competencies summary')
    tracking.wait_for()
-   assert ('6 mapowań' if m==1 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
+   assert ('6 mapowań' if m in (1,29) else '5 mapowań' if m==30 else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    tracking.click()
    mappings=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
    for mapping in mappings:
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     assert cases[str(m)]['files'][key] in page.locator('.stage-assessment pre').inner_text()
 
    if m>=23:
-    work=page.get_by_label({23:'Widok ramki',24:'Wybór progu',25:'Kolejność meldunków',26:'Mapa torów',27:'Próbnik kolejki',28:'Inspektor eksportu'}[m])
+    work=page.get_by_label({23:'Widok ramki',24:'Wybór progu',25:'Kolejność meldunków',26:'Mapa torów',27:'Próbnik kolejki',28:'Inspektor eksportu',29:'Tabela dowodów',30:'Tabela dowodów'}[m])
     before=work.locator('..').inner_text()
     work.select_option(index=1)
     after=work.locator('..').inner_text()
@@ -104,12 +104,12 @@ with sync_playwright() as pw:
   assert page.locator('#coverage article').count()==6
   assert page.locator('#coverage div').filter(has_text='100%').count()==6
   page.locator('#state').select_option('Planowana')
-  assert page.locator('tbody tr').count()==572
+  assert page.locator('tbody tr').count()==570
   page.locator('#search').fill('OP600')
   assert page.locator('tbody tr').count()==1
   page.get_by_text('Plan oceny etapów',exact=True).click()
   assert '3. Odbiór zadania' in page.locator('details[open]').inner_text()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
-  print(w,'PASS OP001–OP028')
+  print(w,'PASS OP001–OP030')
   page.close()
