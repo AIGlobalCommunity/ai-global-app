@@ -663,7 +663,7 @@ async function openMission(m){const s=await call('open',{mission:m});if(s.comple
  genesisIntegrity.attach(p,{mission:'OP'+m,operator:snapshot.me?.slice(0,8),team:snapshot.team?.slice(0,8),
  charge:s.integrity?async request=>{const reply=await call('copy',{mission:m,request});return reply}:null});
  if(s.prompts){p.append(genesisManifestInspector(s.files));
-   if(m===1003||m===1004) p.append(el('p',s.splitReview?'Po drugim etapie inny członek drużyny sprawdza dowody i zatwierdza werdykt.':'Analiza, weryfikacja dowodu i decyzja końcowa są dostępne na tym stanowisku.'));
+   if(m===1003||m===1004||m===1005) p.append(el('p',s.splitReview?'Po drugim etapie inny członek drużyny sprawdza dowody i zatwierdza werdykt.':'Analiza, weryfikacja dowodu i decyzja końcowa są dostępne na tym stanowisku.'));
    else p.append(el('p','Podzielcie pracę: porównajcie niezależnie politykę, manifest oraz dziennik kontrolny, a następnie uzgodnijcie wspólny raport.'));
  }else p.append(workbench.view(m,s.files));
  for(const [path,value] of Object.entries(s.files)){const d=el('details');d.append(el('summary',path),el('pre',value));p.append(d)}
