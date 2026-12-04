@@ -24,6 +24,7 @@ with sync_playwright() as pw:
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   binary_steps={i:0 for i in range(1,4)}
   binary_wrong=dict.fromkeys(binary_steps,0)
+  binary_done=set()
   single_requests=set()
   copy_events=[]
   errors=[]
@@ -35,9 +36,11 @@ with sync_playwright() as pw:
     d=-10
    elif fn=='agc_ctf_career': d={'paths':[]}
    elif fn=='genesis_single_cases':
-    d=[{'title':f'BIN-0{i} · Misja {i}','brief':'Materiał testowy','level':i,'artifact':'Pomiar stanowiska','hint':'Sprawdź dane','tool':'Raport','doc':'Odbiór','step':binary_steps[i],'completed':binary_steps[i]==3} for i in binary_steps]
+    d=[{'title':f'BIN-0{i} · Misja {i}','brief':'Materiał testowy','level':i,'artifact':'Pomiar stanowiska','hint':'Sprawdź dane','tool':'Raport','doc':'Odbiór','step':binary_steps[i],'completed':i in binary_done} for i in binary_steps]
    elif fn=='genesis_solo_copy': copy_events.append(('bin',m));d=-10
    elif fn=='genesis_single_mission':
+    if a.get('p_repeat') and binary_steps[m]==3: binary_steps[m]=0
+    was_done=m in binary_done
     req=a.get('p_request')
     replayed=req in single_requests
     accepted=False
@@ -45,17 +48,20 @@ with sync_playwright() as pw:
     if a.get('p_step')==binary_steps[m] and req and not replayed:
      single_requests.add(req)
      accepted=a.get('p_choice')==1
-     if accepted:binary_steps[m]+=1
+     if accepted:
+      binary_steps[m]+=1
+      if binary_steps[m]==3:binary_done.add(m)
      else:binary_wrong[m]+=1;penalty=350
-    d={'step':binary_steps[m],'accepted':accepted,'completed':binary_steps[m]==3,'operator':'fixture01',
-       'scoreDelta':(1000 if accepted and binary_steps[m]==3 else -penalty),
+    d={'step':binary_steps[m],'accepted':accepted,'completed':m in binary_done,'operator':'fixture01',
+       'scoreDelta':(1000 if accepted and binary_steps[m]==3 and not was_done else -penalty),
        'replayed':replayed,'penalty':penalty,'wrong':binary_wrong[m],'penaltyTotal':binary_wrong[m]*350,
-       'missionPoints':(1000 if binary_steps[m]==3 else 0)-binary_wrong[m]*350}
+       'missionPoints':(1000 if m in binary_done else 0)-binary_wrong[m]*350}
     if binary_steps[m]==3:d.update(review='Zweryfikowana decyzja',result='Zaliczone')
     else:d['question']=['Oceń dowód','Pierwsza','Druga','Trzecia']
-   elif fn=='agc_ctf_arena_help' and a.get('p_action')=='ranking':
-    completed=sum(value==3 for value in binary_steps.values())
-    d=[{'pos':1,'nick':'Fixture','mine':True,'points':1000*completed-350*sum(binary_wrong.values()),'solved':completed,'started':len(binary_steps)}]
+   elif fn=='agc_ctf_arena_help':
+    completed=len(binary_done)
+    points=1000*completed-350*sum(binary_wrong.values())
+    d=[{'pos':1,'nick':'Fixture','mine':True,'points':points,'solved':completed,'started':len(binary_steps)}] if a.get('p_action')=='ranking' else {'points':points}
    elif fn=='genesis_integrity_operator': d='fixture01'
    elif fn=='genesis_mode_access':
     assert a=={'p_mode':'game'}
@@ -220,7 +226,9 @@ with sync_playwright() as pw:
    lab.get_by_text('Operator fixture01',exact=False).wait_for()
    assert not page.get_by_role('button',name='Trening Single',exact=True).count()
    assert not page.get_by_role('button',name='Egzamin Single',exact=False).count()
+   score=page.locator('#progress-dashboard .progress-metrics > div').filter(has_text='Punkty').locator('strong')
    if m==1:
+    score.get_by_text('0',exact=True).wait_for()
     for wrong in range(1,5):
      lab.get_by_label('Pierwsza',exact=True).check()
      lab.get_by_role('button',name='Sprawdź decyzję').click()
@@ -231,6 +239,7 @@ with sync_playwright() as pw:
      assert loss.locator('.genesis-feedback-points').evaluate('(e)=>getComputedStyle(e).color')=='rgb(255, 175, 183)'
      page.get_by_role('button',name='Zamknij komunikat o wyniku').click()
      lab.get_by_text(f'Wynik misji: {-350*wrong} pkt',exact=False).wait_for()
+     score.get_by_text(str(-350*wrong),exact=True).wait_for()
     page.locator('#solo-ranking').get_by_text('-1400 pkt',exact=False).wait_for()
    for _ in range(3):
     lab.get_by_label('Druga',exact=True).check()
@@ -244,6 +253,19 @@ with sync_playwright() as pw:
     if _==2: assert banner.locator('.genesis-feedback-points').evaluate('(e)=>getComputedStyle(e).color')=='rgb(145, 255, 199)'
     banner.get_by_role('button',name='Zamknij komunikat o wyniku').click()
    lab.get_by_text('Zweryfikowana decyzja').wait_for()
+   score.get_by_text(str(1000*m-1400),exact=True).wait_for()
+   if m==1:
+    page.locator('#solo-ranking summary').click()
+    assert not page.locator('#solo-ranking').get_attribute('open')
+    lab.get_by_role('button',name='Powtórz laboratorium').click()
+    for replay_step in range(3):
+     lab.get_by_label('Druga',exact=True).check()
+     lab.get_by_role('button',name='Sprawdź decyzję').click()
+     lab.get_by_text(f'ukończone etapy {replay_step+1}/3',exact=False).wait_for()
+    lab.get_by_text('Zweryfikowana decyzja',exact=True).wait_for()
+    score.get_by_text('-400',exact=True).wait_for()
+    page.reload()
+    page.locator('#progress-dashboard .progress-metrics > div').filter(has_text='Punkty').get_by_text('-400',exact=True).wait_for()
   page.evaluate("genesisAnswerFeedback({scoreDelta:0,attemptsRemaining:0,burned:true},false,'multi-flag')")
   burn=page.locator('.genesis-answer-feedback[data-verdict="wrong"][data-impact="none"]')
   burn.get_by_text('Błędna flaga',exact=True).wait_for()
