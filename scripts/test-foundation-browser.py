@@ -102,6 +102,20 @@ with sync_playwright() as pw:
    route.fulfill(json=d)
   page.route('**/rest/v1/rpc/*',rpc)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
+  landing=page.locator('#unified-center')
+  landing.get_by_role('heading',name='Genesis Cyber War 2035').wait_for()
+  assert landing.get_by_role('link',name='Wejdź do lobby Multi',exact=True).get_attribute('href')=='./genesis-ctf-arena.html'
+  assert landing.get_by_role('link',name='Demo turnieju',exact=False).get_attribute('href')=='./genesis-ctf-arena.html?demo=20'
+  assert landing.get_by_role('link',name='Plan Areny',exact=False).get_attribute('href')=='./genesis-arena-curriculum.html'
+  assert landing.get_by_role('link',name='Program szkolenia',exact=False).get_attribute('href')=='./genesis-cyber-curriculum.html'
+  page.wait_for_function('document.querySelector(".gcw-hero-art img").naturalWidth>0')
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+  landing.get_by_text('Kiedy misja w Multi się blokuje?',exact=True).click()
+  landing.get_by_text('Trzeci błąd drużyny w tej misji blokuje ją',exact=False).wait_for()
+  if w==360:
+   landing.get_by_role('button',name='Multiplayer',exact=False).click()
+   page.wait_for_url('**/genesis-ctf-arena.html')
+   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   # Request the exact artwork URLs the cards use and require decodable images.
   if w == 360:
    for art in sorted(campaign_art):
@@ -229,7 +243,8 @@ with sync_playwright() as pw:
   home=f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html'
   for m in range(1,4):
    page.goto(home)
-   page.locator('#unified-center [data-mode="arena"]').click()
+   if m==1:page.get_by_role('button',name='Graj w Single',exact=True).click()
+   else:page.locator('#unified-center [data-mode="arena"]').click()
    card=page.locator(f'[data-binary-labs] [data-case="{m}"]')
    card.get_by_text('Twój wynik: 0 pkt netto',exact=True).wait_for()
    if m==1:
