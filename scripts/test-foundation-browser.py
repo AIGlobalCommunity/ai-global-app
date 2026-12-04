@@ -23,6 +23,8 @@ with sync_playwright() as pw:
   stages=dict.fromkeys(range(1,43),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   binary_steps={i:0 for i in range(1,4)}
+  binary_wrong=dict.fromkeys(binary_steps,0)
+  single_requests=set()
   copy_events=[]
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -35,11 +37,24 @@ with sync_playwright() as pw:
    elif fn=='genesis_single_cases':
     d=[{'title':f'BIN-0{i} · Misja {i}','brief':'Materiał testowy','level':i,'artifact':'Pomiar stanowiska','hint':'Sprawdź dane','tool':'Raport','doc':'Odbiór','step':binary_steps[i],'completed':binary_steps[i]==3} for i in binary_steps]
    elif fn=='genesis_solo_copy': copy_events.append(('bin',m));d=-10
-   elif fn=='genesis_binary_stage':
-    if a.get('p_step')==binary_steps[m] and a.get('p_choice')==1: binary_steps[m]+=1
-    d={'step':binary_steps[m],'accepted':a.get('p_choice')==1,'completed':binary_steps[m]==3,'operator':'fixture01'}
+   elif fn=='genesis_single_mission':
+    req=a.get('p_request')
+    replayed=req in single_requests
+    accepted=False
+    penalty=0
+    if a.get('p_step')==binary_steps[m] and req and not replayed:
+     single_requests.add(req)
+     accepted=a.get('p_choice')==1
+     if accepted:binary_steps[m]+=1
+     else:binary_wrong[m]+=1;penalty=10
+    d={'step':binary_steps[m],'accepted':accepted,'completed':binary_steps[m]==3,'operator':'fixture01',
+       'replayed':replayed,'penalty':penalty,'wrong':binary_wrong[m],'penaltyTotal':binary_wrong[m]*10,
+       'missionPoints':(1000 if binary_steps[m]==3 else 0)-binary_wrong[m]*10}
     if binary_steps[m]==3:d.update(review='Zweryfikowana decyzja',result='Zaliczone')
     else:d['question']=['Oceń dowód','Pierwsza','Druga','Trzecia']
+   elif fn=='agc_ctf_arena_help' and a.get('p_action')=='ranking':
+    completed=sum(value==3 for value in binary_steps.values())
+    d=[{'pos':1,'nick':'Fixture','mine':True,'points':1000*completed-10*sum(binary_wrong.values()),'solved':completed,'started':len(binary_steps)}]
    elif fn=='genesis_integrity_operator': d='fixture01'
    elif fn=='genesis_mode_access':
     assert a=={'p_mode':'game'}
@@ -198,6 +213,14 @@ with sync_playwright() as pw:
    page.locator(f'[data-binary-labs] [data-case="{m}"]').click()
    lab=page.locator('.binary-dialog:visible')
    lab.get_by_text('Operator fixture01',exact=False).wait_for()
+   assert not page.get_by_role('button',name='Trening Single',exact=True).count()
+   assert not page.get_by_role('button',name='Egzamin Single',exact=False).count()
+   if m==1:
+    for wrong in range(1,5):
+     lab.get_by_label('Pierwsza',exact=True).check()
+     lab.get_by_role('button',name='Sprawdź decyzję').click()
+     lab.get_by_text(f'Wynik misji: {-10*wrong} pkt',exact=False).wait_for()
+    page.locator('#solo-ranking').get_by_text('-40 pkt',exact=False).wait_for()
    for _ in range(3):
     lab.get_by_label('Druga',exact=True).check()
     lab.get_by_role('button',name='Sprawdź decyzję').click()
