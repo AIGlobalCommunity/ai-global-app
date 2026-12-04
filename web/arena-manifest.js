@@ -1,3 +1,59 @@
+window.genesisContinuityWorkbench=function(files,stage){
+ const e=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
+ const button=(txt,fn)=>{const a=e('button',txt);a.type='button';a.onclick=fn;return a};
+ const read=path=>files[path]?.trim().split(/\r?\n/).slice(1).map(l=>l.split(';'))||[];
+ const log=read('02-rejestr-ciaglosci.csv'),points=read('03-punkty-odzysku.csv');
+ const wrap=e('section');wrap.append(e('h3','Odtwarzacz ciągłości'));
+ const rail=e('ol');rail.style.cssText='display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:.35rem';
+ const position=e('progress');position.max=log.length;position.setAttribute('aria-label','Pozycja w rejestrze');
+ const live=e('p');live.setAttribute('role','status');
+ const markLine=e('p');markLine.setAttribute('role','status');
+ let current=0,last=null,recheck=null,target=null;
+ const choice=[];let before=null,after=null,sendBoundary=null;
+ wrap.setAnswerTarget=input=>{target=input};
+ const send=value=>{if(target){target.value=value;target.focus()}};
+ function draw(){
+  const [id,prev,scope,seal,witness]=log[current];position.value=current+1;
+  live.textContent=(current+1)+'/'+log.length+' · '+id+' · poprzednik: '+prev+' · '+scope+' · pieczęć: '+seal+' · potwierdzenie: '+witness;
+  choice.forEach((b,i)=>b.setAttribute('aria-current',i===current?'step':'false'));
+  if(before)before.disabled=current===0;if(after)after.disabled=current===log.length-1;
+  markLine.textContent='Ostatni zaufany: '+(last||'nieoznaczony')+' · pierwszy do ponownej weryfikacji: '+(recheck||'nieoznaczony');
+  if(sendBoundary)sendBoundary.disabled=!last||!recheck||last===recheck;
+ }
+ log.forEach((row,i)=>{const item=e('li'),b=button((i+1)+'. '+row[0],()=>{current=i;draw()});choice.push(b);item.append(b);rail.append(item)});
+ before=button('← Poprzedni wpis',()=>{current=Math.max(0,current-1);draw()});
+ after=button('Następny wpis →',()=>{current=Math.min(log.length-1,current+1);draw()});
+ wrap.append(rail,position,before,after,live);
+ if(stage===1){
+  const keep=button('Oznacz ostatni zaufany',()=>{last=log[current][0];draw()});
+  const reopen=button('Oznacz pierwszy do sprawdzenia',()=>{recheck=log[current][0];draw()});
+  sendBoundary=button('Wstaw granicę do odpowiedzi',()=>send(last+'|'+recheck));
+  wrap.append(keep,reopen,markLine,sendBoundary);
+ }
+ if(stage===2&&points.length){
+  const plan=[];const output=e('p');output.setAttribute('role','status');
+  const use=button('Wstaw kolejność do odpowiedzi',()=>send(plan.join('>')));
+  const clear=button('Wyczyść kolejność',()=>{plan.length=0;update()});
+  const undo=button('Cofnij ostatni krok',()=>{plan.pop();update()});
+  function put(action){if(plan.length<4)plan.push(action);update()}
+  function update(){output.textContent='Plan: '+(plan.join(' → ')||'brak')+' ('+plan.length+'/4)';use.disabled=plan.length!==4;undo.disabled=!plan.length;clear.disabled=!plan.length}
+  const actions=e('div');
+  for(const [code,label] of [['IZOLUJ','Izoluj'],['ODTWORZ','Odtwórz odcinek'],['ZWERYFIKUJ','Zweryfikuj'],['WZNOW','Wznów publikację']])actions.append(button(label,()=>put(code)));
+  const candidates=e('ul');candidates.style.cssText='padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem';
+  for(const [id,base,start,end,scope,seal,sources] of points){
+   const item=e('li');item.style.cssText='border:1px solid currentColor;padding:.5rem;overflow-wrap:anywhere';
+   item.append(e('p',id+' · baza '+base+' · '+start+' do '+end+' · '+scope+' · '+seal+' · '+sources),button('Dodaj '+id,()=>put(id)));candidates.append(item)
+  }
+  wrap.append(e('h3','Zbuduj procedurę naprawczą'),actions,candidates,output,undo,clear,use);update()
+ }
+ if(stage===3&&files['04-proba-odbiorowa.txt']){
+  wrap.append(e('h3','Próba odbiorowa'),e('p',files['04-proba-odbiorowa.txt']),
+   button('Wznów na wskazanym wpisie',()=>send('WZNOW|'+log[current][0])),
+   button('Wstrzymaj: odtworzenie',()=>send('WSTRZYMAJ|ODTWORZENIE')),
+   button('Wstrzymaj: audyt',()=>send('WSTRZYMAJ|AUDYT')));
+ }
+ draw();return wrap
+};
 window.genesisFullEvidence=function(files,stage,solvedPacks){
  const el=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
  const data=files['02-stol-audytowy.csv'].trim().split(/\r?\n/).slice(1).map(l=>{
@@ -112,6 +168,7 @@ window.genesisClockWorkbench=function(csv){
  panel.append(explain,selector,measure,button,output);return panel
 };
 window.genesisManifestInspector=function(files,stage,solvedPacks){
+ if(files['02-rejestr-ciaglosci.csv'])return window.genesisContinuityWorkbench(files,stage??1);
  if(files['02-stol-audytowy.csv'])return window.genesisFullEvidence(files,stage??1,solvedPacks);
  if(files['02-karty-pakietu.csv'])return window.genesisEvidencePack(files,stage??1);
  if(files['02-impulsy-kalibracji.csv'])return window.genesisClockWorkbench(files['02-impulsy-kalibracji.csv']);

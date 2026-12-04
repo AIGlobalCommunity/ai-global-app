@@ -44,7 +44,7 @@ function draw(){
  $('cards').replaceChildren();$('count').textContent=rows.length?'Pomysły: '+rows.length:'Brak pasujących pomysłów.';
  for(const r of rows.slice(index*20,index*20+20)){
   const card=document.createElement('article');
-  for(const [tag,value] of [['strong',r.id+' · '+r.category+(['CR-001','CR-002','CR-003','CR-004','CR-005','CR-006'].includes(r.id)?' · Wdrożona':'')],['h2',r.title],['p',view==='Multiplayer'?'':'Single · '+r.single],['p',view==='Single'?'':'Multiplayer · '+r.multi]]){
+  for(const [tag,value] of [['strong',r.id+' · '+r.category+(['CR-001','CR-002','CR-003','CR-004','CR-005','CR-006','CR-007'].includes(r.id)?' · Wdrożona':'')],['h2',r.title],['p',view==='Multiplayer'?'':'Single · '+r.single],['p',view==='Single'?'':'Multiplayer · '+r.multi]]){
    if(value){const n=document.createElement(tag);n.textContent=value;card.append(n)}
   }$('cards').append(card)
  }
