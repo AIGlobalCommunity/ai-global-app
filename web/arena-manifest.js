@@ -1,3 +1,69 @@
+window.genesisDedupWorkbench=function(files,stage){
+ const e=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
+ const btn=(txt,fn)=>{const a=e('button',txt);a.type='button';a.onclick=fn;return a};
+ const read=path=>files[path]?.trim().split(/\r?\n/).slice(1).map(l=>l.split(';'))||[];
+ const left=read('02-eksport-lewy.csv'),right=read('03-eksport-prawy.csv');
+ const inspect=e('section');inspect.append(e('h3','Zszywacz eksportów'));let target=null;
+ inspect.setAnswerTarget=input=>{target=input};
+ const submit=value=>{if(target){target.value=value;target.focus()}};
+ const panes=e('div');panes.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem';
+ const selected={a:null,b:null};const pairs=new Map();const buttons=[];
+ const pairStatus=e('p');pairStatus.setAttribute('role','status');
+ const stitched=e('ul');const use=btn('Wstaw pary do odpowiedzi',()=>submit([...pairs].sort((a,b)=>a[0].localeCompare(b[0],'en')).map(([a,b])=>a+'='+b).join(',')));
+ function refresh(){
+  for(const {side,id,button} of buttons){
+   button.disabled=side==='a'?pairs.has(id):[...pairs.values()].includes(id);
+   button.setAttribute('aria-pressed',String(selected[side]===id));
+  }
+  pairStatus.textContent='Wybrane: '+(selected.a||'—')+' i '+(selected.b||'—')+' · połączone pary: '+pairs.size;
+  stitched.replaceChildren();
+  for(const [a,b] of pairs){const li=e('li');li.append(e('span',a+' = '+b+' '),btn('Rozłącz '+a+' i '+b,()=>{pairs.delete(a);refresh()}));stitched.append(li)}
+  use.disabled=!pairs.size;
+ }
+ function choose(side,id){
+  selected[side]=selected[side]===id?null:id;
+  if(selected.a&&selected.b){pairs.set(selected.a,selected.b);selected.a=null;selected.b=null;}
+  refresh();
+ }
+ for(const [side,title,rows] of [['a','Eksport A',left],['b','Eksport B',right]]){
+  const section=e('section');section.append(e('h4',title));
+  for(const [id,number,digest,key,seal] of rows){
+   const line=e('p');line.style.overflowWrap='anywhere';
+   if(stage===1){
+    const b=btn(id,()=>choose(side,id));buttons.push({side,id,button:b});line.append(b);
+   }else line.append(e('strong',id));
+   line.append(e('span',' · nr '+number+' · skrót '+digest+' · odcisk '+key+' · '+seal));section.append(line)
+  }
+  panes.append(section);
+ }
+ inspect.append(panes);
+ if(stage===1)inspect.append(pairStatus,stitched,use);
+ if(stage===2&&files['04-rejestr-osob.csv']){
+  const byPerson=new Map();
+  for(const [key,name,role,authorized] of read('04-rejestr-osob.csv')){
+   if(!byPerson.has(name))byPerson.set(name,{role,keys:[],allowed:authorized});
+   byPerson.get(name).keys.push(key);
+  }
+  const tally=e('fieldset');tally.append(e('legend','Kworum osób, nie kluczy'));
+  const checked=new Map();const total=e('p');total.setAttribute('role','status');
+  const get=()=>[...checked].reduce((a,[name,role])=>{a[role]++;return a;},{W:0,A:0});
+  for(const [name,row] of [...byPerson].sort()){
+   const p=e('p'),label=e('label'),b=e('input');b.type='checkbox';b.name='quorum-person';b.value=name;
+   b.onchange=()=>{if(b.checked)checked.set(name,row.role);else checked.delete(name);const t=get();total.textContent='Wybrane osoby · W: '+t.W+' · A: '+t.A;};
+   label.append(b,e('span',name+' · rola '+row.role+' · PROD: '+row.allowed+' · '+row.keys.join(', ')));p.append(label);tally.append(p)
+  }
+  total.textContent='Wybrane osoby · W: 0 · A: 0';
+  inspect.append(tally,total,btn('Wstaw licznik osób do odpowiedzi',()=>{const t=get();submit('W='+t.W+'|A='+t.A)}));
+ }
+ if(stage===3&&files['05-raport.txt']){
+  const n=e('input');n.type='number';n.inputMode='numeric';n.min='0';n.step='1';
+  const label=e('label','O ile stary raport zawyżył wynik audytu? ');label.append(n);
+  const output=e('p');output.setAttribute('role','status');
+  const decide=code=>{if(!n.value.trim()||!Number.isInteger(Number(n.value))||Number(n.value)<0){output.textContent='Wpisz nieujemną liczbę całkowitą.';return;}submit(code+'|'+Number(n.value));};
+  inspect.append(e('h4','Korekta raportu'),e('p',files['05-raport.txt']),label,btn('Dopuść',()=>decide('DOPUSC')),btn('Wstrzymaj',()=>decide('WSTRZYMAJ')),output)
+ }
+ refresh();return inspect
+};
 window.genesisContinuityWorkbench=function(files,stage){
  const e=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
  const button=(txt,fn)=>{const a=e('button',txt);a.type='button';a.onclick=fn;return a};
@@ -168,6 +234,7 @@ window.genesisClockWorkbench=function(csv){
  panel.append(explain,selector,measure,button,output);return panel
 };
 window.genesisManifestInspector=function(files,stage,solvedPacks){
+ if(files['02-eksport-lewy.csv'])return window.genesisDedupWorkbench(files,stage??1);
  if(files['02-rejestr-ciaglosci.csv'])return window.genesisContinuityWorkbench(files,stage??1);
  if(files['02-stol-audytowy.csv'])return window.genesisFullEvidence(files,stage??1,solvedPacks);
  if(files['02-karty-pakietu.csv'])return window.genesisEvidencePack(files,stage??1);
