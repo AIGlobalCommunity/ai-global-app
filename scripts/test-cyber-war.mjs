@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:42},(_,i)=>i+1)) {
+for (const mission of Array.from({length:43},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -89,7 +89,7 @@ for (const mission of Array.from({length:42},(_,i)=>i+1)) {
       kinds.add(element.element_type);
       // NICE 2.2.0 includes standalone statements. Role coverage uses only published relationships.
       const links = nice.relationships.filter(rel => rel.dest_element_identifier === row.element_id);
-      if (['K0971','K1015','K0159','S0208','K1000','S0523','T1924','T1846','K0176','T1676','T1669','K0998','S0221'].includes(row.element_id)) assert.equal(links.length, 0);
+      if (['K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221'].includes(row.element_id)) assert.equal(links.length, 0);
       else assert.ok(links.some(rel => rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-')));
     } else {
       const [type, statement] = row.element_id.split(':');
@@ -99,7 +99,7 @@ for (const mission of Array.from({length:42},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP042 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP043 catalog identifiers, work roles, T/K/S and ECSF coverage.');
 
 const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
 assert.equal(curriculum.missions.length,600);
