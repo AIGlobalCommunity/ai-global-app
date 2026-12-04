@@ -137,6 +137,16 @@ with sync_playwright() as pw:
    profile=page.locator('#soc-noc')
    profile.get_by_text('Przykładowe misje przygotowawcze',exact=True).click()
    profile.get_by_text('OP005',exact=True).wait_for()
+   profile.get_by_role('link',name='Zobacz propozycję egzaminu').click()
+   assert page.url.endswith('#egzamin-soc-noc')
+   section=page.locator('#propozycje-egzaminow')
+   assert section.locator('.gcp-proposal').count()==8
+   section.get_by_text('Pełny cykl przygotuje Cię do zdania egzaminu.',exact=True).wait_for()
+   section.get_by_text('Ukończenie kursu nie będzie warunkiem zapisu.',exact=False).wait_for()
+   proposal=section.locator('#egzamin-soc-noc')
+   proposal.get_by_role('heading',name='Dyżur i klasyfikacja alarmów').wait_for()
+   for label in ('Scenariusz','Co oddajesz','Co ocenimy'):
+    proposal.get_by_text(label,exact=True).wait_for()
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    assert not any(word in page.locator('body').inner_text().lower() for word in ('świadczen','rozporządze','równoważn'))
    page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')

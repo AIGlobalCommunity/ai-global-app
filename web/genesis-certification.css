@@ -55,3 +55,10 @@ details p{padding:0 .7rem}
 .gcp-footer{border-top:1px solid var(--line);border-bottom:0}
 @media(max-width:670px){.gcp-hero,.gcp-profiles,.gcp-journey,.gcp-exam{grid-template-columns:1fr}.gcp-wrap{width:min(100% - 1.25rem,75rem)}.gcp-header{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.gcp-exam-link{display:inline-flex;align-items:center;min-height:44px;padding:.18rem 0;font-weight:720}
+.gcp-readiness{border:1px solid #49877b;border-inline-start:.35rem solid var(--accent);border-radius:.7rem;background:#102d32;padding:.9rem 1rem;margin:1rem 0}
+.gcp-readiness strong{color:var(--accent);font-size:clamp(1rem,2.1vw,1.3rem)}
+.gcp-readiness p:last-child{margin-bottom:0}
+.gcp-proposals{margin-top:1rem}
+.gcp-proposal dt{color:#d8f7ed}
