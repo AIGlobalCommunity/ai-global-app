@@ -104,9 +104,9 @@ with sync_playwright() as pw:
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   landing=page.locator('#unified-center')
   landing.get_by_role('heading',name='Genesis Cyber War 2035').wait_for()
-  assert landing.get_by_role('link',name='Wejdź do lobby Multi',exact=True).get_attribute('href')=='./genesis-ctf-arena.html'
+  assert landing.get_by_role('link',name='Zobacz plan certyfikacji',exact=True).get_attribute('href')=='./genesis-certification-paths.html'
   assert landing.get_by_role('link',name='Demo turnieju',exact=False).get_attribute('href')=='./genesis-ctf-arena.html?demo=20'
-  assert landing.get_by_role('link',name='Plan Areny',exact=False).get_attribute('href')=='./genesis-arena-curriculum.html'
+  assert landing.get_by_role('link',name='Profile certyfikacji',exact=False).get_attribute('href')=='./genesis-certification-paths.html#profile'
   assert landing.get_by_role('link',name='Program szkolenia',exact=False).get_attribute('href')=='./genesis-cyber-curriculum.html'
   page.wait_for_function('document.querySelector(".gcw-hero-art img").naturalWidth>0')
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
@@ -127,7 +127,20 @@ with sync_playwright() as pw:
       await image.decode();
       return image.naturalWidth > 0;
     }""", "/" + art.as_posix()), art
-  page.locator('#unified-center [data-mode="campaign"]').click()
+  if w==360:
+   landing.get_by_role('link',name='Zobacz plan certyfikacji',exact=True).click()
+   page.wait_for_url('**/genesis-certification-paths.html')
+   assert page.locator('.gcp-profile').count()==8
+   assert page.get_by_text('Zapisy na egzaminy są zamknięte',exact=True).is_visible()
+   page.get_by_role('link',name='Monitoring operacyjny',exact=True).click()
+   assert page.url.endswith('#soc-noc')
+   profile=page.locator('#soc-noc')
+   profile.get_by_text('Przykładowe misje przygotowawcze',exact=True).click()
+   profile.get_by_text('OP005',exact=True).wait_for()
+   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+   assert not any(word in page.locator('body').inner_text().lower() for word in ('świadczen','rozporządze','równoważn'))
+   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
+  page.get_by_role('button',name='Rozpocznij szkolenie',exact=True).click()
   for m in range(1,44):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Shadow Network").click()
@@ -243,8 +256,7 @@ with sync_playwright() as pw:
   home=f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html'
   for m in range(1,4):
    page.goto(home)
-   if m==1:page.get_by_role('button',name='Graj w Single',exact=True).click()
-   else:page.locator('#unified-center [data-mode="arena"]').click()
+   page.locator('#unified-center [data-mode="arena"]').click()
    card=page.locator(f'[data-binary-labs] [data-case="{m}"]')
    card.get_by_text('Twój wynik: 0 pkt netto',exact=True).wait_for()
    if m==1:

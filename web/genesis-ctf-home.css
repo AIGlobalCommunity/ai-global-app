@@ -79,3 +79,8 @@ body[data-training-view="home"] #war-dashboard button{min-height:44px;font-size:
 @media(max-width:850px){.gcw-hero{grid-template-columns:1.08fr .92fr}.gcw-hero-art{min-height:20rem}body[data-training-view="home"] .war-metrics{grid-template-columns:1fr auto}body[data-training-view="home"] #war-dashboard .war-pass{grid-column:1/-1}}
 @media(max-width:640px){.gcw-hero,.gcw-rules{grid-template-columns:1fr}.gcw-hero-art{min-height:12rem;border-left:0;border-top:1px solid #345469}.gcw-hero-art img{object-position:center 47%}.gcw-resource-strip{grid-template-columns:1fr}.gcw-topnav{order:3;flex:0 0 100%;gap:1rem}#unified-center .gcw-play-grid,#unified-center .gcw-path-grid{grid-template-columns:1fr!important}.gcw-footer a{margin-left:0}}
 @media(max-width:390px){.gcw-actions>*{width:100%}.gcw-hero-copy{padding:1.1rem}}
+
+.gcw-cert-callout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1rem 1.8rem;border:1px solid #41766f;border-radius:.85rem;padding:clamp(1rem,3vw,2rem);background:linear-gradient(130deg,#143637,#102331)}
+.gcw-cert-callout p:not(.gcw-kicker){max-width:65ch;color:#cfdfeb}
+.gcw-cert-callout .gcw-cert-status{color:#ffe0a2!important;font-weight:650}
+@media(max-width:640px){.gcw-cert-callout{grid-template-columns:1fr}.gcw-cert-callout .gcw-secondary{justify-self:start}}
