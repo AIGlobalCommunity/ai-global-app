@@ -20,6 +20,8 @@ const catalog={
 26:['Common Ground',['SS'],['ARCH'],['PR.IR'],['Zasilanie niezależnych torów OT']],
 27:['Buffer Tide',['NO'],['CI'],['PR.IR'],['Pojemność bufora telemetrii']],
 29:['Voice Gateway',['NO'],['CI'],['PR.PS'],['Dobór obrazu bramy VoIP i profilu VPN']],
+41:['Trace Loom',['DC','NO'],['RES'],['DE.AE'],['Korelacja sesji i walidacja sygnatury']],
+42:['Mirror Trial',['SS'],['EDU'],['GV.OV'],['Ocena transferu szkolenia']],
 39:['Shift Architect',['SS'],['CISO'],['GV.RR'],['Planowanie następstwa dyżuru']],
 40:['Echo Circuit',['NO'],['IR'],['DE.CM'],['Weryfikacja toru po przełączeniu']],
 37:['Intent Relay',['SS'],['LEGAL'],['PR.DS'],['Routing zgłoszeń i projekcja XML']],
@@ -132,7 +134,7 @@ async function foundation(mission,files) {
         root.append(el('p','Raport zatwierdzony. Serwer potwierdził wszystkie wymagane etapy. Prześlij odzyskaną flagę, aby zakończyć misję i otworzyć omówienie.'));
         return;
       }
-      if(mission===39||mission===40){
+      if(mission>=39&&mission<=42){
         window.genesisCaseWorkbench.fieldDecision(root,mission,stage,files,questions[mission][stage],value=>draw('answer',value));
         return;
       }
@@ -199,7 +201,7 @@ async function missionAssessment(mission,files) {
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(files){if(mission>=23&&mission<=40)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
+  if(files){if(mission>=23&&mission<=42)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
   if(questions[mission]) foundation(mission,files);
   else {
     const report=el('p'); detail.append(report);
