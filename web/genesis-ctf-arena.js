@@ -662,7 +662,10 @@ function loadWorkbench(){if(window.genesisCaseWorkbench)return Promise.resolve(w
 async function submitArenaAnswer(name,data){
  if(!String(data.answer).trim())return {invalid:true};
  const scope=['multi',eventId,snapshot.team,snapshot.me,data.mission,name,data.stage??'flag'].join(':');
- return genesisAnswerAttempt(scope,String(data.answer).trim(),request=>act(name,{...data,request}));
+ const result=await genesisAnswerAttempt(scope,String(data.answer).trim(),request=>call(name,{...data,request}));
+ genesisAnswerFeedback(result,result.accepted,name==='flag'?'flaga':'odpowiedź');
+ await refresh();
+ return result;
 }
 async function openMission(m){const s=await call('open',{mission:m});if(s.completed&&snapshot.config.missionMode==='independent'){await act('mission_exit');activeMission=0;$('play').replaceChildren();drawMissionCatalog();note('Drużyna już ukończyła tę misję.');return}const workbench=s.burned?null:await loadWorkbench();activeMission=m;drawTabs();const root=$('play');root.replaceChildren();const p=sec(root,'OP'+m+' · '+snapshot.catalog.find(x=>x.id===m).title);
  if(snapshot.config.missionMode==='independent')p.append(btn('← Wróć do katalogu',async()=>{await act('mission_exit');activeMission=0;root.replaceChildren();drawMissionCatalog();drawTabs();$('mission-catalog')?.scrollIntoView({block:'start'})}));

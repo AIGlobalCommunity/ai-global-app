@@ -48,6 +48,7 @@ with sync_playwright() as pw:
      if accepted:binary_steps[m]+=1
      else:binary_wrong[m]+=1;penalty=10
     d={'step':binary_steps[m],'accepted':accepted,'completed':binary_steps[m]==3,'operator':'fixture01',
+       'scoreDelta':(1000 if accepted and binary_steps[m]==3 else -penalty),
        'replayed':replayed,'penalty':penalty,'wrong':binary_wrong[m],'penaltyTotal':binary_wrong[m]*10,
        'missionPoints':(1000 if binary_steps[m]==3 else 0)-binary_wrong[m]*10}
     if binary_steps[m]==3:d.update(review='Zweryfikowana decyzja',result='Zaliczone')
@@ -223,12 +224,18 @@ with sync_playwright() as pw:
     for wrong in range(1,5):
      lab.get_by_label('Pierwsza',exact=True).check()
      lab.get_by_role('button',name='Sprawdź decyzję').click()
+     page.locator('.genesis-answer-feedback[data-verdict="wrong"]').get_by_text('Błędna odpowiedź · −10 pkt',exact=False).wait_for()
+     page.get_by_role('button',name='Zamknij komunikat o wyniku').click()
      lab.get_by_text(f'Wynik misji: {-10*wrong} pkt',exact=False).wait_for()
     page.locator('#solo-ranking').get_by_text('-40 pkt',exact=False).wait_for()
    for _ in range(3):
     lab.get_by_label('Druga',exact=True).check()
     lab.get_by_role('button',name='Sprawdź decyzję').click()
     page.wait_for_function('(step)=>document.querySelector(".binary-dialog:not([hidden])").textContent.includes("ukończone etapy "+step+"/3")',arg=_+1)
+    banner=page.locator('.genesis-answer-feedback[data-verdict="correct"]')
+    expected='+1000 pkt' if _==2 else '0 pkt'
+    assert expected.replace(' ','') in ''.join(banner.inner_text().split())
+    banner.get_by_role('button',name='Zamknij komunikat o wyniku').click()
    lab.get_by_text('Zweryfikowana decyzja').wait_for()
   if w==1440:
    stage_rows=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())

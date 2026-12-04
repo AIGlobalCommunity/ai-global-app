@@ -1,0 +1,25 @@
+.genesis-answer-feedback {
+  --verdict: #d3e2f5;
+  box-sizing: border-box;
+  pointer-events: none;
+  position: fixed;
+  inset: auto 0 max(1rem,env(safe-area-inset-bottom)) 0;
+  z-index: 2147483647;
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .65rem .75rem .65rem 1rem;
+  border: 2px solid var(--verdict);
+  border-radius: .75rem;
+  background: #101923;
+  color: var(--verdict);
+  box-shadow: 0 .4rem 1.4rem #0008;
+  font: 700 clamp(1.05rem,3vw,1.55rem)/1.35 system-ui,sans-serif;
+}
+.genesis-answer-feedback[data-verdict="correct"] { --verdict: #81ffc2; background: #0c3025; }
+.genesis-answer-feedback[data-verdict="wrong"] { --verdict: #ffabb0; background: #42171d; }
+.genesis-answer-feedback strong { font: inherit; color: inherit; }
+.genesis-answer-feedback button { pointer-events: auto; flex: none; width: 44px; height: 44px; padding: 0; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .5rem; font-size: 1.4rem; cursor: pointer; }

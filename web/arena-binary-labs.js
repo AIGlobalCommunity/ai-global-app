@@ -45,7 +45,7 @@ function mount(root){
  dialog.append(heading,group,hint,button('Sprawdź decyzję',async event=>{
  const input=group.querySelector(cryptoLab?'input':':checked');if(!input||!String(input.value).trim()){msg.textContent='Wybierz lub wpisz odpowiedź.';return}
  const submit=event.currentTarget;submit.disabled=true;
- try{const submitted=await genesisAnswerAttempt(['single',state.operator,index+1,step].join(':'),String(input.value).trim(),p_request=>request({p_step:step,p_request,...(cryptoLab?{p_answer:input.value}:{p_choice:Number(input.value)})}));apply(submitted);showScore();
+ try{const submitted=await genesisAnswerAttempt(['single',state.operator,index+1,step].join(':'),String(input.value).trim(),p_request=>request({p_step:step,p_request,...(cryptoLab?{p_answer:input.value}:{p_choice:Number(input.value)})}));apply(submitted);showScore();if(active?.card===card)genesisAnswerFeedback(submitted,submitted.accepted);
  if(submitted.accepted||submitted.penalty||submitted.replayed)window.genesisUpdateSingleRanking?.();
  if(!submitted.accepted&&submitted.step===Number(heading.dataset.step)){
   msg.textContent=submitted.penalty?'Błędna odpowiedź. −'+submitted.penalty+' pkt. Możesz spróbować ponownie.':submitted.replayed?'Ta próba została już odebrana.':submitted.invalid?'Wpisz poprawny format odpowiedzi.':'Wczytano bieżący etap.';

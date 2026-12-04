@@ -124,6 +124,7 @@ async function foundation(mission,files) {
       }
       if (d.artifact) root.append(el('p','Próbka do analizy'), el('code', d.artifact));
       if (action==='answer') {
+        genesisAnswerFeedback(d,d.accepted);
         const feedback = el('p',d.accepted?'✓ Etap zaliczony przez serwer.':'Odpowiedź nie została zaliczona.');
         feedback.setAttribute('role','status'); root.append(feedback);
         if (d.accepted) await refreshEarned();
