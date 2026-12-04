@@ -37,6 +37,7 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  perform set_config('request.jwt.claim.sub',u::text,true);insert into arena2035.organizer values(u);
  base:=jsonb_build_object('title','Test SQL','mode','TOURNAMENT','teams',2,'seats',2,'minutes',5,'missions',array[1006],'passport',true,'hints',true,'publicBoard',true,'ranking',true,'hintPenalty',2,'wrongPenalty',3);
  eid:=(public.agc_arena_match('create',jsonb_build_object('config',base))->>'id')::uuid;
+ update arena2035.event set cr006_edition=1 where id=eid;
  select join_code,spectator into invite,pub from arena2035.event where id=eid;
  if (select config->>'missionMode' from arena2035.event where id=eid) is distinct from 'independent' then raise exception 'Jeopardy default';end if;
  perform set_config('request.jwt.claim.sub',v::text,true);
@@ -74,11 +75,14 @@ do $test$ declare u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();w uuid:=ge
  if (select count(*) from arena2035.log where event=eid and kind='score')<>3 then raise exception 'score duplication';end if;
  if (select count(*) from arena2035.log where event=eid and kind='wrong')<>1 then raise exception 'penalty changed';end if;
 
+ insert into agc_ctf_private.bin_progress(member,mission,cr006_edition) values(v,9,1);
  for m in 9..9 loop
  ret:=public.genesis_crypto_stage(m); if ret ? 'answers' or ret->>'review' is not null then raise exception 'early disclosure';end if;
  select agc_ctf_private.crypto_manifest(m-3,seed::text||v::text)->'answers' into ans from agc_ctf_private.integrity_variant_key;
  for a in 0..2 loop ret:=public.genesis_crypto_stage(m,a,ans->>a);if ret->>'accepted'<>'true' then raise exception 'solo rejected';end if;end loop;
  if ret->>'completed'<>'true' then raise exception 'solo incomplete';end if;
+ ret:=public.genesis_crypto_stage(9,p_repeat=>true);
+ if ret->>'edition' is distinct from '2' or ret->>'step' is distinct from '0' or ret->>'completed' is distinct from 'true' then raise exception 'legacy replay failed';end if;
  end loop;
 end $test$;
 rollback;

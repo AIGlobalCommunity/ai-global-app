@@ -1,3 +1,54 @@
+window.genesisFullEvidence=function(files,stage,solvedPacks){
+ const el=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
+ const data=files['02-stol-audytowy.csv'].trim().split(/\r?\n/).slice(1).map(l=>{
+  const [id,issuer,coverage,cost,access,seal,age]=l.split(';');
+  return {id,issuer,tags:coverage.split('+'),cost:Number(cost),access,seal,age:Number(age)}
+ });
+ const phase=stage===1?1:2;
+ const withdrawn=phase===2?files['03-odbiorca.txt'].match(/\bD\d{2}\b/)?.[0]:null;
+ const labels={P:'pochodzenie',S:'skrót',U:'upoważnienie',C:'ciągłość',R:'brak unieważnienia'};
+ const accessLabels={PUBLICZNY:'Publiczny',UMOWA:'Audytor z umową',WEWNETRZNY:'Tylko wewnętrzny',INNY_ODBIORCA:'Inny odbiorca'};
+ const chosen=new Set(stage>=3?(solvedPacks?.[1]||'').split('+').filter(Boolean):[]);
+ const before=(solvedPacks?.[0]||'').split('+').filter(Boolean);
+ const panel=el('section');let target;
+ panel.setAnswerTarget=input=>{target=input};
+ const audience=el('p',phase===1?'Odbiorca: publiczny · maksymalnie 3 karty.':'Odbiorca: audytor z umową · wycofana karta: '+withdrawn+'.');
+ const box=el('fieldset');box.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem';
+ const legend=el('legend','Stół audytowy · 17 kart');box.append(legend);
+ const label=el('label','Pokaż karty według zakresu: ');
+ const filter=el('select');for(const [value,name] of [['*','Wszystkie'],...Object.entries(accessLabels)]){const o=el('option',name);o.value=value;filter.append(o);}label.append(filter);
+ const status=el('p');status.setAttribute('role','status');
+ const compare=el('p');
+ const use=el('button','Wstaw zaznaczone ID do odpowiedzi');use.type='button';
+ const cards=[];
+ const sum=ids=>data.filter(r=>ids.includes(r.id)).reduce((acc,r)=>acc+r.cost,0);
+ function refresh(){
+  const ids=[...chosen].sort();const picked=data.filter(x=>chosen.has(x.id));
+  const names=Object.keys(labels).filter(t=>picked.some(x=>x.tags.includes(t))).map(t=>labels[t]);
+  const alerts=[];
+  if(ids.length>3)alerts.push('maksymalnie trzy karty');
+  if(picked.some(x=>x.access!=='PUBLICZNY'&&!(phase===2&&x.access==='UMOWA')))alerts.push('karta spoza zakresu odbiorcy');
+  if(picked.some(x=>x.seal!=='OK'))alerts.push('nieważna pieczęć');
+  if(picked.some(x=>x.age>24))alerts.push('dowód starszy niż 24 h');
+  const ps=picked.filter(x=>x.tags.includes('P'));const us=picked.filter(x=>x.tags.includes('U'));
+  if(ps.length&&us.length&&!ps.some(p=>us.some(u=>u.issuer!==p.issuer)))alerts.push('P i U od tego samego wystawcy');
+  status.textContent='Koszt ujawnienia: '+sum(ids)+' · Pokrycie: '+names.length+'/5 ('+(names.join(', ')||'brak')+')'+(alerts.length?' · Uwaga: '+alerts.join('; '):'');
+  if(before.length){const out=before.filter(id=>!chosen.has(id)),added=ids.filter(id=>!before.includes(id));compare.textContent='Potwierdzony pakiet publiczny: '+before.join(' + ')+' (koszt '+sum(before)+'). '+(ids.length?'Usunięte względem niego: '+(out.join(', ')||'brak')+'; dodane: '+(added.join(', ')||'brak')+'.':'Zaznacz karty, by porównać pakiety.');}
+  use.disabled=!ids.length;
+ }
+ for(const row of data){
+  const card=el('label');card.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;align-items:start;gap:.45rem;padding:.5rem;border:1px solid currentColor;border-radius:.35rem;overflow-wrap:anywhere';
+  const check=el('input');check.type='checkbox';check.name='evidence-card';check.value=row.id;check.disabled=withdrawn===row.id;check.checked=chosen.has(row.id);check.style.cssText='width:auto;min-width:0;margin:.15rem';
+  const copy=el('span');copy.append(el('strong',row.id+' · '+row.issuer),el('span',' · '+row.tags.join('+')+' · koszt '+row.cost),el('span',' · '+(check.disabled?'WYCOFANA':accessLabels[row.access]+' / '+row.seal+' / '+row.age+' h')));
+  check.onchange=()=>{if(check.checked)chosen.add(row.id);else chosen.delete(row.id);refresh()};
+  card.append(check,copy);box.append(card);cards.push({card,access:row.access});
+ }
+ filter.onchange=()=>{for(const r of cards)r.card.style.display=(filter.value==='*'||filter.value===r.access)?'grid':'none';};
+ use.onclick=()=>{if(!target)return;target.value=[...chosen].sort().join('+');target.focus()};
+ panel.append(el('h3','Pełny audyt · CR-006'),audience,label,box,status);
+ if(before.length)panel.append(compare);
+ if(stage<=2)panel.append(use);refresh();return panel;
+};
 window.genesisEvidencePack=function(files,stage){
  const create=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
  const data=files['02-karty-pakietu.csv'].trim().split(/\r?\n/).slice(1).map(l=>{
@@ -60,7 +111,8 @@ window.genesisClockWorkbench=function(csv){
  button.onclick=convert;tick.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();convert()}});
  panel.append(explain,selector,measure,button,output);return panel
 };
-window.genesisManifestInspector=function(files,stage){
+window.genesisManifestInspector=function(files,stage,solvedPacks){
+ if(files['02-stol-audytowy.csv'])return window.genesisFullEvidence(files,stage??1,solvedPacks);
  if(files['02-karty-pakietu.csv'])return window.genesisEvidencePack(files,stage??1);
  if(files['02-impulsy-kalibracji.csv'])return window.genesisClockWorkbench(files['02-impulsy-kalibracji.csv']);
  const panel=document.createElement('section'),button=document.createElement('button'),output=document.createElement('pre');
