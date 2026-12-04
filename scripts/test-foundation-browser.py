@@ -130,7 +130,7 @@ with sync_playwright() as pw:
   if w==360:
    landing.get_by_role('link',name='Zobacz plan certyfikacji',exact=True).click()
    page.wait_for_url('**/genesis-certification-paths.html')
-   assert page.locator('.gcp-profile').count()==8
+   assert page.locator('#profile .gcp-profile').count()==8
    assert page.get_by_text('Zapisy na egzaminy są zamknięte',exact=True).is_visible()
    page.get_by_role('link',name='Monitoring operacyjny',exact=True).click()
    assert page.url.endswith('#soc-noc')
