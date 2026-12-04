@@ -690,6 +690,51 @@
     ]
   },
   {
+    "id": "OP47",
+    "name": "Relay Triage",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP48",
+    "name": "Route Labyrinth",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP49",
+    "name": "Outlier Clinic",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
     "id": "BIN-01",
     "name": "Awaria dekodera obrazu",
     "mode": "Single",
