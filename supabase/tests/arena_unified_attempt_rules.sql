@@ -66,36 +66,42 @@ begin
  select agc_ctf_private.crypto_manifest(14,k.seed::text||a::text)->'answers' into strict ans from agc_ctf_private.integrity_variant_key k;
  req:=gen_random_uuid();
  result:=public.genesis_single_mission(17,0,'BAD',null,false,req);
- if result->>'penalty' is distinct from '10' or result->>'missionPoints' is distinct from '-10' then raise exception 'first Single wrong';end if;
+ if result->>'penalty' is distinct from '350' or result->>'scoreDelta' is distinct from '-350' or result->>'missionPoints' is distinct from '-350' then raise exception 'first Single wrong';end if;
  result:=public.genesis_single_mission(17,0,'BAD',null,false,req);
- if result->>'replayed' is distinct from 'true' or result->>'missionPoints' is distinct from '-10' then raise exception 'Single repeat transport charged';end if;
+ if result->>'replayed' is distinct from 'true' or result->>'missionPoints' is distinct from '-350' then raise exception 'Single repeat transport charged';end if;
  result:=public.genesis_single_mission(17,0,'   ',null,false,gen_random_uuid());
  if result->>'invalid' is distinct from 'true' or result->>'penalty' is distinct from '0' then raise exception 'empty Single input charged';end if;
  result:=public.genesis_single_mission(17,1,'STALE',null,false,gen_random_uuid());
  if result->>'stale' is distinct from 'true' or result->>'penalty' is distinct from '0' then raise exception 'stale Single input charged';end if;
  for j in 2..6 loop
   result:=public.genesis_single_mission(17,0,'BAD',null,false,gen_random_uuid());
-  if result->>'wrong' is distinct from j::text or result->>'missionPoints' is distinct from ((-10)*j)::text then raise exception 'Single attempts blocked or not deducted';end if;
+  if result->>'wrong' is distinct from j::text or result->>'missionPoints' is distinct from ((-350)*j)::text then raise exception 'Single attempts blocked or not deducted';end if;
  end loop;
- if public.agc_ctf_arena_help(1,'status')->>'points' is distinct from '-60' then raise exception 'Single total did not account for deductions';end if;
- if not (public.agc_ctf_arena_help(1,'ranking') @> '[{"points":-60,"mine":true}]') then raise exception 'Single ranking did not account for deductions';end if;
+ if public.agc_ctf_arena_help(1,'status')->>'points' is distinct from '-2100' then raise exception 'Single total did not account for deductions';end if;
+ if not (public.agc_ctf_arena_help(1,'ranking') @> '[{"points":-2100,"mine":true}]') then raise exception 'Single ranking did not account for deductions';end if;
  for j in 0..2 loop
   result:=public.genesis_single_mission(17,j,ans->>j,null,false,gen_random_uuid());
-  if result->>'accepted' is distinct from 'true' then raise exception 'correct Single submission after six wrong rejected';end if;
+  if result->>'accepted' is distinct from 'true' or result->>'scoreDelta' is distinct from (case when j=2 then '1000' else '0' end) then raise exception 'correct Single submission after six wrong rejected or score not awarded';end if;
  end loop;
- if result->>'completed' is distinct from 'true' or result->>'missionPoints' is distinct from '940' or result->>'review' is null then raise exception 'Single completion scoring';end if;
+ if result->>'completed' is distinct from 'true' or result->>'missionPoints' is distinct from '-1100' or result->>'review' is null then raise exception 'Single completion scoring';end if;
  result:=public.genesis_single_mission(17,null,null,null,true,null);
- if result->>'missionPoints' is distinct from '940' or result->>'step' is distinct from '0' then raise exception 'Single replay reset ranking penalties';end if;
+ if result->>'missionPoints' is distinct from '-1100' or result->>'step' is distinct from '0' then raise exception 'Single replay reset ranking penalties';end if;
  result:=public.genesis_binary_stage(1,0,999);
  if result->>'invalid' is distinct from 'true' or result->>'penalty' is distinct from '0' then raise exception 'invalid selection charged';end if;
  select (((jsonb_array_length(agc_ctf_private.genesis_single_cases()->0->'questions'->0)-1)+(agc_ctf_private.genesis_single_cases()->0->'answers'->>0)::int-
     get_byte(sha256(convert_to(a::text||':1:0','UTF8')),0)%(jsonb_array_length(agc_ctf_private.genesis_single_cases()->0->'questions'->0)-1)+1)%(jsonb_array_length(agc_ctf_private.genesis_single_cases()->0->'questions'->0)-1)) into points;
  result:=public.genesis_binary_stage(1,0,points);
- if result->>'penalty' is distinct from '10' then raise exception 'Single multiple choice path not scored';end if;
+ if result->>'penalty' is distinct from '350' then raise exception 'Single multiple choice path not scored';end if;
  if has_function_privilege('authenticated','public.genesis_single_exam(integer,integer,text,uuid)','execute')
  or has_function_privilege('authenticated','agc_ctf_private.genesis_crypto_stage(integer,integer,text,boolean)','execute') then raise exception 'retired or unscored RPC is callable';end if;
  perform set_config('request.jwt.claim.sub',b::text,true);
  result:=public.genesis_single_mission(17);
  if result->>'wrong' is distinct from '0' or result->>'missionPoints' is distinct from '0' then raise exception 'Single penalty leaked between accounts';end if;
+ -- Pre-change entries remain at the points originally posted.
+ insert into agc_ctf_private.single_attempts(member,mission,request,stage,accepted,points)
+ values(b,17,gen_random_uuid(),0,false,-10);
+ result:=public.genesis_single_mission(17,0,'BAD',null,false,gen_random_uuid());
+ if result->>'missionPoints' is distinct from '-360' or result->>'scoreDelta' is distinct from '-350'
+ then raise exception 'Historical penalty was repriced';end if;
 end $rules$;
 rollback;

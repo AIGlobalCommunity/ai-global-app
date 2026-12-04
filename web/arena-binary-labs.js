@@ -4,7 +4,7 @@ const stages=['Analiza dowodów','Diagnoza','Weryfikacja poprawki'];
 function node(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n}
 function button(text,click){const b=node('button',text);b.type='button';b.onclick=click;return b}
 function mount(root){
- root.append(node('p','W Single nie ma limitu prób. Każda błędna odpowiedź kosztuje 10 pkt w rankingu.'));
+ root.append(node('p','W Single nie ma limitu prób. Każdy błąd odejmuje 35% wartości misji (350 z 1000 pkt). Wynik może spaść poniżej zera.'));
  const dialog=node('section');dialog.hidden=true;dialog.className='binary-dialog';dialog.setAttribute('aria-labelledby','binary-title');root.append(dialog);
  const grid=node('div');grid.className='binary-grid';root.append(grid);
  let active=null;
