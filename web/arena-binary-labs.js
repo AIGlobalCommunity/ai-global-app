@@ -30,14 +30,35 @@ function mount(root){
  }
  function render(){
  dialog.replaceChildren();const title=node('h2',c.title);title.id='binary-title';const close=button('← Powrót do wyboru misji',leave);close.setAttribute('aria-label','Zamknij laboratorium');
- dialog.append(close,title,node('small','Trudność '+c.level+'/10 · ukończone etapy '+step+'/3'),node('h3','Odprawa'),node('p',state.brief||c.brief));
+ dialog.append(close,title,node('small','Trudność '+c.level+'/10 · ukończone etapy '+step+'/3'));
+ const itinerary=node('section');itinerary.className='solo-stage-map';itinerary.setAttribute('aria-label','Etapy misji');
+ itinerary.append(node('h3','Etapy misji · '+step+'/3 zaliczone'));
+ const list=node('ol');
+ stages.forEach((name,i)=>{
+  const item=node('li');item.dataset.stepState=i<step?'done':i===step?'current':'next';
+  if(i===step)item.setAttribute('aria-current','step');
+  item.append(node('strong',(i+1)+'. '+name),node('small',i<step?'✓ Zaliczony':i===step?'Teraz':'Następny'));
+  list.append(item);
+ });
+ itinerary.append(list,node('p',completed?'Punkty za pierwsze ukończenie tej misji są już zapisane.':'Zalicz wszystkie 3 etapy, aby otrzymać punkty za ukończenie.'));
+ dialog.append(itinerary,node('h3','Odprawa'),node('p',state.brief||c.brief));
  const scoreLine=node('p');scoreLine.setAttribute('role','status');
- const showScore=()=>{scoreLine.textContent='Wynik misji: '+state.missionPoints+' pkt · błędy: '+state.wrong+' · odjęte punkty: '+state.penaltyTotal};
+ const showScore=()=>{scoreLine.textContent='Wynik misji: '+state.missionPoints+' pkt · błędy: '+state.wrong+' · kary za błędy: '+state.penaltyTotal+' pkt · kary za kopiowanie: '+(state.copyPenalty??0)+' pkt'};
  showScore();dialog.append(scoreLine);
  let inspector;
  if(cryptoLab){inspector=genesisManifestInspector(state.files,step+1,state.solvedPacks);dialog.append(inspector);for(const [name,value] of Object.entries(state.files).sort()){const d=node('details');d.append(node('summary',name),node('pre',value));dialog.append(d)}}
  else dialog.append(node('h3',c.tool),node('pre',c.artifact));
- genesisIntegrity.attach(dialog,{mission:c.title.split(' · ')[0],operator:state.operator,charge:step<3?id=>genesisPaidAccess.rpc('genesis_solo_copy',{p_mode:'bin',p_mission:index+1,p_event:id}):null});
+ genesisIntegrity.attach(dialog,{mission:c.title.split(' · ')[0],operator:state.operator,copyPenalty:25,
+  charge:step<3?id=>genesisPaidAccess.rpc('genesis_solo_copy',{p_mode:'bin',p_mission:index+1,p_event:id}):null,
+  onCopyResult:points=>{
+   if(!(points<0))return;
+   genesisAnswerFeedback({scoreDelta:points},false,'single-copy');
+   window.genesisUpdateSingleRanking?.();
+   const current=state;
+   request().then(next=>{
+    if(active?.card===card && state===current && next.step===step){state=next;showScore()}
+   }).catch(()=>{});
+  }});
  if(legacy&&!completed)dialog.append(node('p','Archiwalny postęp na tym urządzeniu: '+legacy+'/3. Bieżące etapy potwierdza serwer.'));
  if(step===3){dialog.append(node('h3','Omówienie'),node('p',state.review),...(!cryptoLab?[node('h3',c.doc),node('p',state.result)]:[]),button('Powtórz laboratorium',async()=>{try{apply(await request({p_repeat:true}));render()}catch(e){dialog.append(node('p',e.message))}}),button('Wróć do wyboru misji',leave));return}
  const [q,...options]=cryptoLab?[state.prompts[step]]:state.question;const group=node('fieldset');group.append(node('legend',q));if(cryptoLab){const entry=node('input');entry.type='text';entry.setAttribute('aria-label',q);group.append(entry);inspector?.setAnswerTarget?.(entry)}options.forEach((opt,i)=>{const label=node('label'),input=node('input');input.type='radio';input.name='binary-answer';input.value=i;label.append(input,document.createTextNode(opt));group.append(label)});
@@ -51,7 +72,7 @@ function mount(root){
   msg.textContent=submitted.penalty?'Błędna odpowiedź. −'+submitted.penalty+' pkt. Możesz spróbować ponownie.':submitted.replayed?'Ta próba została już odebrana.':submitted.invalid?'Wpisz poprawny format odpowiedzi.':'Wczytano bieżący etap.';
   return;
  }
- if(active?.card===card)render();
+ if(active?.card===card){render();dialog.querySelector('[aria-current="step"]')?.scrollIntoView({block:'nearest'});}
  }catch(e){msg.textContent=e.message}finally{submit.disabled=false}
  }),msg)
  }

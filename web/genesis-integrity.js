@@ -9,7 +9,7 @@
     } catch { return crypto.randomUUID().slice(0,8); }
   }
   const sessionId = session();
-  function attach(panel, {mission, operator, team, charge}) {
+  function attach(panel, {mission, operator, team, charge, copyPenalty=10, onCopyResult}) {
     const status = document.createElement('p');
     status.setAttribute('role','status');
     const mark = document.createElement('small');
@@ -20,10 +20,10 @@
     rule.append(mark,status);
     const previous=regions.get(panel);
     previous?.rule.remove();
-    status.textContent = charge ? 'Ochrona materiałów · próba kopiowania: do −10 pkt raz na 10 s. Możesz kopiować własne odpowiedzi, flagę i tekst terminala.' : 'Ochrona materiałów · kopiowanie zablokowane bez kary.';
+    status.textContent = charge ? 'Ochrona materiałów · próba kopiowania: do −'+copyPenalty+' pkt raz na 10 s. Możesz kopiować własne odpowiedzi, flagę i tekst terminala.' : 'Ochrona materiałów · kopiowanie zablokowane bez kary.';
     panel.prepend(rule);
     panel.dataset.integrityRegion='';
-    regions.set(panel,{charge,status,rule});return mark;
+    regions.set(panel,{charge,status,rule,onCopyResult});return mark;
   }
   function detach(panel) {
     if (!panel) return;
@@ -40,7 +40,7 @@
     let root=parent?.closest('[data-integrity-region]');
     if(!root)root=Array.from(document.querySelectorAll('[data-integrity-region]')).find(el=>!el.closest('[hidden]') && range.intersectsNode(el));
     const policy=regions.get(root);
-    if (!policy || root.closest('[hidden]') || parent.closest(free)) return;
+    if (!policy || root.closest('[hidden]') || parent?.closest(free)) return;
     event.preventDefault();
     policy.status.textContent='Kopiowanie materiału zostało zablokowane.';
     if (!policy.charge) return;
@@ -49,6 +49,7 @@
       const points=Number(result?.points ?? result);
       const pending=Number(result?.pending || 0);
       policy.status.textContent='Kopiowanie zablokowane. '+(points<0?'Zapisano '+points+' pkt. ':'Bez dodatkowego odpisu. ')+(pending?'Do rozliczenia z kolejnych punktów: '+pending+' pkt.':'');
+      policy.onCopyResult?.(points);
     } catch { policy.status.textContent='Kopiowanie zablokowane. Serwer nie potwierdził rozliczenia.'; }
   }
   for(const name of ['copy','cut','dragstart'])document.addEventListener(name,protect);

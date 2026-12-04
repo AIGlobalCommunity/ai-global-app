@@ -11,6 +11,7 @@
   window.genesisAnswerFeedback = (reply, accepted, context = 'campaign-stage') => {
     banner?.remove();
     const isFlag = context.endsWith('-flag');
+    const isCopy = context === 'single-copy';
     const neutral = reply.replayed ? ['Próba już rozliczona','Ponowne wysłanie nie zmieniło punktów.']
       : reply.completed && accepted == null ? ['Misja już ukończona','Nie przyznano punktów ponownie.']
       : reply.stale ? ['Etap już się zmienił','Sprawdź aktualne zadanie. Ta próba nie zmieniła punktów.']
@@ -23,7 +24,7 @@
     const points = neutral ? 0 : reply.scoreDelta;
     const known = Number.isFinite(points);
     const verdict = neutral ? 'info' : accepted ? 'correct' : 'wrong';
-    const title = neutral ? neutral[0] : accepted
+    const title = neutral ? neutral[0] : isCopy ? 'Kopiowanie zablokowane' : accepted
       ? isFlag ? 'Poprawna flaga' : 'Poprawna odpowiedź'
       : isFlag ? 'Błędna flaga' : 'Błędna odpowiedź';
     let reason;
@@ -31,6 +32,7 @@
     else if (!known) reason = 'Nie udało się potwierdzić zmiany punktów.';
     else if (accepted && points > 0) reason = context === 'single-stage' ? 'Punkty za ukończenie misji.'
       : isFlag ? 'Punkty za zatwierdzenie flagi końcowej.' : 'Punkty za zaliczenie etapu.';
+    else if (isCopy && points < 0) reason = 'Kara za próbę skopiowania chronionego materiału.';
     else if (!accepted && points < 0) reason = context === 'single-stage'
       ? 'Kara za błędną odpowiedź: 35% wartości misji.'
       : isFlag ? 'Kara za błędną flagę.' : 'Kara za błędną odpowiedź na tym etapie.';

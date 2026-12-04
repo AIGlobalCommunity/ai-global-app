@@ -1,1 +1,13 @@
 .binary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}.binary-grid button,.binary-dialog{background:#112332;color:#e5f0f5;border:1px solid #365364;border-radius:14px;padding:20px;text-align:left}.binary-grid button{display:grid;gap:12px;align-content:start;cursor:pointer}.binary-grid button:hover,.binary-grid button:focus-visible{border-color:#76dfcc}.binary-grid span,.binary-grid small,.binary-dialog small{color:#86e1d4}.binary-grid strong{font-size:1.2rem}.binary-grid p{margin:0}.binary-dialog{position:fixed;inset:0;margin:auto;width:min(760px,94vw);max-height:88dvh;overflow:auto}.binary-dialog::backdrop{background:#030911de}.binary-dialog pre{white-space:pre-wrap;background:#091622;padding:14px}.binary-dialog label{display:flex;align-items:baseline;gap:10px;padding:8px}.binary-dialog input{width:auto}.binary-dialog button{padding:10px 14px;cursor:pointer}.binary-dialog details{margin:14px 0}.binary-close{float:right}.binary-dialog h2{padding-right:44px}
+.solo-stage-map{margin:1rem 0;padding:.9rem;border:1px solid #477081;border-radius:.75rem;background:#0d1d2b}
+.solo-stage-map h3,.solo-stage-map p{margin:0}
+.solo-stage-map p{margin-top:.65rem;color:#c5d6e0;font-size:.88rem}
+.solo-stage-map ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;list-style:none;padding:0;margin:.65rem 0 0}
+.solo-stage-map li{display:flex;flex-direction:column;justify-content:space-between;gap:.3rem;min-width:0;padding:.55rem;border:1px solid #3c5264;border-radius:.5rem}
+.solo-stage-map li strong{font-size:.92rem;overflow-wrap:anywhere}
+.solo-stage-map li small{color:#c3d7e4;font-size:.78rem}
+.solo-stage-map [data-step-state="current"]{border:2px solid #83dbff;background:#18384e}
+.solo-stage-map [data-step-state="current"] small{color:#ade8ff;font-weight:800}
+.solo-stage-map [data-step-state="done"]{border-color:#65bc9c}
+.solo-stage-map [data-step-state="done"] small{color:#a1f2c5}
+@media(max-width:520px){.solo-stage-map ol{grid-template-columns:1fr}.solo-stage-map li{flex-direction:row;align-items:center}}
