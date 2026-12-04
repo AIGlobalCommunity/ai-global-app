@@ -570,6 +570,36 @@
     ]
   },
   {
+    "id": "OP39",
+    "name": "Shift Architect",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "inspektor i konsola",
+      "pomiar po diagnozie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP40",
+    "name": "Echo Circuit",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "inspektor i konsola",
+      "pomiar po diagnozie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
     "id": "BIN-01",
     "name": "Awaria dekodera obrazu",
     "mode": "Single",

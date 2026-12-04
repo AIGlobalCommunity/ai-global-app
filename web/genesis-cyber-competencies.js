@@ -20,6 +20,8 @@ const catalog={
 26:['Common Ground',['SS'],['ARCH'],['PR.IR'],['Zasilanie niezależnych torów OT']],
 27:['Buffer Tide',['NO'],['CI'],['PR.IR'],['Pojemność bufora telemetrii']],
 29:['Voice Gateway',['NO'],['CI'],['PR.PS'],['Dobór obrazu bramy VoIP i profilu VPN']],
+39:['Shift Architect',['SS'],['CISO'],['GV.RR'],['Planowanie następstwa dyżuru']],
+40:['Echo Circuit',['NO'],['IR'],['DE.CM'],['Weryfikacja toru po przełączeniu']],
 37:['Intent Relay',['SS'],['LEGAL'],['PR.DS'],['Routing zgłoszeń i projekcja XML']],
 38:['Blind Panel',['SS'],['AUD'],['GV.RR'],['Opis stanowiska i audyt kwalifikacji']],
 35:['Clock Divide',['IR','NO'],['IR'],['RS.AN'],['Atrybucja po korekcie czasu i deduplikacji']],
@@ -95,7 +97,7 @@ Object.assign(questions,window.genesisCaseWorkbench.questions,{
   7:['Wskaż ID przepływu, którego pakiety zawierają numerowaną sekwencję danych.','Podaj ŹRÓDŁO|CEL|PROTOKÓŁ dla wybranego przepływu. Protokół zapisz wielkimi literami.','Połącz fragmenty według numerów sekwencji. Złóż raport FLOW-ID|ODTWORZONA_TREŚĆ.'],
   8:['Porównaj stan hosta z polityką SOC. Podaj rosnąco ID wszystkich niezgodnych kontroli, oddzielone przecinkami.','Dla pliku z odchyleniem uprawnień podaj ŚCIEŻKA|TRYB_OBECNY|TRYB_WYMAGANY.','Połącz fragmenty z recovery.csv dla aktualnej sprawy. Złóż raport GCW-ID|FLAGA|DECYZJA. Wybierz ACCEPT lub REMEDIATE.']
 });
-async function foundation(mission) {
+async function foundation(mission,files) {
   const root = el('section', undefined, 'skill-card stage-assessment');
   detail.append(root);
   let stage = 0;
@@ -128,6 +130,10 @@ async function foundation(mission) {
         const report=await assessmentRpc('agc_ctf_foundation_report',{p_mission:mission});
         root.append(el('p','Potwierdzone elementy NICE: '+report.nice+' · ECSF: '+report.ecsf+' · użyte podpowiedzi: '+report.hints));
         root.append(el('p','Raport zatwierdzony. Serwer potwierdził wszystkie wymagane etapy. Prześlij odzyskaną flagę, aby zakończyć misję i otworzyć omówienie.'));
+        return;
+      }
+      if(mission===39||mission===40){
+        window.genesisCaseWorkbench.fieldDecision(root,mission,stage,files,questions[mission][stage],value=>draw('answer',value));
         return;
       }
       const form=el('form'), label=el('label',questions[mission][stage]), input=el('input'), button=el('button','Sprawdź etap');
@@ -193,8 +199,8 @@ async function missionAssessment(mission,files) {
   const summary=el('summary','Competency Tracking · pobieranie mapowań');
   tracking.append(summary);detail.append(tracking);
   detail.dataset.mission=String(mission);
-  if(files){if(mission>=23&&mission<=38)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
-  if(questions[mission]) foundation(mission);
+  if(files){if(mission>=23&&mission<=40)detail.append(window.genesisCaseWorkbench.view(mission,files));detail.append(caseFiles(files));}
+  if(questions[mission]) foundation(mission,files);
   else {
     const report=el('p'); detail.append(report);
     tracking.addEventListener('assessment-state',async()=>{
