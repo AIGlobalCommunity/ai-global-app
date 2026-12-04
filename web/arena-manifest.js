@@ -365,6 +365,8 @@ window.genesisClockWorkbench=function(csv){
  panel.append(explain,selector,measure,button,output);return panel
 };
 window.genesisManifestInspector=function(files,stage,solvedPacks){
+ if(files['02-cr017-bloki.csv']&&window.genesisCr017)return window.genesisCr017(files,stage??1);
+ if(files['02-cr018-indeks.csv']&&window.genesisCr018)return window.genesisCr018(files,stage??1);
  if(files['02-cr015-swiadkowie.csv']&&window.genesisCr015)return window.genesisCr015(files,stage??1);
  if(files['02-cr016-inwentarz.csv']&&window.genesisCr016)return window.genesisCr016(files,stage??1);
  if(files['02-cr012-wersje.csv'])return window.genesisCr012(files,stage??1);

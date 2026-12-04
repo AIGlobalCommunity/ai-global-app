@@ -29,6 +29,8 @@ const challenges = [
 ['Niezależna powtórka','Odtwórz decyzję na nowej próbce i wskaż warunek, przy którym trzeba ją zmienić.','Pierwsza para zapisuje decyzję, druga dostaje nową próbkę. Porównajcie rezultat i opiszcie rozbieżność.']
 ];
 const published={
+ 'CR-017':['Próba odtworzenia','Odzyskaj blok z parzystości i sprawdź, czy kolejna awaria pozwoli na odczyt.','Analityk odbudowuje blok, recenzent niezależnie wyznacza trasę odzyskiwania.'],
+ 'CR-018':['Dowód w drzewie','Złóż dowód Merkle’a i skonfrontuj obliczony korzeń z niezależnym biuletynem.','Analityk składa dowód, recenzent sprawdza jego korzeń i podpis biuletynu.'],
  'CR-015':['Przesunięty zegar','Uzgodnij przedział z trzech podpisanych poświadczeń i wydaj werdykt względem terminu.','Analityk kalibruje niezależnych świadków, recenzent rozstrzyga spór po odkryciu terminu.'],
  'CR-016':['Minimalny zakres','Zbuduj najtańszy pakiet unieważnienia bez wyłączania zdrowych usług.','Analityk buduje plan, recenzent po kontroli zmienia go albo wstrzymuje operację.']
 };
@@ -49,7 +51,7 @@ function draw(){
  $('cards').replaceChildren();$('count').textContent=rows.length?'Pomysły: '+rows.length:'Brak pasujących pomysłów.';
  for(const r of rows.slice(index*20,index*20+20)){
   const card=document.createElement('article');
-  for(const [tag,value] of [['strong',r.id+' · '+r.category+(['CR-001','CR-002','CR-003','CR-004','CR-005','CR-006','CR-007','CR-008','CR-009','CR-010','CR-011','CR-012','CR-013','CR-014','CR-015','CR-016'].includes(r.id)?' · Wdrożona':'')],['h2',r.title],['p',view==='Multiplayer'?'':'Single · '+r.single],['p',view==='Single'?'':'Multiplayer · '+r.multi]]){
+  for(const [tag,value] of [['strong',r.id+' · '+r.category+(['CR-001','CR-002','CR-003','CR-004','CR-005','CR-006','CR-007','CR-008','CR-009','CR-010','CR-011','CR-012','CR-013','CR-014','CR-015','CR-016','CR-017','CR-018'].includes(r.id)?' · Wdrożona':'')],['h2',r.title],['p',view==='Multiplayer'?'':'Single · '+r.single],['p',view==='Single'?'':'Multiplayer · '+r.multi]]){
    if(value){const n=document.createElement(tag);n.textContent=value;card.append(n)}
   }$('cards').append(card)
  }
