@@ -28,6 +28,10 @@ const challenges = [
 ['Ograniczony budżet','Wybierz dwa z pięciu pomiarów, które rozróżnią konkurencyjne hipotezy. Uzasadnij drugi wybór wynikiem pierwszego.','Kapitan rozdziela dwa pomiary między stanowiska. Po pierwszym wyniku drużyna wybiera drugi i zamyka hipotezę.'],
 ['Niezależna powtórka','Odtwórz decyzję na nowej próbce i wskaż warunek, przy którym trzeba ją zmienić.','Pierwsza para zapisuje decyzję, druga dostaje nową próbkę. Porównajcie rezultat i opiszcie rozbieżność.']
 ];
+const published={
+ 'CR-015':['Przesunięty zegar','Uzgodnij przedział z trzech podpisanych poświadczeń i wydaj werdykt względem terminu.','Analityk kalibruje niezależnych świadków, recenzent rozstrzyga spór po odkryciu terminu.'],
+ 'CR-016':['Minimalny zakres','Zbuduj najtańszy pakiet unieważnienia bez wyłączania zdrowych usług.','Analityk buduje plan, recenzent po kontroli zmienia go albo wstrzymuje operację.']
+};
 const $=id=>document.getElementById(id);
 const catalog=categories.flatMap(([category,prefix,materials])=>{
   $('cat').append(new Option(category+' · 100',category));
@@ -35,6 +39,7 @@ const catalog=categories.flatMap(([category,prefix,materials])=>{
     category,id:prefix+'-'+String(10*i+j+1).padStart(3,'0'),title:title+' · '+material,single,multi
   })));
 });
+for(const r of catalog)if(published[r.id])[r.title,r.single,r.multi]=published[r.id];
 let index=0;
 const fold=s=>s.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
 function draw(){
@@ -44,7 +49,7 @@ function draw(){
  $('cards').replaceChildren();$('count').textContent=rows.length?'Pomysły: '+rows.length:'Brak pasujących pomysłów.';
  for(const r of rows.slice(index*20,index*20+20)){
   const card=document.createElement('article');
-  for(const [tag,value] of [['strong',r.id+' · '+r.category+(['CR-001','CR-002','CR-003','CR-004','CR-005','CR-006','CR-007','CR-008','CR-009','CR-010','CR-011','CR-012','CR-013','CR-014'].includes(r.id)?' · Wdrożona':'')],['h2',r.title],['p',view==='Multiplayer'?'':'Single · '+r.single],['p',view==='Single'?'':'Multiplayer · '+r.multi]]){
+  for(const [tag,value] of [['strong',r.id+' · '+r.category+(['CR-001','CR-002','CR-003','CR-004','CR-005','CR-006','CR-007','CR-008','CR-009','CR-010','CR-011','CR-012','CR-013','CR-014','CR-015','CR-016'].includes(r.id)?' · Wdrożona':'')],['h2',r.title],['p',view==='Multiplayer'?'':'Single · '+r.single],['p',view==='Single'?'':'Multiplayer · '+r.multi]]){
    if(value){const n=document.createElement(tag);n.textContent=value;card.append(n)}
   }$('cards').append(card)
  }
