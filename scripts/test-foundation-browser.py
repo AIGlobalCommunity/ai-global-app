@@ -25,6 +25,7 @@ with sync_playwright() as pw:
   binary_steps={i:0 for i in range(1,4)}
   binary_wrong=dict.fromkeys(binary_steps,0)
   binary_done=set()
+  visible_scores=[False]
   binary_copy=dict.fromkeys(binary_steps,0)
   single_requests=set()
   copy_events=[]
@@ -37,7 +38,10 @@ with sync_playwright() as pw:
     d=-10
    elif fn=='agc_ctf_career': d={'paths':[]}
    elif fn=='genesis_single_cases':
-    d=[{'title':f'BIN-0{i} · Misja {i}','brief':'Materiał testowy','level':i,'artifact':'Pomiar stanowiska','hint':'Sprawdź dane','tool':'Raport','doc':'Odbiór','step':binary_steps[i],'completed':i in binary_done} for i in binary_steps]
+    d=[{'title':f'BIN-0{i} · Misja {i}','brief':'Materiał testowy','level':i,'artifact':'Pomiar stanowiska','hint':'Sprawdź dane','tool':'Raport','doc':'Odbiór','step':binary_steps[i],'completed':i in binary_done,'missionPoints':(1000 if i in binary_done else 0)-binary_wrong[i]*350-binary_copy[i]} for i in binary_steps]
+   elif fn=='genesis_single_mission_board':
+    if 'p_visible' in a:visible_scores[0]=a['p_visible']
+    d={'visible':visible_scores[0],'missions':{'1':[{'nick':'Gracz fixture','points':650}]}}
    elif fn=='genesis_solo_copy':
     copy_events.append(('bin',m))
     d=0 if binary_copy[m] else -25
@@ -226,7 +230,16 @@ with sync_playwright() as pw:
   for m in range(1,4):
    page.goto(home)
    page.locator('#unified-center [data-mode="arena"]').click()
-   page.locator(f'[data-binary-labs] [data-case="{m}"]').click()
+   card=page.locator(f'[data-binary-labs] [data-case="{m}"]')
+   card.get_by_text('Twój wynik: 0 pkt netto',exact=True).wait_for()
+   if m==1:
+    share=page.get_by_role('checkbox',name='Pokazuj moje wyniki poszczególnych misji innym graczom Single')
+    card.get_by_text('Gracz fixture · +650 pkt',exact=True).wait_for()
+    share.check()
+    page.get_by_text('Udostępnianie włączone.',exact=False).wait_for()
+    share.uncheck()
+    page.get_by_text('Udostępnianie wyłączone.',exact=False).wait_for()
+   card.click()
    lab=page.locator('.binary-dialog:visible')
    lab.get_by_text('Operator fixture01',exact=False).wait_for()
    assert not page.get_by_role('button',name='Trening Single',exact=True).count()
@@ -272,6 +285,9 @@ with sync_playwright() as pw:
     banner.get_by_role('button',name='Zamknij komunikat o wyniku').click()
    lab.get_by_text('Zweryfikowana decyzja').wait_for()
    score.get_by_text(str(1000*m-1425),exact=True).wait_for()
+   page.wait_for_function(
+    '([id,impact,points])=>{const card=[...document.querySelectorAll("[data-case]")].find(e=>e.dataset.case===String(id));const badge=card?.querySelector(".solo-mission-points");return badge?.dataset.impact===impact&&badge.textContent.includes(points)}',
+    arg=[m,'loss' if m==1 else 'gain','425' if m==1 else '1000'])
    assert lab.get_by_role('region',name='Etapy misji').locator('[data-step-state="done"]').count()==3
    if m==1:
     page.locator('#solo-ranking summary').click()

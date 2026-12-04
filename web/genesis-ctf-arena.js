@@ -643,6 +643,18 @@ function drawMissionCatalog(){
  if(m.description)card.append(el('p',m.description));
  const badge=el('span',state.completed?'✓ Ukończona':burned?'Spalona':state.started||ops.length?'● W trakcie':'○ Dostępna');badge.className='mission-status '+(state.completed?'done':ops.length?'busy':'');card.append(badge);
  const progress=el('progress');progress.max=3;progress.value=state.stages||0;progress.setAttribute('aria-label','Zaliczone etapy drużyny');card.append(progress,el('small',(state.stages||0)+'/3 etapów punktowych'));
+ if(state.score&&Number.isFinite(state.score.points)){
+  const fmt=p=>(p>0?'+':p<0?'−':'')+Math.abs(p).toLocaleString('pl-PL')+' pkt';
+  const score=el('div');score.className='arena-mission-score';
+  score.append(el('strong','Wynik drużyny: '+fmt(state.score.points)));
+  const contributors=Array.isArray(state.score.operators)?state.score.operators:[];
+  if(contributors.length){
+   const list=el('ul');list.setAttribute('aria-label','Wkład operatorów drużyny');
+   for(const op of contributors){const row=el('li');row.dataset.impact=op.points>0?'gain':op.points<0?'loss':'none';row.append(el('span',op.nick),el('strong',fmt(op.points)));list.append(row)}
+   score.append(list);
+  }
+  card.append(score);
+ }
  if(state.attemptsRemaining!=null&&!state.completed)card.append(el('small','Pozostałe próby: '+state.attemptsRemaining+'/3'));
  if(state.started){const timer=el('small');timer.dataset.started=state.started;timer.dataset.finished=state.finished||'';card.append(timer)}if(state.finisher)card.append(el('small','Ukończenie: '+state.finisher));
  if(ops.length)card.append(el('p','Operatorzy: '+ops.map(x=>x.nick).join(', ')));

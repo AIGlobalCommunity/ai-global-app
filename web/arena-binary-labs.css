@@ -11,3 +11,15 @@
 .solo-stage-map [data-step-state="done"]{border-color:#65bc9c}
 .solo-stage-map [data-step-state="done"] small{color:#a1f2c5}
 @media(max-width:520px){.solo-stage-map ol{grid-template-columns:1fr}.solo-stage-map li{flex-direction:row;align-items:center}}
+
+.binary-grid .solo-mission-points{align-self:start;justify-self:start;display:inline-block;padding:.27rem .54rem;border:1px solid #536a7b;border-radius:.42rem;background:#0b1925;color:#e3edf8;font-weight:750;font-size:.86rem}
+.binary-grid .solo-mission-points[data-impact="gain"]{color:#91ffc7;border-color:#528d75}
+.binary-grid .solo-mission-points[data-impact="loss"]{color:#ffafb7;border-color:#a26068}
+
+.solo-mission-privacy{margin:.5rem 0 1rem;padding:.65rem .8rem;border:1px solid #3c5264;border-radius:.55rem}
+.solo-mission-privacy label{display:flex;align-items:center;gap:.45rem;cursor:pointer}
+.solo-mission-privacy input{flex:none}
+.solo-mission-privacy p{margin:.4rem 0 0;color:#bdcfe0;font-size:.86rem}
+.binary-grid .solo-other-scores:not([hidden]){display:grid;gap:.18rem;border-top:1px solid #3c5264;padding-top:.45rem;font-size:.8rem}
+.binary-grid .solo-other-scores span{color:#d5e4ef;overflow-wrap:anywhere}
+.binary-grid .solo-other-scores span:first-child{color:#9db6c9;font-weight:720}
