@@ -168,7 +168,8 @@ with sync_playwright() as pw:
     page.get_by_text("TN 1",exact=False).wait_for()
    elif m==43:
     page.get_by_role("button",name="Uruchom próbę").click()
-    assert page.get_by_text("pominięty",exact=False).count()==2
+    for event,t in json.loads(cases[str(m)]["files"]["/evidence/field.json"])["events"]:
+     page.get_by_text(f"{event} · referencja {t} s · pominięty",exact=True).wait_for()
    elif m>=23:
     work=page.get_by_label({23:'Widok ramki',24:'Wybór progu',25:'Kolejność meldunków',26:'Mapa torów',27:'Próbnik kolejki',28:'Inspektor eksportu',29:'Tabela dowodów',30:'Tabela dowodów',31:'Tabela dowodów',32:'Tabela dowodów',33:'Tabela dowodów',34:'Tabela dowodów',35:'Tabela dowodów',36:'Tabela dowodów'}[m])
     before=work.locator('..').inner_text()
