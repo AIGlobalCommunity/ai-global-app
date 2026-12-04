@@ -1,3 +1,134 @@
+window.genesisBudgetWorkbench=function(files,stage){
+ const d=(tag,t)=>{const a=document.createElement(tag);if(t)a.textContent=t;return a};
+ const btn=(t,act)=>{const a=d('button',t);a.type='button';a.onclick=act;return a};
+ const panel=d('section');panel.append(d('h3','Dyspozytornia pomiarów · 3 żetony'));
+ let target=null;panel.setAnswerTarget=input=>{target=input};const enter=value=>{if(target){target.value=value;target.focus()}};
+ const ids=['H1','H2','H3','H4']; const probes=files['02-budzet-proby.csv'].trim().split(/\r?\n/).slice(1).map(l=>l.split(';'));
+ const status=d('p');status.setAttribute('role','status');const spent=stage===1?0:1;let armed=null;
+ if(stage<=2){
+  const tel=files['03-budzet-telemetria.txt']; if(stage===2&&tel)panel.append(d('p',tel));
+  const observation=stage===2&&tel?.match(/próba (P\d): (TAK|NIE)/);
+  const first=observation?probes.find(row=>row[0]===observation[1]):null;
+  const candidates=first?ids.filter((_,i)=>first[i+3]===observation[2]):ids;
+  const rack=d('div');rack.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem';
+  const controls=[];const use=btn('Wstaw wybraną próbę',()=>enter(armed));use.disabled=true;
+  for(const [id,title,cost,...expected] of probes){
+   const card=d('article');card.style.cssText='border:1px solid currentColor;padding:.45rem;overflow-wrap:anywhere';
+   const summary=d('p',ids.map((k,i)=>k+': '+expected[i]).join(' · '));
+   const choose=btn('Wybierz '+id+' · '+cost+' ż.',()=>{
+    armed=id;for(const [k,b] of controls)b.setAttribute('aria-pressed',String(k===id));use.disabled=false;
+    const yes=candidates.filter(k=>expected[ids.indexOf(k)]==='TAK');const no=candidates.filter(k=>expected[ids.indexOf(k)]==='NIE');
+    status.textContent='Plan: '+(spent+Number(cost))+'/3 ż. · przewidywane TAK: '+(yes.join(', ')||'—')+' · NIE: '+(no.join(', ')||'—');
+   });
+   choose.setAttribute('aria-pressed','false');choose.disabled=spent+Number(cost)>3||(first&&id===first[0]);
+   controls.push([id,choose]);card.append(d('h4',id+' · '+title),summary,choose);rack.append(card);
+  }
+  status.textContent='Wykorzystano '+spent+'/3 ż. · Hipotezy: '+candidates.join(', ');
+  panel.append(rack,status,use);
+ }
+ if(stage===3&&files['04-budzet-decyzja.txt']){
+  const box=d('fieldset');box.append(d('legend','Rozpoznanie i decyzja'));
+  for(const file of ['03-budzet-telemetria.txt','04-budzet-decyzja.txt'])if(files[file])box.append(d('p',files[file]));
+  const select=(title,opts)=>{const l=d('label',title+' '),s=d('select');const start=d('option','Wybierz…');start.value='';s.append(start);for(const opt of opts){const o=d('option',opt);o.value=opt;s.append(o);}l.append(s);box.append(l);return s};
+  const cause=select('Hipoteza',ids),action=select('Reakcja',['UZGODNIJ','ZAMROZ','WYCOFAJ','PRZEKAZ']);
+  box.append(btn('Wstaw decyzję',()=>{if(cause.value&&action.value)enter(cause.value+'|'+action.value);else status.textContent='Wybierz hipotezę i reakcję.';}),status);panel.append(box);
+ }
+ return panel;
+};
+
+window.genesisBlindWorkbench=function(files,stage){
+ const el=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
+ const btn=(text,action)=>{const b=el('button',text);b.type='button';b.onclick=action;return b};
+ const rows=path=>(files[path]||'').trim().split(/\r?\n/).slice(1).map(l=>l.split(';'));
+ const panel=el('section');let target=null;
+ panel.setAnswerTarget=input=>{target=input};const insert=value=>{if(target){target.value=value;target.focus()}};
+ const status=el('p');status.setAttribute('role','status');
+ const grid=()=>{const g=el('div');g.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem';return g};
+ if(stage===1){
+  const fields=grid(),chosen=new Set();
+  panel.append(el('h3','Zablokuj politykę przed odsłonięciem'),el('p','Wybierz trzy warunki, które wolno stosować w ocenie próbek.'));
+  for(const [code,description] of rows('01-plan-powtorki.csv')){
+   const chip=btn(code+' · '+description,()=>{if(chosen.has(code))chosen.delete(code);else if(chosen.size<3)chosen.add(code);chip.setAttribute('aria-pressed',String(chosen.has(code)));status.textContent='Wybrane warunki: '+chosen.size+'/3.'});
+   chip.setAttribute('aria-pressed','false');fields.append(chip);
+  }
+  panel.append(fields,btn('Zapisz konfigurację w odpowiedzi',()=>{if(chosen.size!==3){status.textContent='Wybierz dokładnie trzy warunki.';return;}insert([...chosen].sort().join('+'));}));
+ }else if(stage===2){
+  const blind=rows('02-slepa-proba.csv'),fields=grid(),choices=new Map();
+  panel.append(el('h3','Ślepa powtórka'),el('p','Każdej próbce przypisz PASS, HOLD lub UNKNOWN. Brak danych nie jest tym samym co naruszenie.'));
+  for(const [id,scope,chain,sources] of blind){const card=el('fieldset');card.append(el('legend',id+' · '+scope+' · '+chain+' · '+sources));
+   for(const code of ['PASS','HOLD','UNKNOWN']){
+    const opt=el('label'),r=el('input');r.type='radio';r.name='cr010-'+id;r.value=code;
+    r.onchange=()=>{choices.set(id,code);status.textContent='Oceniono '+choices.size+'/'+blind.length+' próbek.'};opt.append(r,el('span',code));card.append(opt);
+   }fields.append(card);
+  }
+  panel.append(fields,btn('Wstaw macierz decyzji',()=>{if(choices.size!==blind.length){status.textContent='Oceń każdą próbkę.';return;}insert([...choices].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([id,result])=>id+'='+result).join(','));}));
+ }else if(stage===3&&files['03-odsloniecie.txt']){
+  const fields=grid(),label=el('label','Testowany warunek '),selection=el('select');const start=el('option','Wybierz…');start.value='';selection.append(start);
+  for(const [id,desc] of rows('01-plan-powtorki.csv')){const o=el('option',id+' · '+desc);o.value=id;selection.append(o);}
+  label.append(selection);
+  panel.append(el('h3','Próba kontrolowana'),el('p',files['03-odsloniecie.txt']),label);
+  for(const code of ['PASS','HOLD','UNKNOWN'])fields.append(btn(code,()=>{if(!selection.value){status.textContent='Wskaż testowany warunek.';return;}insert(code+'|'+selection.value);}));
+  panel.append(fields);
+ }
+ panel.append(status);return panel;
+};
+
+window.genesisArchiveWorkbench=function(files,stage){
+ const e=(tag,t)=>{const a=document.createElement(tag);if(t)a.textContent=t;return a;};
+ const b=(t,f)=>{const a=e('button',t);a.type='button';a.onclick=f;return a;};
+ const csv=p=>files[p]?.trim().split(/\r?\n/).slice(1).map(l=>l.split(';'))||[];
+ const tiles=csv('02-certyfikat-puzzle.csv'), idx=csv('03-certyfikat-indeks.csv');
+ const panel=e('section'); panel.append(e('h3','Pracownia rekonstrukcji certyfikatów'));
+ let target=null;panel.setAnswerTarget=i=>{target=i};
+ const send=v=>{if(target){target.value=v;target.focus();}};
+ const label=r=>r[0]+' · '+r[1]+' | '+r[2]+' · '+r[3];
+ const status=e('p');status.setAttribute('role','status');
+ if(stage===1){
+  const board=e('ol'),bank=e('div'),placed=[];
+  board.setAttribute('aria-label','Złożony odpis');
+  board.style.cssText='min-height:3rem;border:1px dashed currentColor;overflow-wrap:anywhere';
+  bank.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.4rem';
+  const use=b('Wstaw kolejność do odpowiedzi',()=>send(placed.map(r=>r[0]).join('>')));
+  function draw(){
+   board.replaceChildren();bank.replaceChildren();let splits=0;
+   placed.forEach((r,i)=>{
+    const li=e('li',label(r)+' ');
+    if((i===0&&r[1]!=='START')||(i>0&&placed[i-1][2]!==r[1])||(i===4&&r[2]!=='KONIEC'))splits++;
+    const up=b('Przesuń '+r[0]+' wyżej',()=>{[placed[i-1],placed[i]]=[placed[i],placed[i-1]];draw()});up.disabled=i===0;
+    li.append(up,b('Usuń '+r[0],()=>{placed.splice(i,1);draw();}));board.append(li);
+   });
+   tiles.filter(r=>!placed.includes(r)).forEach(r=>{
+    const card=b(label(r),()=>put(r));card.draggable=true;
+    card.ondragstart=ev=>ev.dataTransfer.setData('text/plain',r[0]);bank.append(card);
+   });
+   status.textContent='Płytki: '+placed.length+'/5 · Niezgodne szwy: '+splits;
+   use.disabled=placed.length!==5;
+  }
+  function put(r){if(r&&placed.length<5&&!placed.includes(r)){placed.push(r);draw();}}
+  board.ondragover=ev=>ev.preventDefault();
+  board.ondrop=ev=>{ev.preventDefault();put(tiles.find(r=>r[0]===ev.dataTransfer.getData('text/plain')));};
+  panel.append(e('p','Klikaj płytki lub przeciągaj je na listę. Kolejność możesz zmienić przyciskami.'),bank,board,status,b('Wyczyść planszę',()=>{placed.length=0;draw();}),use);draw();
+ }else if(stage===2){
+  const selectTile=e('select'),selectIndex=e('select');
+  for(const [ctrl,title] of [[selectTile,'Płytka do uzupełnienia'],[selectIndex,'Rekord niezależnego indeksu']]){
+   const opening=e('option','Wybierz…');opening.value='';ctrl.append(opening);
+   const l=e('label',title+' ');l.append(ctrl);panel.append(l);
+  }
+  tiles.forEach((r,i)=>{const o=e('option',label(r));o.value=String(i);selectTile.append(o)});
+  idx.forEach((r,i)=>{const o=e('option',label(r)+' · '+r[4]);o.value=String(i);selectIndex.append(o)});
+  panel.append(status,b('Wstaw rekonstrukcję do odpowiedzi',()=>{
+   if(selectTile.value===''||selectIndex.value===''){status.textContent='Wybierz płytkę i rekord indeksu.';return;}
+   send(tiles[Number(selectTile.value)][0]+'|'+idx[Number(selectIndex.value)][3]);
+  }));
+ }else if(stage===3&&files['04-certyfikat-odbior.txt']){
+  const v=e('input');v.type='text';v.autocomplete='off';v.maxLength=20;
+  const l=e('label','Odzyskana wartość ');l.append(v);
+  const decide=code=>{if(!v.value.trim()){status.textContent='Wpisz odzyskaną wartość.';return;}send(code+'|'+v.value.trim().toUpperCase());};
+  panel.append(e('p',files['04-certyfikat-odbior.txt']),l,b('Archiwizuj',()=>decide('ARCHIWIZUJ')),b('Wstrzymaj',()=>decide('WSTRZYMAJ')),status);
+ }
+ return panel;
+};
+
 window.genesisDedupWorkbench=function(files,stage){
  const e=(tag,txt)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;return a};
  const btn=(txt,fn)=>{const a=e('button',txt);a.type='button';a.onclick=fn;return a};
@@ -234,6 +365,9 @@ window.genesisClockWorkbench=function(csv){
  panel.append(explain,selector,measure,button,output);return panel
 };
 window.genesisManifestInspector=function(files,stage,solvedPacks){
+ if(files['02-budzet-proby.csv'])return window.genesisBudgetWorkbench(files,stage??1);
+ if(files['01-plan-powtorki.csv'])return window.genesisBlindWorkbench(files,stage??1);
+ if(files['02-certyfikat-puzzle.csv'])return window.genesisArchiveWorkbench(files,stage??1);
  if(files['02-eksport-lewy.csv'])return window.genesisDedupWorkbench(files,stage??1);
  if(files['02-rejestr-ciaglosci.csv'])return window.genesisContinuityWorkbench(files,stage??1);
  if(files['02-stol-audytowy.csv'])return window.genesisFullEvidence(files,stage??1,solvedPacks);
