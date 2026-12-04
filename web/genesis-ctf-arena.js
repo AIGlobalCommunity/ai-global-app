@@ -663,7 +663,7 @@ async function submitArenaAnswer(name,data){
  if(!String(data.answer).trim())return {invalid:true};
  const scope=['multi',eventId,snapshot.team,snapshot.me,data.mission,name,data.stage??'flag'].join(':');
  const result=await genesisAnswerAttempt(scope,String(data.answer).trim(),request=>call(name,{...data,request}));
- genesisAnswerFeedback(result,result.accepted,name==='flag'?'flaga':'odpowiedź');
+ genesisAnswerFeedback(result,result.accepted,name==='flag'?'multi-flag':'multi-stage');
  await refresh();
  return result;
 }

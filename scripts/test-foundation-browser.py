@@ -224,7 +224,11 @@ with sync_playwright() as pw:
     for wrong in range(1,5):
      lab.get_by_label('Pierwsza',exact=True).check()
      lab.get_by_role('button',name='Sprawdź decyzję').click()
-     page.locator('.genesis-answer-feedback[data-verdict="wrong"]').get_by_text('Błędna odpowiedź · −350 pkt',exact=False).wait_for()
+     loss=page.locator('.genesis-answer-feedback[data-verdict="wrong"][data-impact="loss"]')
+     loss.locator('.genesis-feedback-points').get_by_text('−350 pkt',exact=True).wait_for()
+     loss.get_by_text('Błędna odpowiedź',exact=True).wait_for()
+     loss.get_by_text('Kara za błędną odpowiedź: 35% wartości misji.',exact=True).wait_for()
+     assert loss.locator('.genesis-feedback-points').evaluate('(e)=>getComputedStyle(e).color')=='rgb(255, 175, 183)'
      page.get_by_role('button',name='Zamknij komunikat o wyniku').click()
      lab.get_by_text(f'Wynik misji: {-350*wrong} pkt',exact=False).wait_for()
     page.locator('#solo-ranking').get_by_text('-1400 pkt',exact=False).wait_for()
@@ -234,9 +238,23 @@ with sync_playwright() as pw:
     page.wait_for_function('(step)=>document.querySelector(".binary-dialog:not([hidden])").textContent.includes("ukończone etapy "+step+"/3")',arg=_+1)
     banner=page.locator('.genesis-answer-feedback[data-verdict="correct"]')
     expected='+1000 pkt' if _==2 else '0 pkt'
-    assert expected.replace(' ','') in ''.join(banner.inner_text().split())
+    assert expected.replace(' ','')==''.join(banner.locator('.genesis-feedback-points').inner_text().split())
+    assert banner.get_attribute('data-impact')==('gain' if _==2 else 'none')
+    banner.get_by_text('Punkty za ukończenie misji.' if _==2 else 'Etap zaliczony. Punkty otrzymasz po ukończeniu misji.',exact=True).wait_for()
+    if _==2: assert banner.locator('.genesis-feedback-points').evaluate('(e)=>getComputedStyle(e).color')=='rgb(145, 255, 199)'
     banner.get_by_role('button',name='Zamknij komunikat o wyniku').click()
    lab.get_by_text('Zweryfikowana decyzja').wait_for()
+  page.evaluate("genesisAnswerFeedback({scoreDelta:0,attemptsRemaining:0,burned:true},false,'multi-flag')")
+  burn=page.locator('.genesis-answer-feedback[data-verdict="wrong"][data-impact="none"]')
+  burn.get_by_text('Błędna flaga',exact=True).wait_for()
+  burn.get_by_text('Trzeci błąd. Misja spalona, zdobyte punkty zostają.',exact=True).wait_for()
+  burn.get_by_text('Pozostałe próby drużyny: 0/3',exact=True).wait_for()
+  assert burn.evaluate('(e)=>e.getBoundingClientRect().width <= innerWidth')
+  page.evaluate("genesisAnswerFeedback({scoreDelta:250},true,'campaign-stage')")
+  bonus=page.locator('.genesis-answer-feedback[data-verdict="correct"][data-impact="gain"]')
+  bonus.get_by_text('+250 pkt',exact=True).wait_for()
+  bonus.get_by_text('Punkty za zaliczenie etapu.',exact=True).wait_for()
+  bonus.get_by_role('button',name='Zamknij komunikat o wyniku').click()
   if w==1440:
    stage_rows=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
    nice=json.loads(Path('web/genesis-nice-official.json').read_text())
