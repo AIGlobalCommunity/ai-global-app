@@ -169,9 +169,9 @@ with sync_playwright() as pw:
    if m==51:
     page.locator(".chronicle-chapter").filter(has_text="Ocena zabezpieczeń i decyzje operacyjne").click()
     covers=page.locator('#campaign-map .chronicle-node img.genesis-op-cover')
-    assert covers.count()==15
-    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.src)')))==15
-    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==15
+    assert covers.count()==17
+    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.src)')))==17
+    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==17
    if m>=13:
     tile=page.locator('#campaign-map .chronicle-node').filter(has_text=f'OP {m:03}')
     level=tile.locator('.mission-difficulty').get_attribute('data-level')
