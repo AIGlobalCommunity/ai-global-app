@@ -118,3 +118,43 @@ const allEcsf=new Set(ecsf.roles.flatMap(role=>['tasks','skills','knowledge'].fl
 assert.deepEqual(new Set(curriculum.missions.flatMap(r=>r[1].concat(r[3]||[]))),new Set(allNice));
 assert.deepEqual(new Set(curriculum.missions.flatMap(r=>r[2].map(i=>curriculum.ecsf[i][0]))),allEcsf);
 assert.equal(curriculum.assessmentMaterials.length,curriculum.chapters.length);
+
+
+// Direct command tests independent of the browser and RPC mocks.
+const labCases=JSON.parse(file('scripts/fixtures/recovery-cases.json'));
+let lastEvent, output;
+const labVM={window:{},document:{dispatchEvent:event=>{lastEvent=event.detail}},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail}}};
+runInNewContext(file('web/genesis-assurance-labs.js'),labVM);
+const execLab=(cmd,m,stage,args)=>{
+  const item=labCases[String(m)];
+  const visible={...item.files,...(stage>=2?item.stage2:{}),...(stage>=3?item.stage3:{})};
+  lastEvent=null;
+  labVM.window.genesisAssuranceCommand(cmd,m,args,p=>{if(!(p in visible))throw Error('Stage file locked');return visible[p]},v=>{output=v});
+  return lastEvent.assuranceRows;
+};
+const rank=execLab('patchrank',74,1,['/evidence/assets.csv','/evidence/findings.csv']);
+assert.equal(rank.length,6);
+assert.equal(rank.filter(r=>r.pass).length,4);
+assert.equal(rank.find(r=>r.id==='F1').measurements[0][1],38);
+assert.equal(execLab('patchrank',74,1,['/evidence/assets.csv','/evidence/findings.csv','F1']).length,1);
+assert.throws(()=>execLab('patchrank',75,1,[]),/OP74/);
+assert.throws(()=>execLab('patchplan',74,1,['/evidence/patch-options.csv','F1','40']),/locked/);
+const pairs=execLab('patchplan',74,2,['/evidence/patch-options.csv','F1','40']);
+assert.equal(pairs.length,15);
+const best=pairs.filter(r=>r.pass).sort((a,b)=>b.measurements[1][1]-a.measurements[1][1]||a.measurements[0][1]-b.measurements[0][1])[0];
+assert.equal(best.id,'P2 | P3');
+assert.equal(best.measurements[0][1],39);
+assert.equal(best.measurements[1][1],53);
+const observations=execLab('controlaudit',75,1,['/evidence/scenarios.csv','/evidence/observations.csv']);
+assert.equal(observations.length,4);
+assert.equal(observations.filter(r=>r.text.includes('wykluczony')).length,2);
+assert.equal(execLab('controlaudit',75,1,['/evidence/scenarios.csv','/evidence/observations.csv','Q01']).length,1);
+assert.throws(()=>execLab('auditvoices',75,1,['/evidence/samples.csv','Q01']),/locked/);
+const assessors=execLab('auditvoices',75,2,['/evidence/samples.csv','Q01']);
+assert.equal(assessors.length,2);
+assert.equal(assessors.filter(r=>!r.pass).length,1);
+assert.throws(()=>execLab('auditvoices',75,2,['/evidence/retest.csv','Q01']),/locked/);
+const retest=execLab('auditvoices',75,3,['/evidence/retest.csv','Q01']);
+assert.equal(retest.length,2);
+assert.equal(retest.filter(r=>r.pass).length,1);
+console.log('PASS: OP074–075 direct console tests, stage file isolation and independent evidence.');
