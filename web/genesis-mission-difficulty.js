@@ -1,0 +1,33 @@
+(() => {
+ 'use strict';
+ // Training difficulty is editorial metadata only. It never sets rewards or penalties.
+ // Index = operation number (0 is unused). Add a reviewed level when releasing a mission.
+ const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9]);
+ const reasons = Object.freeze({
+  "62": "Dobór minimalnego zestawu dowodów pod ograniczenia ujawnienia i ponowna ocena po korekcie.",
+  "63": "Weryfikacja jawnych progów umowy na próbkach szczytowych i po ponownej próbie.",
+  "64": "Rozpoznanie paradoksu agregacji, porównanie przy stałych wagach i korekta mianownika.",
+  "65": "Połączenie bramek i kosztów ofert z doborem kontroli i oceną dowodów odbiorowych.",
+  "66": "Wyprowadzenie RTO i RPO z BIA, wyznaczenie ścieżki krytycznej i ocena prób odtworzenia.",
+  "67": "Rekonstrukcja osi czasu, odróżnienie obserwacji od wpływu i aktualizacja raportu.",
+  "68": "Dobór wykonalnej kolejności modułów z zależnościami i ocena ważności dowodów kwalifikacyjnych.",
+  "69": "Uzgodnienie zegarów i granic dzierżawy, sprawdzenie podpisów i odróżnienie sesji od osoby.",
+  "70": "Porównanie par pytań dla czterech hipotez w limicie czasu i kosztu oraz ocena brakującego sygnału.",
+  "71": "Ustalenie wartości informacji przed różnymi terminami i dobór niezależnych źródeł do decyzji.",
+  "72": "Powiązanie alarmów z oknami prac, rozpoznanie zależnych źródeł i korekta meldunku po protokole.",
+  "73": "Odtworzenie zmian stanu z kontraktu i śladu, projekt testów rozróżniających usterki oraz ocena poprawki."
+});
+ const levelFor = mission => {
+  const id = Number(mission);
+  return Number.isInteger(id) && Number.isInteger(levels[id]) && levels[id]>=1 && levels[id]<=10 ? levels[id] : null;
+ };
+ function render(node,mission,{category=false}={}) {
+  const value = levelFor(mission);
+  node.textContent = value === null ? 'TRUDNOŚĆ: NIEOCENIONA' : 'TRUDNOŚĆ '+value+'/10'+(category?' · '+(value>=7?'ZAAWANSOWANY':value>=5?'ŚREDNIOZAAWANSOWANY':'PODSTAWOWY'):'');
+  if(value===null) delete node.dataset.level;
+  else node.dataset.level=String(value);
+  node.title=reasons[Number(mission)]||'';
+  return value;
+ }
+ window.GenesisMissionDifficulty=Object.freeze({levelFor,render});
+})();

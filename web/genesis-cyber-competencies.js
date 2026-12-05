@@ -323,6 +323,7 @@ for(const id of missions.filter(id=>chapterOf(id)===selected)){
   cover.onerror=()=>{cover.onerror=null;cover.src='./assets/arena2035/command.png'};
  }
  card.append(cover,el('small',op),el('strong',catalog[id]?.[0]||op),el('span',solved?'✓ Ukończona · Powtórz':locked?'Zablokowana · najpierw OP '+String(next).padStart(3,'0'):'Rozpocznij misję'));
+ const rating=el('div',undefined,'mission-difficulty');window.GenesisMissionDifficulty.render(rating,id);card.insertBefore(rating,card.lastChild);
  card.onclick=()=>window.genesisOpenMission(id,{role:activeCareer.role,framework:activeCareer.framework});
  grid.append(card);
 }

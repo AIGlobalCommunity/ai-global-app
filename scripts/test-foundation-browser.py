@@ -154,6 +154,11 @@ with sync_playwright() as pw:
    assert not any(word in page.locator('body').inner_text().lower() for word in ('świadczen','rozporządze','równoważn'))
    page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.get_by_role('button',name='Rozpocznij szkolenie',exact=True).click()
+  assert page.evaluate("""async () => {
+    const {released}=await (await fetch('./genesis-cyber-curriculum.json')).json();
+    return Array.from({length:released},(_,i)=>window.GenesisMissionDifficulty.levelFor(i+1))
+      .every(n=>Number.isInteger(n)&&n>=1&&n<=10);
+  }""")
   for m in range(1,74):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Shadow Network").click()
@@ -164,7 +169,16 @@ with sync_playwright() as pw:
     assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.src)')))==15
     assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==15
    if m>=13:
-    page.locator('.chronicle-node').filter(has_text=f'OP {m:03}').click()
+    tile=page.locator('#campaign-map .chronicle-node').filter(has_text=f'OP {m:03}')
+    level=tile.locator('.mission-difficulty').get_attribute('data-level')
+    assert level and 1<=int(level)<=10
+    assert f'TRUDNOŚĆ {level}/10' in tile.locator('.mission-difficulty').inner_text()
+    assert tile.locator('.chronicle-scale i.lit').count()==int(level)
+    tile.click()
+    badge=page.locator('#mission-difficulty')
+    badge.wait_for(state='visible')
+    assert badge.get_attribute('data-level')==level
+    assert f'TRUDNOŚĆ {level}/10' in badge.inner_text()
    else: page.evaluate('(m)=>window.genesisOpenMission(m)',m)
    if m==1:
     page.reload()
@@ -498,7 +512,9 @@ with sync_playwright() as pw:
      for m in sorted(ids):
       chapter=1+(m-1)//25
       page.locator('#career-training .chronicle-chapter').filter(has_text=f'CHAPTER {chapter:02}').click()
-      page.locator('#career-training .chronicle-node').filter(has_text=f'OP {m:03}').click()
+      tile=page.locator('#career-training .chronicle-node').filter(has_text=f'OP {m:03}')
+      assert tile.locator('.mission-difficulty').get_attribute('data-level')==str(page.evaluate('(m)=>GenesisMissionDifficulty.levelFor(m)',m))
+      tile.click()
       page.locator('#lab [data-copy-allowed] small').filter(has_text=f'OP{m} ·').wait_for()
       page.locator('#mission-close').click()
       tested.add(m)
