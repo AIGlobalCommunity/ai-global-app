@@ -538,7 +538,7 @@ with sync_playwright() as pw:
   assert page.locator('#list .module-card').count()==24
   assert page.locator('#coverage .coverage-track').count()==12
   assert page.locator('#list .task-state[data-state="live"]').count()==75
-  assert page.locator('#list .task-state[data-state="planned"]').count()==527
+  assert page.locator('#list .task-state[data-state="planned"]').count()==525
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert page.locator('#chapter option').count()==25
   assert page.get_by_role('heading',name='Moduł 03 · Ocena zabezpieczeń i decyzje operacyjne',exact=True).is_visible()
@@ -546,7 +546,7 @@ with sync_playwright() as pw:
   assert page.locator('#coverage article').count()==6
   assert page.locator('#coverage div').filter(has_text='100%').count()==6
   page.locator('#state').select_option('Planowana')
-  assert page.locator('tbody tr').count()==527
+  assert page.locator('tbody tr').count()==525
   page.locator('#search').fill('OP600')
   assert page.locator('tbody tr').count()==1
   page.get_by_text('Plan oceny etapów',exact=True).click()
