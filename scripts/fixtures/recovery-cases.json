@@ -1175,5 +1175,95 @@
       "/evidence/restore.csv": "id,independent,hash_match,source,receipt,minutes\nF78-4-1,YES,YES,RO,SIGNED,10\nF78-4-2,YES,YES,RO,SIGNED,11\nF78-4-3,NO,YES,RO,SIGNED,12\nF78-4-4,YES,NO,RO,SIGNED,13\nF78-4-5,YES,YES,RW,SIGNED,14\nF78-4-6,YES,YES,RO,DRAFT,15",
       "/evidence/rules-4.txt": "Wybierz próby independent=YES, hash_match=YES, source=RO, receipt=SIGNED. Zsumuj minutes."
     }
+  },
+  "79": {
+    "files": {
+      "/evidence/brief-1.txt": "Wybierz identyfikator źródła zgodnego z nakazem i potwierdzoną blokadą zapisu.",
+      "/evidence/1-records.txt": "device | mode | serial\n8364378BA5-1-1 | RO | SN-242\n8364378BA5-1-2 | RO | SN-381\n8364378BA5-1-3 | RW | SN-381",
+      "/evidence/1-reference.txt": "Nakaz obejmuje wyłącznie nośnik SN-381. Blokada zapisu musi działać."
+    },
+    "review": "Porównaj zapis źródłowy z niezależnym dokumentem odniesienia i udokumentuj ograniczenia wniosku.",
+    "stage2": {
+      "/evidence/brief-2.txt": "Odtwórz kolejność segmentów. Format ID|ID|ID|liczba_bajtów.",
+      "/evidence/2-records.txt": "extent | first_byte | length\n8364378BA5-2-1 | 373 | 42\n8364378BA5-2-2 | 415 | 218\n8364378BA5-2-3 | 0 | 373",
+      "/evidence/2-reference.txt": "Eksport obejmuje trzy kolejne zakresy. Zgłoś ID w kolejności od początku obrazu i łączną długość."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "W konsoli użyj sha256sum dla kopii. Oddaj ID zgodnej kopii i jej pełny skrót w formacie ID|SHA256.",
+      "/evidence/3-records.txt": "Pliki kandydatów (treść UTF-8 bez końcowego znaku nowej linii):\n8364378BA5-3-1.img\n8364378BA5-3-2.img\n8364378BA5-3-3.img",
+      "/evidence/3-reference.txt": "Protokół źródła: SHA-256 153338e26dff70cc3cdf5b6c454c38f47233f3e1bd3fd35950739540f29c4ab5",
+      "/evidence/8364378BA5-3-1.img": "SOURCE/8364378BA5/352-1",
+      "/evidence/8364378BA5-3-2.img": "SOURCE/8364378BA5/352",
+      "/evidence/8364378BA5-3-3.img": "SOURCE/8364378BA5/352-3"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Które pokwitowanie można dołączyć do dziennika wydania? Podaj ID.",
+      "/evidence/4-records.txt": "receipt | verified_copy | source_sealed | holder_signed\n8364378BA5-4-1 | YES | YES | YES\n8364378BA5-4-2 | YES | NO | YES\n8364378BA5-4-3 | YES | YES | NO",
+      "/evidence/4-reference.txt": "Polityka odbioru wymaga potwierdzenia kopii, zaplombowania źródła i podpisu depozytariusza."
+    },
+    "answers": [
+      "8364378BA5-1-2",
+      "8364378BA5-2-3|8364378BA5-2-1|8364378BA5-2-2|633",
+      "8364378BA5-3-2|153338e26dff70cc3cdf5b6c454c38f47233f3e1bd3fd35950739540f29c4ab5",
+      "8364378BA5-4-1"
+    ]
+  },
+  "80": {
+    "files": {
+      "/evidence/brief-1.txt": "Skalibruj oba sensory. Podaj offset pierwszego i drugiego w kolejności raportu, oddzielone |.",
+      "/evidence/1-records.txt": "sensor | local_seconds | event\nB3D88944D4-1-1 | 627 | heartbeat\nB3D88944D4-1-2 | 623 | heartbeat",
+      "/evidence/1-reference.txt": "Wzorzec obu impulsów UTC: 438 sekund od początku dyżuru. Offset = lokalny minus UTC."
+    },
+    "review": "Porównaj zapis źródłowy z niezależnym dokumentem odniesienia i udokumentuj ograniczenia wniosku.",
+    "stage2": {
+      "/evidence/brief-2.txt": "Ułóż trzy identyfikatory według skorygowanego czasu, najwcześniejszy pierwszy. Format ID|ID|ID.",
+      "/evidence/2-records.txt": "event | clock | seconds\nB3D88944D4-2-1 | A | 386\nB3D88944D4-2-2 | B | 406\nB3D88944D4-2-3 | UTC | 370",
+      "/evidence/2-reference.txt": "A wyprzedza UTC o 17 s. B wyprzedza UTC o 38 s. Zdarzenia pochodzą z jednego okna obserwacji."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Powiąż połączenie z właściwą instancją procesu. Podaj ID próbki i tick uruchomienia jako ID|tick.",
+      "/evidence/3-records.txt": "capture | process_id | start_tick\nB3D88944D4-3-1 | 282 | 132\nB3D88944D4-3-2 | 281 | 133\nB3D88944D4-3-3 | 281 | 132",
+      "/evidence/3-reference.txt": "Próbka połączenia: PID=281, start_tick=132. System ponownie wykorzystuje numery procesów."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Wybierz minimalną dopuszczalną próbkę do utrwalenia. Podaj ID|numer_zgody (z prefiksem A-).",
+      "/evidence/4-records.txt": "capture | segment | content | approval\nB3D88944D4-4-1 | BRAVO | META | A-431\nB3D88944D4-4-2 | ALFA | BODY | A-431\nB3D88944D4-4-3 | ALFA | META | A-431",
+      "/evidence/4-reference.txt": "Zgoda dyżurnego A-431 obejmuje metadane segmentu ALFA. Treści komunikacji pozostają poza zakresem."
+    },
+    "answers": [
+      "189|185",
+      "B3D88944D4-2-2|B3D88944D4-2-1|B3D88944D4-2-3",
+      "B3D88944D4-3-3|132",
+      "B3D88944D4-4-3|A-431"
+    ]
+  },
+  "81": {
+    "files": {
+      "/evidence/brief-1.txt": "Podaj offset bajtowy pierwszego sektora i długość odczytu w bajtach. Format offset|długość.",
+      "/evidence/1-records.txt": "Zakres nakazu LBA: od 348 do 500 włącznie.",
+      "/evidence/1-reference.txt": "Nośnik 35E4AAA17C: sektor logiczny 512 B, sektor fizyczny 4096 B. Obrazowanie adresowane logicznie."
+    },
+    "review": "Porównaj zapis źródłowy z niezależnym dokumentem odniesienia i udokumentuj ograniczenia wniosku.",
+    "stage2": {
+      "/evidence/brief-2.txt": "Podaj pierwszy brakujący LBA, ostatni brakujący LBA i liczbę brakujących sektorów. Oddziel |.",
+      "/evidence/2-records.txt": "pass | first_LBA | last_LBA_inclusive\n35E4AAA17C-2-1 | 327 | 565\n35E4AAA17C-2-2 | 792 | 807",
+      "/evidence/2-reference.txt": "Zakres docelowy zaczyna się na 327 i kończy na 807. Udokumentuj nieprzeczytany przedział przed próbą ponowną."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Podaj ID bezpiecznej próby i liczbę wciąż nieodczytanych sektorów jako ID|liczba.",
+      "/evidence/3-records.txt": "retry | unreadable_before | recovered | writeblock\n35E4AAA17C-3-1 | 301 | 301 | OFF\n35E4AAA17C-3-2 | 301 | 301 | OFF\n35E4AAA17C-3-3 | 301 | 131 | ON",
+      "/evidence/3-reference.txt": "Protokół dopuszcza wyłącznie próbę z aktywnym blokerem. Odzyskany sektor liczy się raz."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Zaklasyfikuj obraz i podaj ile bajtów raport musi oznaczyć jako zastępcze. Format decyzja|bajty.",
+      "/evidence/4-records.txt": "Raport obrazu 35E4AAA17C: długość 293888 B. Odczytane sektory: 424. Zastąpione zerami: 150. Skrót obrazu po zapisie i po odczycie zgodny.",
+      "/evidence/4-reference.txt": "Decyzje: COMPLETE gdy odczytano każdy sektor, PARTIAL gdy udokumentowano wypełnienie, REJECT gdy odczyt kontrolny różni się od zapisu."
+    },
+    "answers": [
+      "178176|78336",
+      "566|791|226",
+      "35E4AAA17C-3-3|170",
+      "PARTIAL|76800"
+    ]
   }
 }

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  for w in (360,768,1440):
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages=dict.fromkeys(range(1,79),0)
+  stages=dict.fromkeys(range(1,82),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   binary_steps={i:0 for i in range(1,4)}
   binary_wrong=dict.fromkeys(binary_steps,0)
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
    elif fn=='genesis_single_access':
     assert a=={}
     d={'owned':True,'balance':12,'expires_at':'2099-01-01T00:00:00Z'}
-   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':78,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':81,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     return Array.from({length:released},(_,i)=>window.GenesisMissionDifficulty.levelFor(i+1))
       .every(n=>Number.isInteger(n)&&n>=1&&n<=10);
   }""")
-  for m in range(1,79):
+  for m in range(1,82):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Bezpieczeństwo infrastruktury i weryfikacja zmian").click()
    if m==51:
@@ -175,8 +175,8 @@ with sync_playwright() as pw:
    if m==76:
     page.locator('#campaign-map .chronicle-chapter').nth(3).click()
     covers=page.locator('#campaign-map .chronicle-node img.genesis-op-cover')
-    assert covers.count()==3
-    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==3
+    assert covers.count()==6
+    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==6
    if m>=13:
     tile=page.locator('#campaign-map .chronicle-node').filter(has_text=f'OP {m:03}')
     level=tile.locator('.mission-difficulty').get_attribute('data-level')
@@ -196,7 +196,7 @@ with sync_playwright() as pw:
    tracking=page.locator('#mission-competencies .competency-tracking > summary')
    tracking.wait_for()
    visual=page.locator('#genesis-op-visual')
-   if 59<=m<=78:
+   if 59<=m<=81:
     assert visual.is_visible()
     assert visual.locator('small').inner_text()==f'LABORATORIUM / OP {m:03}'
     assert visual.locator('img').evaluate('(img)=>img.decode().then(()=>img.naturalWidth)')==800
@@ -212,7 +212,9 @@ with sync_playwright() as pw:
     page.get_by_text('Kopiowanie zablokowane. Zapisano -10 pkt.',exact=False).wait_for()
     assert copy_events[-1]==m
     page.evaluate('getSelection().removeAllRanges()')
-   if m>=76:
+   if m>=79:
+    assert ('7 mapowań' if m==79 else '6 mapowań') in tracking.inner_text()
+   elif m>=76:
     assert '13 mapowań' in tracking.inner_text()
    else: assert ('6 mapowań' if m in (1,29,35,41,42,56,57,58,74) else '5 mapowań' if m in (30,31,32,34,36,37,38,39,40,43,46,65,66,67) else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    if m==1 and w==360:
@@ -265,6 +267,15 @@ with sync_playwright() as pw:
     page.get_by_role("button",name="Uruchom próbę").click()
     for event,t in json.loads(cases[str(m)]["files"]["/evidence/field.json"])["events"]:
      page.get_by_text(f"{event} · referencja {t} s · pominięty",exact=True).wait_for()
+   elif m>=79:
+    shell=page.locator('#cmd')
+    for command in ('scan','connect archive'):
+     shell.fill(command);shell.press('Enter')
+    page.get_by_role('button',name='Materiał',exact=True).click()
+    assert shell.input_value()=='cat /evidence/1-records.txt'
+    shell.press('Enter')
+    assert cases[str(m)]['files']['/evidence/1-records.txt'].splitlines()[0] in page.locator('#output').inner_text()
+    page.get_by_role('heading',name='Cel ćwiczenia',exact=True).wait_for()
    elif m>=44:
     page.get_by_role('button',name='Przejdź do konsoli').click()
     shell=page.locator('#cmd')
@@ -349,7 +360,7 @@ with sync_playwright() as pw:
        shell.fill('cat '+key)
        shell.press('Enter')
        assert cases[str(m)]['stage'+str(step)][key].split('\n')[0] in page.locator('#output').inner_text()
-       if m>=76:
+       if 76<=m<=78:
         if step==(2 if m==78 else 3):
          manifest=cases[str(m)]['stage'+str(step)][key]
          artifact=next(row.split(',')[1] for row in manifest.splitlines()[1:] if row.split(',')[2]=='0'*64)
@@ -552,14 +563,14 @@ with sync_playwright() as pw:
       page.locator('#lab [data-copy-allowed] small').filter(has_text=f'OP{m} ·').wait_for()
       page.locator('#mission-close').click()
       tested.add(m)
-    assert tested==set(range(1,79)),(framework,tested)
+    assert tested==set(range(1,82)),(framework,tested)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html#katalog')
   page.get_by_role('heading',name='Katalog 600 zadań praktycznych i mapa kompetencji').wait_for()
   page.get_by_text('Widoczne zadania: 600 / 600').wait_for()
   assert page.locator('#list .module-card').count()==24
   assert page.locator('#coverage .coverage-track').count()==12
-  assert page.locator('#list .task-state[data-state="live"]').count()==78
-  assert page.locator('#list .task-state[data-state="planned"]').count()==522
+  assert page.locator('#list .task-state[data-state="live"]').count()==81
+  assert page.locator('#list .task-state[data-state="planned"]').count()==519
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert page.locator('#chapter option').count()==25
   assert page.get_by_role('heading',name='Moduł 03 · Ocena zabezpieczeń i decyzje operacyjne',exact=True).is_visible()
@@ -567,7 +578,7 @@ with sync_playwright() as pw:
   assert page.locator('#coverage article').count()==6
   assert page.locator('#coverage div').filter(has_text='100%').count()==6
   page.locator('#state').select_option('Planowana')
-  assert page.locator('tbody tr').count()==522
+  assert page.locator('tbody tr').count()==519
   page.locator('#search').fill('OP600')
   assert page.locator('tbody tr').count()==1
   page.get_by_text('Plan oceny etapów',exact=True).click()
@@ -581,5 +592,5 @@ with sync_playwright() as pw:
    assert 'OP600' in csv and 'OP599' not in csv
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
-  print(w,'PASS OP001–OP078')
+  print(w,'PASS OP001–OP081')
   page.close()
