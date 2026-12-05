@@ -47,6 +47,39 @@
     contrast:[60,2,'Sprzeczności z podpisanym pomiarem'],
     incidence:[61,1,'Alarmy na tysiąc żądań']
   };
+  const notebooks = {
+    59: [
+      ['Biurko redaktora', 'Dwie redakcje mogą cytować tego samego obserwatora. Wybierz sektor z wieloma meldunkami i ręcznie odtwórz drogę jednego z nich od report przez origin do lineage. Porównaj liczbę publikacji z liczbą rodzin zwróconą przez lineage.'],
+      ['Odwołanie od alarmu', 'Znajdź korektę o nieważnym podpisie oraz ważną korektę dotyczącą innego sektora. Wyjaśnij, dlaczego żadna nie zmienia Twojej oceny. Następnie ustal, które przedruki tracą moc po właściwym wycofaniu.'],
+      ['Meldunek na zmianę', 'Wskaż źródło rozstrzygające o utrzymaniu lub zmianie poziomu alarmu. W dwóch zdaniach przekaż następcy, co wiadomo oraz jaka nowa informacja zmieniłaby decyzję.']
+    ],
+    60: [
+      ['Spór przy konsoli', 'Zespół integracji podejrzewa synchronizację (SYNC), operator ręczny transfer (MANUAL), a SOC rozważa ponowne przetworzenie zapisu (REPLAY) lub pracę usługi (SERVICE). Jedynka oznacza obecność cechy, zero jej brak. Zapisz swój pierwszy typ, zanim obejrzysz raport contrast.'],
+      ['Projekt próby', 'Rozpisz przewidywania obu finalistek dla każdego dostępnego pomiaru. Wskaż tani test, który niczego nie rozstrzyga, i droższy test rozstrzygający. Wyjaśnij, dlaczego wybrana próba ma większą wartość niż potwierdzenie pierwszej intuicji.'],
+      ['Przegląd kontrdowodu', 'Porównaj podpisany wynik z wcześniejszą pogłoską o tym samym sygnale. Wskaż, jaki pojedynczy wynik odwróciłby rozstrzygnięcie, oraz które elementy raportu nadal opierają się tylko na relacji operatora.']
+    ],
+    61: [
+      ['Odprawa dyżuru', 'Najpierw porównaj surowe liczby alarmów, potem ruch. Ręcznie sprawdź jeden wskaźnik z incidence i wyjaśnij, dlaczego średnia wskaźników z nierównych okien może prowadzić do innego wyniku niż iloraz sum.'],
+      ['Selekcja alarmów', 'Uzgodnij całkowitą liczbę alarmów w próbce sektora z trzema grupami: potwierdzone, ćwiczebne i duplikaty. Ustal, czy omyłkowe doliczenie symulacji zmieniłoby decyzję przy podanym progu.'],
+      ['Decyzja o zamknięciu', 'Oblicz pokrycie najsłabszego kanału i porównaj je z pokryciem całkowitym. Przygotuj krótką rekomendację dla następnej zmiany wraz z konkretnym warunkiem ponownej oceny.']
+    ]
+  };
+  window.genesisIntelNotebook = mission => {
+    const section = document.createElement('section');
+    const heading = document.createElement('h4');
+    heading.textContent = 'Karta pracy analityka';
+    section.append(heading);
+    for (const [index,[title,text]] of notebooks[mission].entries()) {
+      const row = document.createElement('details');
+      const toggle = document.createElement('summary');
+      toggle.textContent = (index+1)+'. '+title;
+      const instruction = document.createElement('p');
+      instruction.textContent = text;
+      row.append(toggle,instruction);
+      section.append(row);
+    }
+    return section;
+  };
   window.genesisIntelCommand = (command,mission,args,read,out) => {
     const [required,count,label]=config[command];
     if (mission!==required || args.length!==count) throw Error('Sprawdź składnię w instrukcji stanowiska OP'+required);
