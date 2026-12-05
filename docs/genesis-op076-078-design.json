@@ -1,0 +1,1108 @@
+{
+  "labs": {
+    "76": {
+      "title": "Custody Tribunal",
+      "accent": "#f5ba66",
+      "theme": "custody-tribunal",
+      "visual": "Łańcuch odpowiedzialności",
+      "cmd": "custodyview",
+      "difficulty": 8,
+      "goal": "Udokumentować przejęcie nośników, zweryfikować ciągłość przekazań i integralność materiału oraz udostępniać dowody tylko uprawnionym odbiorcom.",
+      "stages": [
+        {
+          "title": "Zabezpieczenie nośników",
+          "file": "intake.csv",
+          "cols": [
+            "authority",
+            "seal",
+            "photo",
+            "condition",
+            "minutes"
+          ],
+          "rule": "Wybierz wiersze z authority=YES, seal=INTACT, photo=YES i condition=RECORDED. Zsumuj minuty dokumentowania.",
+          "rows": [
+            [
+              "YES",
+              "INTACT",
+              "YES",
+              "RECORDED",
+              1
+            ],
+            [
+              "YES",
+              "INTACT",
+              "YES",
+              "RECORDED",
+              1
+            ],
+            [
+              "NO",
+              "INTACT",
+              "YES",
+              "RECORDED",
+              0
+            ],
+            [
+              "YES",
+              "BROKEN",
+              "YES",
+              "RECORDED",
+              0
+            ],
+            [
+              "YES",
+              "INTACT",
+              "NO",
+              "RECORDED",
+              0
+            ],
+            [
+              "YES",
+              "INTACT",
+              "YES",
+              "MISSING",
+              0
+            ]
+          ],
+          "map": [
+            "K0795",
+            "S0471",
+            "T1542"
+          ],
+          "ecsf": [
+            6
+          ]
+        },
+        {
+          "title": "Ciągłość przekazań",
+          "file": "transfers.csv",
+          "cols": [
+            "from_holder",
+            "previous_holder",
+            "sent",
+            "received",
+            "receipt",
+            "minutes"
+          ],
+          "rule": "Wybierz przekazania z from_holder=previous_holder, sent<=received, receipt=SIGNED i czasem transportu received−sent<=12. Zsumuj minutes (czas rejestracji).",
+          "rows": [
+            [
+              "VAULT",
+              "VAULT",
+              10,
+              17,
+              "SIGNED",
+              1
+            ],
+            [
+              "LAB",
+              "LAB",
+              20,
+              32,
+              "SIGNED",
+              1
+            ],
+            [
+              "VAULT",
+              "LAB",
+              10,
+              15,
+              "SIGNED",
+              0
+            ],
+            [
+              "LAB",
+              "LAB",
+              24,
+              23,
+              "SIGNED",
+              0
+            ],
+            [
+              "VAULT",
+              "VAULT",
+              10,
+              23,
+              "SIGNED",
+              0
+            ],
+            [
+              "LAB",
+              "LAB",
+              20,
+              25,
+              "DRAFT",
+              0
+            ]
+          ],
+          "map": [
+            "K1115",
+            "K0802",
+            "T1488"
+          ],
+          "ecsf": []
+        },
+        {
+          "title": "Kontrola integralności",
+          "file": "custody-manifest.csv",
+          "cols": [
+            "path",
+            "expected_sha256",
+            "receipt",
+            "bytes"
+          ],
+          "rule": "Oblicz SHA-256 każdego wskazanego pliku bez modyfikacji. Wybierz kopie zgodne z manifestem, receipt=SIGNED oraz rzeczywistą długością bytes. Zsumuj bytes zaakceptowanych kopii.",
+          "hash": true,
+          "map": [
+            "K1155",
+            "S0589"
+          ],
+          "ecsf": [
+            0
+          ]
+        },
+        {
+          "title": "Uprawnione udostępnienie",
+          "file": "disclosure.csv",
+          "cols": [
+            "role",
+            "scope",
+            "approval",
+            "sealed",
+            "minutes"
+          ],
+          "rule": "Wybierz wnioski role=INVESTIGATOR, scope=CASE, approval=SIGNED, sealed=YES. Zsumuj minuty przygotowania pakietów.",
+          "rows": [
+            [
+              "INVESTIGATOR",
+              "CASE",
+              "SIGNED",
+              "YES",
+              1
+            ],
+            [
+              "INVESTIGATOR",
+              "CASE",
+              "SIGNED",
+              "YES",
+              1
+            ],
+            [
+              "GUEST",
+              "CASE",
+              "SIGNED",
+              "YES",
+              0
+            ],
+            [
+              "INVESTIGATOR",
+              "ALL",
+              "SIGNED",
+              "YES",
+              0
+            ],
+            [
+              "INVESTIGATOR",
+              "CASE",
+              "DRAFT",
+              "YES",
+              0
+            ],
+            [
+              "INVESTIGATOR",
+              "CASE",
+              "SIGNED",
+              "NO",
+              0
+            ]
+          ],
+          "map": [
+            "T1325",
+            "K1154"
+          ],
+          "ecsf": [
+            247
+          ]
+        }
+      ]
+    },
+    "77": {
+      "title": "Mail Evidence",
+      "accent": "#5de1d6",
+      "theme": "mail-evidence",
+      "visual": "Poczta i korelacja",
+      "cmd": "mailview",
+      "difficulty": 8,
+      "goal": "Wybrać uprawniony zakres syntetycznego eksportu poczty, skorelować nagłówki z dziennikiem bramy, zabezpieczyć załączniki oraz przygotować minimalny pakiet dowodowy.",
+      "stages": [
+        {
+          "title": "Zakres eksportu",
+          "file": "mail-exports.csv",
+          "cols": [
+            "mailbox",
+            "folder",
+            "day",
+            "authorised",
+            "messages"
+          ],
+          "rule": "Wybierz eksport CASE, folder SENT lub INBOX, day od 10 do 12 włącznie i authorised=YES. Zsumuj messages.",
+          "rows": [
+            [
+              "CASE",
+              "SENT",
+              10,
+              "YES",
+              1
+            ],
+            [
+              "CASE",
+              "INBOX",
+              12,
+              "YES",
+              1
+            ],
+            [
+              "PERSONAL",
+              "INBOX",
+              11,
+              "YES",
+              0
+            ],
+            [
+              "CASE",
+              "TRASH",
+              11,
+              "YES",
+              0
+            ],
+            [
+              "CASE",
+              "INBOX",
+              13,
+              "YES",
+              0
+            ],
+            [
+              "CASE",
+              "SENT",
+              11,
+              "NO",
+              0
+            ]
+          ],
+          "map": [
+            "K0807",
+            "T1207"
+          ],
+          "ecsf": [
+            10
+          ]
+        },
+        {
+          "title": "Korelacja nagłówków",
+          "file": "mail-correlation.csv",
+          "cols": [
+            "header_id",
+            "gateway_id",
+            "header_min",
+            "gateway_min",
+            "trusted",
+            "messages"
+          ],
+          "rule": "Wybierz wiersze, gdzie header_id=gateway_id, różnica czasu bezwzględna nie przekracza 2 minut i trusted=YES. Zsumuj messages.",
+          "rows": [
+            [
+              "M1",
+              "M1",
+              15,
+              16,
+              "YES",
+              1
+            ],
+            [
+              "M2",
+              "M2",
+              22,
+              20,
+              "YES",
+              1
+            ],
+            [
+              "M1",
+              "M3",
+              15,
+              15,
+              "YES",
+              0
+            ],
+            [
+              "M2",
+              "M2",
+              22,
+              25,
+              "YES",
+              0
+            ],
+            [
+              "M3",
+              "M3",
+              30,
+              31,
+              "NO",
+              0
+            ],
+            [
+              "M4",
+              "M5",
+              40,
+              40,
+              "YES",
+              0
+            ]
+          ],
+          "map": [
+            "S0475",
+            "T1199"
+          ],
+          "ecsf": [
+            1
+          ]
+        },
+        {
+          "title": "Ekstrakcja i hash",
+          "file": "mail-manifest.csv",
+          "cols": [
+            "path",
+            "expected_sha256",
+            "receipt",
+            "bytes"
+          ],
+          "rule": "Użyj sha256sum dla każdego wskazanego syntetycznego załącznika. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes.",
+          "hash": true,
+          "map": [
+            "K1152",
+            "S0607",
+            "T2017"
+          ],
+          "ecsf": [
+            0
+          ]
+        },
+        {
+          "title": "Pakiet dowodowy",
+          "file": "mail-packages.csv",
+          "cols": [
+            "scope",
+            "headers",
+            "log",
+            "receipt",
+            "items"
+          ],
+          "rule": "Wybierz pakiety scope=CASE, headers=YES, log=YES, receipt=SIGNED. Zsumuj items.",
+          "rows": [
+            [
+              "CASE",
+              "YES",
+              "YES",
+              "SIGNED",
+              1
+            ],
+            [
+              "CASE",
+              "YES",
+              "YES",
+              "SIGNED",
+              1
+            ],
+            [
+              "ALL",
+              "YES",
+              "YES",
+              "SIGNED",
+              0
+            ],
+            [
+              "CASE",
+              "NO",
+              "YES",
+              "SIGNED",
+              0
+            ],
+            [
+              "CASE",
+              "YES",
+              "NO",
+              "SIGNED",
+              0
+            ],
+            [
+              "CASE",
+              "YES",
+              "YES",
+              "DRAFT",
+              0
+            ]
+          ],
+          "map": [
+            "T1325",
+            "K1151"
+          ],
+          "ecsf": [
+            247
+          ]
+        }
+      ]
+    },
+    "78": {
+      "title": "Preservation Vault",
+      "accent": "#b59bff",
+      "theme": "preservation-vault",
+      "visual": "Sejf kopii dowodowych",
+      "cmd": "vaultview",
+      "difficulty": 9,
+      "goal": "Ocenić procedurę obrazowania, sprawdzić rzeczywiste skróty plików, wybrać niezależne lokalizacje przechowywania i zweryfikować odtworzenie bez naruszenia integralności.",
+      "stages": [
+        {
+          "title": "Procedura obrazowania",
+          "file": "imaging.csv",
+          "cols": [
+            "writeblock",
+            "source",
+            "target",
+            "verified",
+            "minutes"
+          ],
+          "rule": "Wybierz stanowiska writeblock=ON, source=RO, target=EMPTY, verified=YES. Zsumuj minutes.",
+          "rows": [
+            [
+              "ON",
+              "RO",
+              "EMPTY",
+              "YES",
+              1
+            ],
+            [
+              "ON",
+              "RO",
+              "EMPTY",
+              "YES",
+              1
+            ],
+            [
+              "OFF",
+              "RO",
+              "EMPTY",
+              "YES",
+              0
+            ],
+            [
+              "ON",
+              "RW",
+              "EMPTY",
+              "YES",
+              0
+            ],
+            [
+              "ON",
+              "RO",
+              "USED",
+              "YES",
+              0
+            ],
+            [
+              "ON",
+              "RO",
+              "EMPTY",
+              "NO",
+              0
+            ]
+          ],
+          "map": [
+            "K0796",
+            "K1155",
+            "K1153"
+          ],
+          "ecsf": [
+            6
+          ]
+        },
+        {
+          "title": "Weryfikacja kopii",
+          "file": "vault-manifest.csv",
+          "cols": [
+            "path",
+            "expected_sha256",
+            "receipt",
+            "bytes"
+          ],
+          "rule": "Zweryfikuj skróty i rozmiar każdej próbki z manifestu za pomocą sha256sum i stat. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes.",
+          "hash": true,
+          "map": [
+            "S0589",
+            "T1510",
+            "S0622"
+          ],
+          "ecsf": [
+            0
+          ]
+        },
+        {
+          "title": "Niezależne przechowywanie",
+          "file": "storage.csv",
+          "cols": [
+            "domain",
+            "primary_domain",
+            "encrypted",
+            "access",
+            "days"
+          ],
+          "rule": "Wybierz kopie w domenie innej niż primary_domain, encrypted=YES, access=RESTRICTED i days>=30. Zsumuj days (łączna retencja zapisów).",
+          "rows": [
+            [
+              "B",
+              "A",
+              "YES",
+              "RESTRICTED",
+              1
+            ],
+            [
+              "C",
+              "A",
+              "YES",
+              "RESTRICTED",
+              1
+            ],
+            [
+              "A",
+              "A",
+              "YES",
+              "RESTRICTED",
+              0
+            ],
+            [
+              "D",
+              "A",
+              "NO",
+              "RESTRICTED",
+              0
+            ],
+            [
+              "E",
+              "A",
+              "YES",
+              "PUBLIC",
+              0
+            ],
+            [
+              "F",
+              "A",
+              "YES",
+              "RESTRICTED",
+              0
+            ]
+          ],
+          "storage": true,
+          "map": [
+            "S0605",
+            "K1154"
+          ],
+          "ecsf": []
+        },
+        {
+          "title": "Odtworzenie kontrolne",
+          "file": "restore.csv",
+          "cols": [
+            "independent",
+            "hash_match",
+            "source",
+            "receipt",
+            "minutes"
+          ],
+          "rule": "Wybierz próby independent=YES, hash_match=YES, source=RO, receipt=SIGNED. Zsumuj minutes.",
+          "rows": [
+            [
+              "YES",
+              "YES",
+              "RO",
+              "SIGNED",
+              1
+            ],
+            [
+              "YES",
+              "YES",
+              "RO",
+              "SIGNED",
+              1
+            ],
+            [
+              "NO",
+              "YES",
+              "RO",
+              "SIGNED",
+              0
+            ],
+            [
+              "YES",
+              "NO",
+              "RO",
+              "SIGNED",
+              0
+            ],
+            [
+              "YES",
+              "YES",
+              "RW",
+              "SIGNED",
+              0
+            ],
+            [
+              "YES",
+              "YES",
+              "RO",
+              "DRAFT",
+              0
+            ]
+          ],
+          "map": [
+            "K0802",
+            "K1155"
+          ],
+          "ecsf": [
+            246
+          ]
+        }
+      ]
+    }
+  },
+  "map": [
+    {
+      "mission": 76,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0795",
+      "facet": "custody-tribunal-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of digital evidence seizure policies and procedures"
+    },
+    {
+      "mission": 76,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "S0471",
+      "facet": "custody-tribunal-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Skill in examining digital media"
+    },
+    {
+      "mission": 76,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T1542",
+      "facet": "custody-tribunal-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Document original condition of digital evidence"
+    },
+    {
+      "mission": 76,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "tasks:Preserve and protect digital evidence and make it available to authorised stakeholders",
+      "facet": "custody-tribunal-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": null
+    },
+    {
+      "mission": 76,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "K1115",
+      "facet": "custody-tribunal-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of Chain of Custody (CoC) processes and procedures"
+    },
+    {
+      "mission": 76,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "K0802",
+      "facet": "custody-tribunal-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of chain of custody policies and procedures"
+    },
+    {
+      "mission": 76,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "T1488",
+      "facet": "custody-tribunal-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Enter digital media information into tracking databases"
+    },
+    {
+      "mission": 76,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K1155",
+      "facet": "custody-tribunal-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of digital evidence preservation tools and techniques"
+    },
+    {
+      "mission": 76,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "S0589",
+      "facet": "custody-tribunal-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Skill in preserving digital evidence integrity"
+    },
+    {
+      "mission": 76,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "skills:Collect information while preserving its integrity",
+      "facet": "custody-tribunal-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": null
+    },
+    {
+      "mission": 76,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1325",
+      "facet": "custody-tribunal-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Document digital evidence"
+    },
+    {
+      "mission": 76,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "K1154",
+      "facet": "custody-tribunal-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of digital evidence packaging tools and techniques"
+    },
+    {
+      "mission": 76,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Systematically and deterministic document, report and present digital forensic analysis findings and results",
+      "facet": "custody-tribunal-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": null
+    },
+    {
+      "mission": 77,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0807",
+      "facet": "mail-evidence-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of web mail tools and techniques"
+    },
+    {
+      "mission": 77,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T1207",
+      "facet": "mail-evidence-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Collect documentary or physical evidence of cyber intrusion incidents, investigations, and operations"
+    },
+    {
+      "mission": 77,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "tasks:Execute the audit plan and collect evidence and measurements",
+      "facet": "mail-evidence-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": null
+    },
+    {
+      "mission": 77,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0475",
+      "facet": "mail-evidence-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Skill in recognizing digital forensics data"
+    },
+    {
+      "mission": 77,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "T1199",
+      "facet": "mail-evidence-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Identify digital evidence for analysis"
+    },
+    {
+      "mission": 77,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "tasks:Identify, recover, extract, document and analyse digital evidence",
+      "facet": "mail-evidence-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": null
+    },
+    {
+      "mission": 77,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K1152",
+      "facet": "mail-evidence-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of digital evidence extraction tools and techniques"
+    },
+    {
+      "mission": 77,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "S0607",
+      "facet": "mail-evidence-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Skill in collecting digital evidence"
+    },
+    {
+      "mission": 77,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "T2017",
+      "facet": "mail-evidence-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Acquire digital evidence"
+    },
+    {
+      "mission": 77,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "skills:Collect information while preserving its integrity",
+      "facet": "mail-evidence-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": null
+    },
+    {
+      "mission": 77,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1325",
+      "facet": "mail-evidence-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Document digital evidence"
+    },
+    {
+      "mission": 77,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "K1151",
+      "facet": "mail-evidence-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": "Knowledge of digital evidence cataloging tools and techniques"
+    },
+    {
+      "mission": 77,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Systematically and deterministic document, report and present digital forensic analysis findings and results",
+      "facet": "mail-evidence-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8,
+      "description": null
+    },
+    {
+      "mission": 78,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0796",
+      "facet": "preservation-vault-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Knowledge of digital evidence preservation policies and procedures"
+    },
+    {
+      "mission": 78,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K1155",
+      "facet": "preservation-vault-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Knowledge of digital evidence preservation tools and techniques"
+    },
+    {
+      "mission": 78,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K1153",
+      "facet": "preservation-vault-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Knowledge of digital evidence handling principles and practices"
+    },
+    {
+      "mission": 78,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "tasks:Preserve and protect digital evidence and make it available to authorised stakeholders",
+      "facet": "preservation-vault-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": null
+    },
+    {
+      "mission": 78,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0589",
+      "facet": "preservation-vault-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Skill in preserving digital evidence integrity"
+    },
+    {
+      "mission": 78,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "T1510",
+      "facet": "preservation-vault-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Preserve digital evidence"
+    },
+    {
+      "mission": 78,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0622",
+      "facet": "preservation-vault-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Skill in implementing one-way hash functions"
+    },
+    {
+      "mission": 78,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "skills:Collect information while preserving its integrity",
+      "facet": "preservation-vault-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": null
+    },
+    {
+      "mission": 78,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "S0605",
+      "facet": "preservation-vault-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Skill in storing digital evidence"
+    },
+    {
+      "mission": 78,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K1154",
+      "facet": "preservation-vault-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Knowledge of digital evidence packaging tools and techniques"
+    },
+    {
+      "mission": 78,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "K0802",
+      "facet": "preservation-vault-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Knowledge of chain of custody policies and procedures"
+    },
+    {
+      "mission": 78,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "K1155",
+      "facet": "preservation-vault-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": "Knowledge of digital evidence preservation tools and techniques"
+    },
+    {
+      "mission": 78,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Select and customise forensics testing, analysing and reporting techniques",
+      "facet": "preservation-vault-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9,
+      "description": null
+    }
+  ]
+}
