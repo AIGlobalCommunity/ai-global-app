@@ -121,7 +121,7 @@ begin
  def:=pg_get_functiondef(target);if strpos(def,patch.old)=0 then raise exception 'Unexpected implementation %: %',target,patch.old;end if;execute replace(def,patch.old,patch.new);
  end loop;
 end $migration$;
-insert into agc_ctf_private.operation_catalog(mission,title,difficulty,ready) values (74,'Patch Triage',8,true),(75,'Control Confidence',8,true);
+insert into agc_ctf_private.operation_catalog(mission,title,difficulty,ready) values (74,'Patch Triage',8,false),(75,'Control Confidence',8,false);
 insert into agc_ctf_private.nice_statement_220 values ('K0692','Knowledge of vulnerability assessment tools and techniques'),('S0504','Skill in identifying vulnerabilities'),('T1119','Recommend vulnerability remediation strategies'),('K1212','Knowledge of security controls'),('S0667','Skill in assessing security controls'),('T0309','Assess the effectiveness of security controls') on conflict do nothing;
 insert into agc_ctf_private.assessment_stage_map(mission,stage,framework,element_id,facet,assessment_version,weight,difficulty) values
  (74,1,'nice','K0692','patch-triage-1',1,10,8),(74,1,'nice','S0504','patch-triage-1',1,10,8),(74,2,'nice','T1119','patch-triage-2',1,10,8),(74,2,'ecsf','tasks:Assess cybersecurity risks and propose most appropriate risk treatment options, including security controls and risk mitigation and avoidance that best address the organisation’s strategy','patch-triage-2',1,10,8),
