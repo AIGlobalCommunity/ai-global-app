@@ -91,7 +91,37 @@
     const rows=csv(read,args[0],'asset,case_id,classification,observed,confirmed,source').filter(r=>r[1]===args[1]).map(([id,cs,classification,observed,confirmed,source])=>({id,text:classification+' · '+source+(updates.has(id)?' · korekta VALID':'')+' · confirmed='+(updates.get(id)||confirmed),critical:classification==='CRITICAL',pass:(updates.get(id)||confirmed)==='YES'}));
     return ['Zakres · potwierdzone '+rows.filter(r=>r.pass).length+' · krytyczne '+rows.filter(r=>r.pass&&r.critical).length,rows];
   }
-  const commands={tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
+  function waiver(read,args){
+    if(args.length<2||args.length>3)throw Error('Składnia: waivercheck WNIOSKI DOWODY [ID]');
+    const controls=csv(read,args[1],'application,control');
+    const rows=csv(read,args[0],'application,practice_days,assessed,age_days,sponsor').map(([id,days,assessed,age,sponsor])=>{
+      const evidence=new Set(controls.filter(r=>r[0]===id).map(r=>r[1]));
+      const checks=[['praktyka',+days>=60],['ocena',assessed==='YES'],['aktualność',+age<=180],['sponsor',sponsor==='LEAD'],['dowody',['BASIC','REVIEW'].every(c=>evidence.has(c))]];
+      return {id,text:checks.map(([name,ok])=>(ok?'✓ ':'✕ ')+name).join(' · '),pass:checks.every(([,ok])=>ok)};
+    });
+    const filtered=args[2]?rows.filter(r=>r.id===args[2]):rows;
+    if(!filtered.length)throw Error('Nieznany wniosek');
+    return ['Komisja · kryteria równoważności',filtered];
+  }
+  function leases(read,args){
+    if(args.length!==3||!/^\d+$/.test(args[2]))throw Error('Składnia: leaseview PLIK ALIAS MINUTA_UTC');
+    const rows=csv(read,args[0],'session,alias,start_utc,end_utc').filter(r=>r[1]===args[1]).map(([id,alias,start,end])=>{
+      const pass=+start<=+args[2]&&+args[2]<+end;
+      return {id,text:'['+start+', '+end+') UTC · '+(pass?'aktywna':'poza oknem'),start:+start,end:+end,pass};
+    });
+    if(!rows.length)throw Error('Alias nie występuje w rejestrze');
+    return ['Dzierżawy aliasu · '+args[1],rows];
+  }
+  function pair(read,args){
+    if(args.length!==3||args[1]===args[2])throw Error('Składnia: pairtest PLIK ID_1 ID_2 (dwa różne pytania)');
+    const data=csv(read,args[0],'question,cost,hours,H0,H1,H2,H3');
+    const selected=args.slice(1).map(id=>data.find(r=>r[0]===id));
+    if(selected.some(r=>!r))throw Error('Nieznane ID pytania');
+    const signatures=[0,1,2,3].map(h=>selected.map(r=>r[3+h]).join(''));
+    const rows=signatures.map((bits,h)=>({id:'H'+h,text:bits+' · '+(signatures.indexOf(bits)===signatures.lastIndexOf(bits)?'unikalny':'wspólny wzorzec'),pass:signatures.indexOf(bits)===signatures.lastIndexOf(bits)}));
+    return ['Tablica pytań · koszt '+selected.reduce((sum,r)=>sum+Number(r[1]),0)+' · czas '+Math.max(...selected.map(r=>+r[2]))+' h',rows];
+  }
+  const commands={waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
   window.genesisAssuranceCommand=(cmd,mission,args,read,out)=>{
     const [required,run]=commands[cmd];
     if(mission!==required) throw Error('Polecenie dostępne w OP'+required);
@@ -100,6 +130,56 @@
     const metrics=mission===64?rows.map(r=>[r.id+' po standaryzacji (%)',r.values[1]])
       :[['Spełnia kryteria',rows.filter(r=>r.pass).length],['Do wyjaśnienia',rows.filter(r=>!r.pass).length]];
     document.dispatchEvent(new CustomEvent('genesis:console-lab',{detail:{mission,label,metrics,assuranceRows:rows}}));
+  };
+  // Populate the actual terminal with parameters from this learner's dataset.
+  window.genesisRfiExperiment=(mission,files)=>{
+    const panel=document.createElement('section');
+    panel.className='rfi-experiment';
+    const title=document.createElement('h4');
+    const config={
+      68:['Stół komisji','applications.csv','application','Wniosek'],
+      69:['Oś dzierżawy','leases.csv','alias','Alias'],
+      70:['Projekt zapytań','questions.csv','question','Pierwsze pytanie']
+    }[mission];
+    const [caption,source,column,firstLabel]=config;
+    title.textContent=caption;
+    panel.append(title);
+    const lines=files['/evidence/'+source]?.trim().split('\n');
+    if(!lines?.length)return panel;
+    const columns=lines.shift().split(',');
+    const rows=lines.map(line=>line.split(','));
+    const options=[...new Set(rows.map(r=>r[columns.indexOf(column)]))];
+    function field(label,control){
+      const wrapper=document.createElement('label');
+      wrapper.textContent=label;
+      wrapper.append(control);panel.append(wrapper);return control;
+    }
+    function choose(label,index){
+      const list=document.createElement('select');
+      for(const value of options)list.add(new Option(value,value));
+      list.selectedIndex=index;return field(label,list);
+    }
+    const first=choose(firstLabel,0);
+    let second;
+    if(mission===69){
+      second=document.createElement('input');second.type='number';second.min=0;
+      second.value=rows[0][columns.indexOf('start_utc')];
+      field('Minuta UTC do sprawdzenia',second);
+    }else if(mission===70)second=choose('Drugie pytanie',1);
+    const button=document.createElement('button');
+    button.type='button';button.textContent='Wstaw próbę do konsoli';
+    button.onclick=()=>{
+      const input=document.getElementById('cmd');
+      input.value=mission===68?'waivercheck /evidence/applications.csv /evidence/controls.csv '+first.value
+        :mission===69?'leaseview /evidence/leases.csv '+first.value+' '+second.value
+        :'pairtest /evidence/questions.csv '+first.value+' '+second.value;
+      input.scrollIntoView({block:'center'});input.focus();
+    };
+    panel.append(button);
+    const hint=document.createElement('small');
+    hint.textContent='Po połączeniu z archive uruchom polecenie klawiszem Enter. Zmień parametry i porównaj wynik.';
+    panel.append(hint);
+    return panel;
   };
   window.genesisAssuranceBoard=(rows)=>{
     const grid=document.createElement('div');

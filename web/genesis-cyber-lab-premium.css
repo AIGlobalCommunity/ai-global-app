@@ -50,3 +50,8 @@
 .intel-evidence-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}
 .intel-evidence{display:grid;gap:.4rem;padding:.8rem;border-inline-start:3px solid var(--console-accent);background:#122435;border-radius:.35rem;overflow-wrap:anywhere}
 .intel-evidence span{color:var(--console-accent);font-weight:700}
+
+.rfi-experiment{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;padding:1rem;border:1px solid var(--console-accent);border-radius:.6rem;background:#112236}
+.rfi-experiment h4,.rfi-experiment small{width:100%;margin:0}
+.rfi-experiment label{display:grid;gap:.3rem;max-width:100%}
+.rfi-experiment select,.rfi-experiment input{min-width:0;max-width:100%;box-sizing:border-box}
