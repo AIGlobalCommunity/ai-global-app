@@ -870,6 +870,51 @@
     ]
   },
   {
+    "id": "OP59",
+    "name": "Echo Desk",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP60",
+    "name": "Hypothesis Room",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP61",
+    "name": "Quiet Watch",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
     "id": "BIN-01",
     "name": "Awaria dekodera obrazu",
     "mode": "Single",
