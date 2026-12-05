@@ -157,7 +157,12 @@ with sync_playwright() as pw:
   for m in range(1,74):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Shadow Network").click()
-   if m==51: page.locator(".chronicle-chapter").filter(has_text="Broken Trust").click()
+   if m==51:
+    page.locator(".chronicle-chapter").filter(has_text="Broken Trust").click()
+    covers=page.locator('#campaign-map .chronicle-node img.genesis-op-cover')
+    assert covers.count()==15
+    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.src)')))==15
+    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==15
    if m>=13:
     page.locator('.chronicle-node').filter(has_text=f'OP {m:03}').click()
    else: page.evaluate('(m)=>window.genesisOpenMission(m)',m)
@@ -167,6 +172,14 @@ with sync_playwright() as pw:
     assert 'operation=1' in page.url
    tracking=page.locator('#mission-competencies .competency-tracking > summary')
    tracking.wait_for()
+   visual=page.locator('#genesis-op-visual')
+   if 59<=m<=73:
+    assert visual.is_visible()
+    assert visual.locator('small').inner_text()==f'LABORATORIUM / OP {m:03}'
+    assert visual.locator('img').evaluate('(img)=>img.decode().then(()=>img.naturalWidth)')==800
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+   else:
+    assert visual.count()==0
    if w==360:
     page.locator('#brief').evaluate('''node=>{
       const r=document.createRange(); r.selectNodeContents(node);
