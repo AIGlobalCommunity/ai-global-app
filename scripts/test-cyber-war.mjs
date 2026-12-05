@@ -170,9 +170,9 @@ console.log('PASS: OP076–078 four-stage console and evidence isolation.');
 for(const m of [76,77,78]){
   const stage=m===78?2:3;
   const fixture=labCases[m];
-  const [first,...rest]=fixture.answers[stage-1].split('|');
+  const rest=fixture.answers[stage-1].split('|');
   const manifest=Object.entries(fixture['stage'+stage]).find(([k])=>k.endsWith('.csv'))[1];
-  const path=manifest.split('\n').slice(1).map(l=>l.split(',')).find(row=>row[0]===first)[1];
+  const path=manifest.split('\n').slice(1).map(l=>l.split(',')).find(row=>row[2]==='0'.repeat(64))[1];
   const actual=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(fixture['stage'+stage][path]))).toString('hex');
   assert.equal(actual,rest.at(-1));
 }

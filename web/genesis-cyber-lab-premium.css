@@ -62,3 +62,6 @@
 .decision-timeline span{position:absolute;top:25%;height:50%;background:#56cda2}
 .decision-timeline .pending{background:repeating-linear-gradient(45deg,#b77d49 0 3px,#342c32 3px 6px)}
 .decision-timeline i{position:absolute;height:100%;border-left:3px solid #fff}
+
+/* OP076–078: distinct evidence instrument layouts. */
+.console-phase-grid.four-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.forensic-strip{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;padding:6px;border:1px solid #3c5265;border-radius:8px}.forensic-strip i{font-style:normal;color:var(--console-accent)}.forensic-strip .forensic-node{padding:5px 7px;border:1px solid #526c80;border-radius:5px;font:700 11px/1.3 monospace;overflow-wrap:anywhere}.forensic-custody{background:#302819}.forensic-custody .forensic-node{border-color:#a47b40;color:#ffd99b}.forensic-mail{background:#132d32}.forensic-mail .forensic-node{border-radius:12px;border-color:#339b9a;color:#90f4eb}.forensic-vault{background:#27233f}.forensic-vault .forensic-node{border-color:#8e77cc;color:#d9ceff;box-shadow:inset 0 -3px #4e4169}@media(max-width:600px){.console-phase-grid.four-stages{grid-template-columns:1fr}}

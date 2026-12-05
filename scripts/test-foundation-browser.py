@@ -352,8 +352,7 @@ with sync_playwright() as pw:
        if m>=76:
         if step==(2 if m==78 else 3):
          manifest=cases[str(m)]['stage'+str(step)][key]
-         first_id=cases[str(m)]['answers'][step-1].split('|')[0]
-         artifact=next(row.split(',')[1] for row in manifest.splitlines()[1:] if row.split(',')[0]==first_id)
+         artifact=next(row.split(',')[1] for row in manifest.splitlines()[1:] if row.split(',')[2]=='0'*64)
          shell.fill('sha256sum '+artifact)
          shell.press('Enter')
          page.locator('#output').get_by_text(cases[str(m)]['answers'][step-1].split('|')[-1],exact=False).wait_for()

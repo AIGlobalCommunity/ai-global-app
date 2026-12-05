@@ -1087,7 +1087,7 @@
     "answers": [
       "F76-1-1|F76-1-2|21",
       "F76-2-1|F76-2-2|21",
-      "F76-3-1|F76-3-2|8|ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "F76-3-1|F76-3-2|8|2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
       "F76-4-1|F76-4-2|21"
     ],
     "review": "Independent fixture for Custody Tribunal",
@@ -1103,11 +1103,11 @@
       "/evidence/custody-manifest.csv": "id,path,expected_sha256,receipt,bytes\nF76-3-1,/evidence/F76-3-1.txt,ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad,SIGNED,3\nF76-3-2,/evidence/F76-3-2.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,5\nF76-3-3,/evidence/F76-3-3.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF76-3-4,/evidence/F76-3-4.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,DRAFT,5\nF76-3-5,/evidence/F76-3-5.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF76-3-6,/evidence/F76-3-6.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,6",
       "/evidence/F76-3-1.txt": "abc",
       "/evidence/F76-3-2.txt": "hello",
-      "/evidence/F76-3-3.txt": "abc",
+      "/evidence/F76-3-3.txt": "hello",
       "/evidence/F76-3-4.txt": "hello",
       "/evidence/F76-3-5.txt": "abc",
       "/evidence/F76-3-6.txt": "hello",
-      "/evidence/rules-3.txt": "Oblicz SHA-256 każdego wskazanego pliku bez modyfikacji. Wybierz kopie zgodne z manifestem, receipt=SIGNED oraz rzeczywistą długością bytes. Zsumuj bytes zaakceptowanych kopii."
+      "/evidence/rules-3.txt": "Oblicz SHA-256 każdego wskazanego pliku bez modyfikacji. Wybierz kopie zgodne z manifestem, receipt=SIGNED oraz rzeczywistą długością bytes. Zsumuj bytes zaakceptowanych kopii. Na końcu podaj rzeczywisty SHA-256 pierwszego ID z niezgodnym skrótem manifestu."
     },
     "stage4": {
       "/evidence/disclosure.csv": "id,role,scope,approval,sealed,minutes\nF76-4-1,INVESTIGATOR,CASE,SIGNED,YES,10\nF76-4-2,INVESTIGATOR,CASE,SIGNED,YES,11\nF76-4-3,GUEST,CASE,SIGNED,YES,12\nF76-4-4,INVESTIGATOR,ALL,SIGNED,YES,13\nF76-4-5,INVESTIGATOR,CASE,DRAFT,YES,14\nF76-4-6,INVESTIGATOR,CASE,SIGNED,NO,15",
@@ -1118,7 +1118,7 @@
     "answers": [
       "F77-1-1|F77-1-2|21",
       "F77-2-1|F77-2-2|21",
-      "F77-3-1|F77-3-2|8|ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "F77-3-1|F77-3-2|8|2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
       "F77-4-1|F77-4-2|21"
     ],
     "review": "Independent fixture for Mail Evidence",
@@ -1134,11 +1134,11 @@
       "/evidence/mail-manifest.csv": "id,path,expected_sha256,receipt,bytes\nF77-3-1,/evidence/F77-3-1.txt,ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad,SIGNED,3\nF77-3-2,/evidence/F77-3-2.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,5\nF77-3-3,/evidence/F77-3-3.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF77-3-4,/evidence/F77-3-4.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,DRAFT,5\nF77-3-5,/evidence/F77-3-5.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF77-3-6,/evidence/F77-3-6.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,6",
       "/evidence/F77-3-1.txt": "abc",
       "/evidence/F77-3-2.txt": "hello",
-      "/evidence/F77-3-3.txt": "abc",
+      "/evidence/F77-3-3.txt": "hello",
       "/evidence/F77-3-4.txt": "hello",
       "/evidence/F77-3-5.txt": "abc",
       "/evidence/F77-3-6.txt": "hello",
-      "/evidence/rules-3.txt": "Użyj sha256sum dla każdego wskazanego syntetycznego załącznika. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes."
+      "/evidence/rules-3.txt": "Użyj sha256sum dla każdego wskazanego syntetycznego załącznika. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes. Na końcu podaj rzeczywisty SHA-256 pierwszego ID z niezgodnym skrótem manifestu."
     },
     "stage4": {
       "/evidence/mail-packages.csv": "id,scope,headers,log,receipt,items\nF77-4-1,CASE,YES,YES,SIGNED,10\nF77-4-2,CASE,YES,YES,SIGNED,11\nF77-4-3,ALL,YES,YES,SIGNED,12\nF77-4-4,CASE,NO,YES,SIGNED,13\nF77-4-5,CASE,YES,NO,SIGNED,14\nF77-4-6,CASE,YES,YES,DRAFT,15",
@@ -1148,7 +1148,7 @@
   "78": {
     "answers": [
       "F78-1-1|F78-1-2|21",
-      "F78-2-1|F78-2-2|8|ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "F78-2-1|F78-2-2|8|2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
       "F78-3-1|F78-3-2|71",
       "F78-4-1|F78-4-2|21"
     ],
@@ -1161,11 +1161,11 @@
       "/evidence/vault-manifest.csv": "id,path,expected_sha256,receipt,bytes\nF78-2-1,/evidence/F78-2-1.txt,ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad,SIGNED,3\nF78-2-2,/evidence/F78-2-2.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,5\nF78-2-3,/evidence/F78-2-3.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF78-2-4,/evidence/F78-2-4.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,DRAFT,5\nF78-2-5,/evidence/F78-2-5.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF78-2-6,/evidence/F78-2-6.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,6",
       "/evidence/F78-2-1.txt": "abc",
       "/evidence/F78-2-2.txt": "hello",
-      "/evidence/F78-2-3.txt": "abc",
+      "/evidence/F78-2-3.txt": "hello",
       "/evidence/F78-2-4.txt": "hello",
       "/evidence/F78-2-5.txt": "abc",
       "/evidence/F78-2-6.txt": "hello",
-      "/evidence/rules-2.txt": "Zweryfikuj skróty i rozmiar każdej próbki z manifestu za pomocą sha256sum i stat. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes."
+      "/evidence/rules-2.txt": "Zweryfikuj skróty i rozmiar każdej próbki z manifestu za pomocą sha256sum i stat. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes. Na końcu podaj rzeczywisty SHA-256 pierwszego ID z niezgodnym skrótem manifestu."
     },
     "stage3": {
       "/evidence/storage.csv": "id,domain,primary_domain,encrypted,access,days\nF78-3-1,B,A,YES,RESTRICTED,35\nF78-3-2,C,A,YES,RESTRICTED,36\nF78-3-3,A,A,YES,RESTRICTED,37\nF78-3-4,D,A,NO,RESTRICTED,38\nF78-3-5,E,A,YES,PUBLIC,39\nF78-3-6,F,A,YES,RESTRICTED,15",

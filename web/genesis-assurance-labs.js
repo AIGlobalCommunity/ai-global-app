@@ -198,7 +198,7 @@
     return ['Niezależni asesorzy',Array.from(groups,([id,records])=>({id,text:records.map(r=>r.join(':')).join(' · '),pass:records.every(r=>r[1]==='BLOCK')}))];
   }
 
-  function forensicView(read,args){
+  function forensicView(kind,read,args){
     if(args.length<2||args.length>3)throw Error('Składnia: polecenie FILE COLUMN [VALUE]');
     const [header,...lines]=read(args[0]).trim().split(/\r?\n/),cols=header.split(','),idx=cols.indexOf(args[1]);
     if(idx<0)throw Error('Nieznana kolumna: '+args[1]);
@@ -206,15 +206,22 @@
     if(!rows.length)throw Error('Brak dopasowania');
     const groups=new Map();
     for(const row of rows){const key=row[idx];groups.set(key,(groups.get(key)||0)+1);}
-    return ['Tablica dowodowa · '+args[1],rows.map(row=>({id:row[0],text:cols.slice(1).map((col,i)=>col+'='+row[i+1]).join(' · '),measurements:[['Liczba w grupie',groups.get(row[idx])],['Wartość ostatniego pola',Number(row.at(-1))||0]]}))];
+    const names={custody:'Łańcuch odpowiedzialności',mail:'Korelacja poczty',vault:'Magazyn dowodów'};
+    return [names[kind]+' · '+args[1],rows.map(row=>{
+      const v=Object.fromEntries(cols.map((key,i)=>[key,row[i]]));
+      const labels=kind==='custody'?(v.from_holder?[v.previous_holder,v.from_holder,v.receipt]:v.authority?[v.authority,v.seal,v.condition]:v.role?[v.role,v.scope,v.approval]:[v.receipt,'SHA-256',v.bytes+' B'])
+        :kind==='mail'?(v.header_id?[v.header_id,Math.abs(+v.header_min-+v.gateway_min)+' min',v.gateway_id]:v.mailbox?[v.mailbox,v.folder,'D'+v.day]:v.scope?[v.scope,'HEAD '+v.headers,'LOG '+v.log]:[v.receipt,'SHA-256',v.bytes+' B'])
+        :(v.domain?[v.primary_domain,v.domain,v.access]:v.writeblock?['WB '+v.writeblock,v.source,v.target]:v.independent?['IND '+v.independent,'HASH '+v.hash_match,v.source]:[v.receipt,'SHA-256',v.bytes+' B']);
+      return {id:row[0],text:cols.slice(1).map((col,i)=>col+'='+row[i+1]).join(' · '),forensic:{kind,labels:labels.map(String)},measurements:[['Liczba w grupie',groups.get(row[idx])],['Wartość ostatniego pola',Number(row.at(-1))||0]]};
+    })];
   }
-  const commands={custodyview:[76,forensicView],mailview:[77,forensicView],vaultview:[78,forensicView],patchrank:[74,patchrank],patchplan:[74,patchplan],controlaudit:[75,controlaudit],auditvoices:[75,auditvoices],prioritydesk:[71,priorities],contextjoin:[72,maintenance],ledgerstep:[73,postings],waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
+  const commands={custodyview:[76,(read,args)=>forensicView('custody',read,args)],mailview:[77,(read,args)=>forensicView('mail',read,args)],vaultview:[78,(read,args)=>forensicView('vault',read,args)],patchrank:[74,patchrank],patchplan:[74,patchplan],controlaudit:[75,controlaudit],auditvoices:[75,auditvoices],prioritydesk:[71,priorities],contextjoin:[72,maintenance],ledgerstep:[73,postings],waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
   window.genesisAssuranceCommand=(cmd,mission,args,read,out)=>{
     const [required,run]=commands[cmd];
     if(mission!==required) throw Error('Polecenie dostępne w OP'+required);
     const [label,rows]=run(read,args);
     out(label+'\n'+rows.map(r=>r.id+' | '+r.text).join('\n'));
-    const metrics=mission===64?rows.map(r=>[r.id+' po standaryzacji (%)',r.values[1]])
+    const metrics=mission>=76&&mission<=78?[['Rekordy w widoku',rows.length],['Suma ostatniego pola',rows.reduce((sum,r)=>sum+r.measurements[1][1],0)]]:mission===64?rows.map(r=>[r.id+' po standaryzacji (%)',r.values[1]])
       :[['Spełnia kryteria',rows.filter(r=>r.pass).length],['Do wyjaśnienia',rows.filter(r=>!r.pass).length]];
     document.dispatchEvent(new CustomEvent('genesis:console-lab',{detail:{mission,label,metrics,assuranceRows:rows}}));
   };
@@ -289,6 +296,14 @@
       const title=document.createElement('strong'),info=document.createElement('span');
       title.textContent=row.id;info.textContent=row.text;
       cell.append(title,info);
+      if(row.forensic){
+        const strip=document.createElement('div');strip.className='forensic-strip forensic-'+row.forensic.kind;
+        for(const [index,value] of row.forensic.labels.entries()){
+          const node=document.createElement('span');node.textContent=value;node.className='forensic-node';strip.append(node);
+          if(index<row.forensic.labels.length-1){const edge=document.createElement('i');edge.setAttribute('aria-hidden','true');edge.textContent=row.forensic.kind==='mail'?'↔':'→';strip.append(edge);}
+        }
+        cell.append(strip);
+      }
       if(row.measurements){
         const scale=Math.max(1,...rows.flatMap(r=>r.measurements.map(([,v])=>v)));
         for(const [name,value] of row.measurements){
