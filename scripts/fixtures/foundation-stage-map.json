@@ -3661,5 +3661,27 @@
     "weight": 10,
     "difficulty": 8,
     "description": null
+  },
+  {
+    "mission": 74,
+    "stage": 3,
+    "framework": "nice",
+    "element_id": "T0309",
+    "facet": "patch-triage-3",
+    "assessment_version": 1,
+    "weight": 10,
+    "difficulty": 8,
+    "description": "Assess the effectiveness of security controls"
+  },
+  {
+    "mission": 74,
+    "stage": 3,
+    "framework": "ecsf",
+    "element_id": "tasks:Monitor effectiveness of cybersecurity controls and risk levels",
+    "facet": "patch-triage-3",
+    "assessment_version": 1,
+    "weight": 10,
+    "difficulty": 8,
+    "description": null
   }
 ]

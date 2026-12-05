@@ -4,7 +4,7 @@ language plpgsql immutable strict set search_path='' as $$
 declare
  h bytea:=sha256(convert_to(secret||':patch-audit:'||m,'UTF8')); tag text:=upper(substr(encode(h,'hex'),1,10));
  f jsonb;s jsonb;t jsonb;ans text[];review text;
- a text;b text;c text;d text;id text;asset text;target text;control_id text;pair_a text;pair_b text;
+ a text;b text;c text;d text;id text;asset text;target text;control_id text;pair_a text;pair_b text;other_a text;other_b text;
  i int;j int;k int;n int;rot int:=get_byte(h,0)%6;bias int:=get_byte(h,1)%4;
  score int;highest int:=-1;active int:=0;cost int;benefit int;best int:=-1;bestcost int;
  ids text[]:='{}'; costs int[]:='{}'; gains int[]:='{}'; valid boolean[]:='{}';
@@ -17,7 +17,7 @@ begin
    k:=(i+rot)%6; asset:='A-'||tag||'-'||i;id:='F-'||tag||'-'||i;
    exposure:=case when k in (0,1,3) then 'PUBLIC' else 'INTERNAL' end;
    critical:=case when k in (0,2,4) then 1 else 0 end;
-   sev:=case k when 0 then 8+bias when 1 then 7 when 2 then 9 when 3 then 10 when 4 then 10 else 5 end;
+   sev:=case k when 0 then 8+bias%3 when 1 then 7 when 2 then 9 when 3 then 10 when 4 then 10 else 5 end;
    exploit:=case when k in (0,3,4) then 1 else 0 end;
    age:=case when k=3 then 31 else 2+i end;
    version:=case when k=4 then 'V1' else 'V2' end;
@@ -25,7 +25,7 @@ begin
    b:=b||chr(10)||concat_ws(',',id,asset,version,sev,exploit,age);
    if version='V2' and age<=30 then
     active:=active+1;score:=3*sev+case when exposure='PUBLIC' then 4 else 0 end+2*critical+5*exploit;
-    if score>highest then highest:=score;target:=id;end if;
+    if score>highest then highest:=score;target:=id;end if; if k=2 then other_a:=id;elsif k=5 then other_b:=id;end if;
    end if;
   end loop;
   f:=jsonb_build_object('/evidence/assets.csv',a,'/evidence/findings.csv',b,'/evidence/triage.txt','Rejestr assets określa aktualną wersję. Uwzględnij wyłącznie finding dla aktualnej wersji z age_days<=30. Wewnętrzny wynik priorytetu (nie CVSS): 3*severity+4 jeśli PUBLIC+2*critical+5*exploited. Raport ID_FINDING|WYNIK|LICZBA_AKTUALNYCH.');
@@ -35,7 +35,7 @@ begin
    cost:=case k when 0 then 18 when 1 then 23 when 2 then 16 when 3 then 15 when 4 then 9 else 27 end;
    benefit:=case k when 0 then 30+bias when 1 then 36 when 2 then 16+bias when 3 then 14+2*bias when 4 then 70 else 50 end;
    costs[i]:=cost;gains[i]:=benefit;valid[i]:=k<>4;
-   if k in (0,1,4,5) then asset:=target;else asset:='OTHER-'||k;end if;
+   if k in (0,1,4,5) then asset:=target;elsif k=2 then asset:=other_a;else asset:=other_b;end if;
    a:=a||chr(10)||concat_ws(',',id,asset,cost,benefit,case when valid[i] then 'YES' else 'NO' end);
   end loop;
   -- Exactly one target action (k=0,1,4,5) and one other action (k=2,3).
@@ -125,6 +125,7 @@ insert into agc_ctf_private.operation_catalog(mission,title,difficulty,ready) va
 insert into agc_ctf_private.nice_statement_220 values ('K0692','Knowledge of vulnerability assessment tools and techniques'),('S0504','Skill in identifying vulnerabilities'),('T1119','Recommend vulnerability remediation strategies'),('K1212','Knowledge of security controls'),('S0667','Skill in assessing security controls'),('T0309','Assess the effectiveness of security controls') on conflict do nothing;
 insert into agc_ctf_private.assessment_stage_map(mission,stage,framework,element_id,facet,assessment_version,weight,difficulty) values
  (74,1,'nice','K0692','patch-triage-1',1,10,8),(74,1,'nice','S0504','patch-triage-1',1,10,8),(74,2,'nice','T1119','patch-triage-2',1,10,8),(74,2,'ecsf','tasks:Assess cybersecurity risks and propose most appropriate risk treatment options, including security controls and risk mitigation and avoidance that best address the organisation’s strategy','patch-triage-2',1,10,8),
+ (74,3,'nice','T0309','patch-triage-3',1,10,8),(74,3,'ecsf','tasks:Monitor effectiveness of cybersecurity controls and risk levels','patch-triage-3',1,10,8),
  (75,1,'nice','K1212','control-audit-1',1,10,8),(75,2,'nice','S0667','control-audit-2',1,10,8),(75,3,'nice','T0309','control-audit-3',1,10,8),(75,3,'ecsf','skills:Analyse business processes, assess and review software or hardware security, as well as technical and organisational controls','control-audit-3',1,10,8);
 -- Validate stage shape, individual report isolation and admissible decisions for 128 pairs of synthetic identities.
 do $test$
@@ -136,7 +137,7 @@ begin
    y:=agc_ctf_private.patch_audit_case(m,'other-'||i);
    if jsonb_array_length(x->'answers')<>3 or x->'stage2' is null or x->'stage3' is null then raise exception 'Incomplete lab %',m;end if;
    if exists(select 1 from generate_series(0,2) z where x->'answers'->>z=y->'answers'->>z) then raise exception 'Cross-identity answer collision %',m;end if;
-   if x->'files' ? (select key from jsonb_each(x->'stage2') limit 1) or x->'files' ? (select key from jsonb_each(x->'stage3') limit 1) then raise exception 'Stage leak %',m;end if;
+   if exists(select 1 from jsonb_object_keys((x->'stage2')||(x->'stage3')) k where (x->'files') ? k) or exists(select 1 from jsonb_object_keys(x->'stage3') k where (x->'stage2') ? k) then raise exception 'Stage leak %',m;end if;
   end loop;
  end loop;
 end $test$;

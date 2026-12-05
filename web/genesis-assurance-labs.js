@@ -159,13 +159,14 @@
   }
 
   function patchrank(read,args){
-    if(args.length!==2)throw Error('Składnia: patchrank ASSETS FINDINGS');
+    if(args.length<2||args.length>3)throw Error('Składnia: patchrank ASSETS FINDINGS [FINDING]');
     const assets=new Map(csv(read,args[0],'asset,version,exposure,critical').map(r=>[r[0],r]));
-    const rows=csv(read,args[1],'finding,asset,version,severity,exploited,age_days').map(([id,asset,version,severity,exploited,age])=>{
+    const rows=csv(read,args[1],'finding,asset,version,severity,exploited,age_days').filter(r=>!args[2]||r[0]===args[2]).map(([id,asset,version,severity,exploited,age])=>{
       const a=assets.get(asset);if(!a)throw Error('Brak zasobu '+asset);
       const current=a[1]===version&&+age<=30,score=3*+severity+(a[2]==='PUBLIC'?4:0)+2*+a[3]+5*+exploited;
       return {id,text:asset+' · '+(current?'aktualny · priorytet '+score:'wykluczony · '+(a[1]!==version?'wersja':'wiek')),pass:current,measurements:[['Wynik priorytetu',current?score:0],['Severity',+severity]]};
     });
+    if(!rows.length)throw Error('Brak wskazanego finding');
     return ['Tablica aktualności i priorytetu podatności',rows];
   }
   function patchplan(read,args){
@@ -178,9 +179,9 @@
     return ['Porównanie par zmian',rows];
   }
   function controlaudit(read,args){
-    if(args.length!==2)throw Error('Składnia: controlaudit SCENARIOS OBSERVATIONS');
+    if(args.length<2||args.length>3)throw Error('Składnia: controlaudit SCENARIOS OBSERVATIONS [SCENARIO]');
     const policy=new Map(csv(read,args[0],'scenario,control,expected,critical').map(r=>[r[0],r]));
-    return ['Macierz niezależnej oceny',csv(read,args[1],'observation,scenario,actual,scope,signature').map(([obs,id,actual,scope,sig])=>{
+    return ['Macierz niezależnej oceny',csv(read,args[1],'observation,scenario,actual,scope,signature').filter(r=>!args[2]||r[1]===args[2]).map(([obs,id,actual,scope,sig])=>{
       const p=policy.get(id);if(!p)throw Error('Nieznany scenariusz '+id);
       const valid=scope==='PROD'&&sig==='SIGNED';
       return {id,text:p[1]+' · '+p[2]+' → '+actual+' · '+(valid?(p[2]===actual?'zgodny':'niezgodny'):'wykluczony')+' · '+(p[3]==='1'?'krytyczny':'standard'),pass:valid&&p[2]===actual};
@@ -228,7 +229,7 @@
     if(!lines?.length)return panel;
     const columns=lines.shift().split(',');
     const rows=lines.map(line=>line.split(','));
-    const options=mission===71?['0','1','2','5','10']:mission===73?rows.map((r,i)=>String(i+1)):[...new Set(rows.map(r=>r[columns.indexOf(column)]))];
+    const options=mission>=74?['ALL',...new Set(rows.map(r=>r[columns.indexOf(column)]))]:mission===71?['0','1','2','5','10']:mission===73?rows.map((r,i)=>String(i+1)):[...new Set(rows.map(r=>r[columns.indexOf(column)]))];
     function field(label,control){
       const wrapper=document.createElement('label');
       wrapper.textContent=label;
@@ -250,7 +251,7 @@
     button.type='button';button.textContent='Wstaw próbę do konsoli';
     button.onclick=()=>{
       const input=document.getElementById('cmd');
-      input.value=mission===74?'patchrank /evidence/assets.csv /evidence/findings.csv':mission===75?'controlaudit /evidence/scenarios.csv /evidence/observations.csv':mission===71?'prioritydesk /evidence/queue.csv /evidence/owners.csv '+first.value
+      input.value=mission===74?'patchrank /evidence/assets.csv /evidence/findings.csv'+(first.value==='ALL'?'':' '+first.value):mission===75?'controlaudit /evidence/scenarios.csv /evidence/observations.csv'+(first.value==='ALL'?'':' '+first.value):mission===71?'prioritydesk /evidence/queue.csv /evidence/owners.csv '+first.value
         :mission===72?'contextjoin /evidence/signals.csv /evidence/service-windows.csv '+first.value
         :mission===73?'ledgerstep /evidence/deliveries.csv /evidence/journal.csv '+first.value
         :mission===68?'waivercheck /evidence/applications.csv /evidence/controls.csv '+first.value

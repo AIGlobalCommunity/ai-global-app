@@ -339,6 +339,13 @@ with sync_playwright() as pw:
        shell.fill('cat '+key)
        shell.press('Enter')
        assert cases[str(m)]['stage2' if step==2 else 'stage3'][key].split('\n')[0] in page.locator('#output').inner_text()
+       if m in (74,75):
+        target=cases[str(m)]['answers'][0].split('|')[0]
+        if m==74: command='patchplan /evidence/patch-options.csv '+target+' 40' if step==2 else 'csvwhere /evidence/receipts.csv signature DRAFT'
+        else: command='auditvoices /evidence/'+('samples.csv' if step==2 else 'retest.csv')+' '+target
+        shell.fill(command)
+        shell.press('Enter')
+        page.locator('.console-telemetry .console-metric').first.wait_for()
        if 47<=m<=49:
         command=({47:'alloccheck /evidence/relays.csv '+' '.join(cases[str(m)]['answers'][1].split('|')[:3]),48:'routecheck /evidence/links-retest.csv '+cases[str(m)]['answers'][1].split('|')[0]+' 8',49:'csvwhere /evidence/attempts.csv outcome FAIL'} if step==2 else {47:'comparecsv /evidence/failover.csv demand served',48:'csvgroup /evidence/samples.csv status',49:'iqrcheck /evidence/transfer.csv seconds'})[m]
         shell.fill(command)
