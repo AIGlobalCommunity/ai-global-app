@@ -35,6 +35,7 @@
     else if (isCopy && points < 0) reason = 'Kara za próbę skopiowania chronionego materiału.';
     else if (!accepted && points < 0) reason = context === 'single-stage'
       ? 'Kara za błędną odpowiedź: 35% wartości misji.'
+      : context === 'campaign-stage' ? 'Kara za błędną odpowiedź: 30% wartości etapu, do limitu misji.'
       : isFlag ? 'Kara za błędną flagę.' : 'Kara za błędną odpowiedź na tym etapie.';
     else if (accepted && points === 0) reason = context === 'single-stage'
       ? reply.completed ? 'Nie przyznano punktów ponownie.' : 'Etap zaliczony. Punkty otrzymasz po ukończeniu misji.'
@@ -43,6 +44,7 @@
     else if (!accepted && Number.isInteger(reply.attemptsRemaining))
       reason = reply.burned ? 'Trzeci błąd. Misja spalona, zdobyte punkty zostają.'
         : 'Wykorzystano jedną próbę drużyny. Zdobyte punkty zostają.';
+    else if (!accepted && points === 0 && context === 'campaign-stage') reason = 'Osiągnięto limit kar punktowych tej misji.';
     else reason = 'Oceniono tę próbę bez zmiany punktów.';
 
     const box = element('aside','genesis-answer-feedback');
