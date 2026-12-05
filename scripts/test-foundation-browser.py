@@ -138,7 +138,7 @@ with sync_playwright() as pw:
    page.get_by_role('link',name='Monitoring operacyjny',exact=True).click()
    assert page.url.endswith('#soc-noc')
    profile=page.locator('#soc-noc')
-   profile.get_by_text('Przykładowe misje przygotowawcze',exact=True).click()
+   profile.get_by_text('Przykładowe zadania przygotowawcze',exact=True).click()
    profile.get_by_text('OP005',exact=True).wait_for()
    profile.get_by_role('link',name='Zobacz propozycję egzaminu').click()
    assert page.url.endswith('#egzamin-soc-noc')
@@ -154,6 +154,10 @@ with sync_playwright() as pw:
    assert not any(word in page.locator('body').inner_text().lower() for word in ('świadczen','rozporządze','równoważn'))
    page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.get_by_role('button',name='Rozpocznij szkolenie',exact=True).click()
+  page.locator('#campaign-map').get_by_role('heading',name='Program szkoleniowy',exact=True).wait_for()
+  assert page.locator('#campaign-map .chronicle-chapter').count()==24
+  assert 'MODUŁ 01' in page.locator('#campaign-map .chronicle-chapter').first.inner_text()
+  assert page.locator('#campaign-map .chronicle-chapter').last.get_by_text('Podsumowanie programu').is_visible()
   assert page.evaluate("""async () => {
     const {released}=await (await fetch('./genesis-cyber-curriculum.json')).json();
     return Array.from({length:released},(_,i)=>window.GenesisMissionDifficulty.levelFor(i+1))
@@ -161,9 +165,9 @@ with sync_playwright() as pw:
   }""")
   for m in range(1,74):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
-   if m==26: page.locator(".chronicle-chapter").filter(has_text="Shadow Network").click()
+   if m==26: page.locator(".chronicle-chapter").filter(has_text="Bezpieczeństwo infrastruktury i weryfikacja zmian").click()
    if m==51:
-    page.locator(".chronicle-chapter").filter(has_text="Broken Trust").click()
+    page.locator(".chronicle-chapter").filter(has_text="Ocena zabezpieczeń i decyzje operacyjne").click()
     covers=page.locator('#campaign-map .chronicle-node img.genesis-op-cover')
     assert covers.count()==15
     assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.src)')))==15
@@ -511,7 +515,7 @@ with sync_playwright() as pw:
      page.get_by_role('button',name='ROZPOCZNIJ SZKOLENIE W TEJ ROLI').click()
      for m in sorted(ids):
       chapter=1+(m-1)//25
-      page.locator('#career-training .chronicle-chapter').filter(has_text=f'CHAPTER {chapter:02}').click()
+      page.locator('#career-training .chronicle-chapter').filter(has_text=f'MODUŁ {chapter:02}').click()
       tile=page.locator('#career-training .chronicle-node').filter(has_text=f'OP {m:03}')
       assert tile.locator('.mission-difficulty').get_attribute('data-level')==str(page.evaluate('(m)=>GenesisMissionDifficulty.levelFor(m)',m))
       tile.click()
@@ -520,7 +524,9 @@ with sync_playwright() as pw:
       tested.add(m)
     assert tested==set(range(1,74)),(framework,tested)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html')
-  page.get_by_text('Widoczne misje: 600 / 600').wait_for()
+  page.get_by_text('Widoczne zadania: 600 / 600').wait_for()
+  assert page.locator('#chapter option').count()==25
+  assert page.get_by_role('heading',name='Moduł 03 · Ocena zabezpieczeń i decyzje operacyjne',exact=True).is_visible()
   assert page.locator('tbody tr').count()==600
   assert page.locator('#coverage article').count()==6
   assert page.locator('#coverage div').filter(has_text='100%').count()==6

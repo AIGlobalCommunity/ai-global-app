@@ -45,7 +45,7 @@ const defaults={
  12:['Uzasadnienie reakcji','Wróć do osi incydentu i kryteriów reakcji. Sprawdź, czy decyzja opiera się na potwierdzonym dowodzie.'],
 };
 window.genesisTrainingDirection=(reply,context)=>{
- if(context==='campaign-flag')return ['Flaga końcowa','Wróć do ostatniego zaliczonego etapu albo materiału końcowego. Sprawdź, czy flaga pochodzi z bieżącej misji i ma pełny format.'];
+ if(context==='campaign-flag')return ['Flaga końcowa','Wróć do ostatniego zaliczonego etapu albo materiału końcowego. Sprawdź, czy flaga pochodzi z bieżącego zadania i ma pełny format.'];
  if(context!=='campaign-stage')return null;
  const prompt=typeof reply.trainingPrompt==='string'?reply.trainingPrompt:'';
  for(const [key,title,advice] of categories)if(key.test(prompt))return [title,advice];

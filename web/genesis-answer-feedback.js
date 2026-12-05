@@ -11,9 +11,10 @@
   window.genesisAnswerFeedback = (reply, accepted, context = 'campaign-stage') => {
     banner?.remove();
     const isFlag = context.endsWith('-flag');
+    const isTraining = context.startsWith('campaign-');
     const isCopy = context === 'single-copy';
     const neutral = reply.replayed ? ['Próba już rozliczona','Ponowne wysłanie nie zmieniło punktów.']
-      : reply.completed && accepted == null ? ['Misja już ukończona','Nie przyznano punktów ponownie.']
+      : reply.completed && accepted == null ? [isTraining?'Zadanie już zaliczone':'Misja już ukończona','Nie przyznano punktów ponownie.']
       : reply.stale ? ['Etap już się zmienił','Sprawdź aktualne zadanie. Ta próba nie zmieniła punktów.']
       : reply.invalid ? ['Sprawdź format odpowiedzi','Odpowiedź nie została oceniona. Nie odjęto punktów.']
       : reply.reviewWait ? ['Oczekiwanie na recenzję','Ten etap musi zatwierdzić inna osoba z drużyny.']
@@ -35,16 +36,16 @@
     else if (isCopy && points < 0) reason = 'Kara za próbę skopiowania chronionego materiału.';
     else if (!accepted && points < 0) reason = context === 'single-stage'
       ? 'Kara za błędną odpowiedź: 35% wartości misji.'
-      : context === 'campaign-stage' ? 'Kara za błędną odpowiedź: 30% wartości etapu, do limitu misji.'
+      : context === 'campaign-stage' ? 'Kara za błędną odpowiedź: 30% wartości etapu, do limitu zadania.'
       : isFlag ? 'Kara za błędną flagę.' : 'Kara za błędną odpowiedź na tym etapie.';
     else if (accepted && points === 0) reason = context === 'single-stage'
       ? reply.completed ? 'Nie przyznano punktów ponownie.' : 'Etap zaliczony. Punkty otrzymasz po ukończeniu misji.'
-      : reply.flag && !isFlag ? 'Etap zaliczony. Zatwierdź flagę, aby ukończyć misję.'
+      : reply.flag && !isFlag ? 'Etap zaliczony. Zatwierdź flagę, aby '+(isTraining?'zaliczyć zadanie.':'ukończyć misję.')
       : 'Odpowiedź zaliczona. Wynik się nie zmienił.';
     else if (!accepted && Number.isInteger(reply.attemptsRemaining))
       reason = reply.burned ? 'Trzeci błąd. Misja spalona, zdobyte punkty zostają.'
         : 'Wykorzystano jedną próbę drużyny. Zdobyte punkty zostają.';
-    else if (!accepted && points === 0 && context === 'campaign-stage') reason = 'Osiągnięto limit kar punktowych tej misji.';
+    else if (!accepted && points === 0 && context === 'campaign-stage') reason = 'Osiągnięto limit kar punktowych tego zadania.';
     else reason = 'Oceniono tę próbę bez zmiany punktów.';
 
     const box = element('aside','genesis-answer-feedback');
