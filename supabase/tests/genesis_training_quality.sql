@@ -1,0 +1,41 @@
+begin;
+do $audit$
+declare learner uuid:=gen_random_uuid(); owner_id uuid; tab1 uuid:=gen_random_uuid(); tab2 uuid:=gen_random_uuid(); rowdata jsonb; was_denied boolean:=false;
+begin
+ insert into auth.users(id,is_anonymous,email_confirmed_at) values(learner,false,now());
+ insert into agc_ctf_private.mode_pass(member_id,mode,expires_at) values(learner,'single',now()+interval '1 hour');
+ insert into agc_ctf_private.progress(member_id,mission,secret) values(learner,62,md5('quality fixture'));
+ insert into agc_ctf_private.hint_purchase(member_id,arena,mission,level) values(learner,false,62,1);
+ perform set_config('request.jwt.claim.sub',learner::text,true);
+ if public.genesis_training_quality_activity(63,tab1,'open') then raise exception 'Unopened mission tracked';end if;
+ if not public.genesis_training_quality_activity(62,tab1,'open') then raise exception 'Open not tracked';end if;
+ update agc_ctf_private.training_quality set checkpoint=clock_timestamp()-interval '20.1 seconds',last_seen=clock_timestamp()-interval '20.1 seconds' where member_id=learner;
+ if not public.genesis_training_quality_activity(62,tab1,'sample') then raise exception 'Sample not tracked';end if;
+ if (select active_seconds from agc_ctf_private.training_quality where member_id=learner)<>20 then raise exception 'Wrong active time';end if;
+ perform public.genesis_training_quality_activity(62,tab2,'open');
+ if public.genesis_training_quality_activity(62,tab1,'sample') then raise exception 'Old tab double counted';end if;
+ update agc_ctf_private.training_quality set checkpoint=clock_timestamp()-interval '120 seconds' where member_id=learner;
+ perform public.genesis_training_quality_activity(62,tab2,'sample');
+ if (select active_seconds from agc_ctf_private.training_quality where member_id=learner)<>20 then raise exception 'Inactivity counted';end if;
+ perform public.agc_ctf_help(62,'hint_status');
+ if (select hint_mask from agc_ctf_private.training_quality where member_id=learner)<>0 then raise exception 'Menu counted as hint';end if;
+ perform public.agc_ctf_help(62,'hint1');
+ perform public.agc_ctf_help(62,'hint1');
+ if (select hint_mask from agc_ctf_private.training_quality where member_id=learner)<>1 then raise exception 'Hint not tracked or counted twice';end if;
+ begin perform public.genesis_training_quality_report(30);
+ exception when insufficient_privilege then was_denied:=true;end;
+ if not was_denied then raise exception 'Report accessible to learner';end if;
+ perform agc_ctf_private.campaign_score(62,1,true);
+ update agc_ctf_private.training_quality set last_seen=now()-interval '25 hours',first_at=now()-interval '2 days' where member_id=learner;
+ owner_id:=nullif(current_setting('genesis.quality_test_owner',true),'')::uuid;
+ if owner_id is not null then
+  perform set_config('request.jwt.claim.sub',owner_id::text,true);
+  select r into rowdata from jsonb_array_elements(public.genesis_training_quality_report(30)->'missions') r where (r->>'mission')::int=62;
+  if (rowdata->>'started')::int<1 or (rowdata->>'usedHint')::int<1 or coalesce((rowdata->'lastStages'->>'1')::int,0)<1 then raise exception 'Aggregate counts missing';end if;
+  if rowdata ? 'member_id' or rowdata ? 'answers' or rowdata ? 'email' then raise exception 'Unsafe report fields';end if;
+ end if;
+ perform set_config('request.jwt.claim.sub',learner::text,true);
+ update agc_ctf_private.progress set solved=true where member_id=learner and mission=62;
+ if public.genesis_training_quality_activity(62,tab2,'open') then raise exception 'Completed mission time still tracking';end if;
+end $audit$;
+rollback;

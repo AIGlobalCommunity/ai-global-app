@@ -78,6 +78,17 @@
       : (points > 0 ? '+' : points < 0 ? '−' : '') + number.format(Math.abs(points)) + ' pkt'));
     row.append(verdictNode,impact);
     body.append(row,element('p','genesis-feedback-reason',reason));
+    const direction = verdict === 'wrong' ? window.genesisTrainingDirection?.(reply,context) : null;
+    if (direction) {
+      body.append(element('p','genesis-feedback-reason','Co sprawdzić: '+direction[0]+'. '+direction[1]));
+      const brief=document.getElementById('brief');
+      if(brief){
+        const back=element('button','genesis-feedback-back','Wróć do odprawy');
+        back.type='button';
+        back.onclick=()=>{box.remove();brief.tabIndex=-1;brief.focus({preventScroll:true});brief.scrollIntoView({block:'center'});};
+        body.append(back);
+      }
+    }
     if (verdict === 'wrong' && Number.isInteger(reply.attemptsRemaining)) {
       body.append(element('p','genesis-feedback-attempts','Pozostałe próby drużyny: ' + reply.attemptsRemaining + '/3'));
     }
