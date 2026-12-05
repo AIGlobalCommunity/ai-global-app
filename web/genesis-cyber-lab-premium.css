@@ -42,3 +42,5 @@
 .console-lab .console-metric-label span{overflow-wrap:anywhere;min-width:0}.console-lab .console-metric-label strong{flex:none}.console-lab .console-telemetry{max-width:100%}
 
 .console-lab .console-guide code{font-size:clamp(11px,1.3vw,14px)}
+
+.console-lab .console-goal{padding:14px 16px;border:1px solid var(--console-accent);border-left:4px solid var(--console-accent);border-radius:8px;background:#101e31}.console-lab .console-goal h4{margin:0 0 6px;color:var(--console-accent);font-size:15px}.console-lab .console-goal p{margin:0;line-height:1.55;color:#e2e8f0}
