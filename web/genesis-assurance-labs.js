@@ -197,7 +197,18 @@
     }
     return ['Niezależni asesorzy',Array.from(groups,([id,records])=>({id,text:records.map(r=>r.join(':')).join(' · '),pass:records.every(r=>r[1]==='BLOCK')}))];
   }
-  const commands={patchrank:[74,patchrank],patchplan:[74,patchplan],controlaudit:[75,controlaudit],auditvoices:[75,auditvoices],prioritydesk:[71,priorities],contextjoin:[72,maintenance],ledgerstep:[73,postings],waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
+
+  function forensicView(read,args){
+    if(args.length<2||args.length>3)throw Error('Składnia: polecenie FILE COLUMN [VALUE]');
+    const [header,...lines]=read(args[0]).trim().split(/\r?\n/),cols=header.split(','),idx=cols.indexOf(args[1]);
+    if(idx<0)throw Error('Nieznana kolumna: '+args[1]);
+    const rows=lines.map(line=>line.split(',')).filter(r=>args.length===2||r[idx]===args[2]);
+    if(!rows.length)throw Error('Brak dopasowania');
+    const groups=new Map();
+    for(const row of rows){const key=row[idx];groups.set(key,(groups.get(key)||0)+1);}
+    return ['Tablica dowodowa · '+args[1],rows.map(row=>({id:row[0],text:cols.slice(1).map((col,i)=>col+'='+row[i+1]).join(' · '),measurements:[['Liczba w grupie',groups.get(row[idx])],['Wartość ostatniego pola',Number(row.at(-1))||0]]}))];
+  }
+  const commands={custodyview:[76,forensicView],mailview:[77,forensicView],vaultview:[78,forensicView],patchrank:[74,patchrank],patchplan:[74,patchplan],controlaudit:[75,controlaudit],auditvoices:[75,auditvoices],prioritydesk:[71,priorities],contextjoin:[72,maintenance],ledgerstep:[73,postings],waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
   window.genesisAssuranceCommand=(cmd,mission,args,read,out)=>{
     const [required,run]=commands[cmd];
     if(mission!==required) throw Error('Polecenie dostępne w OP'+required);
@@ -213,6 +224,9 @@
     panel.className='rfi-experiment';
     const title=document.createElement('h4');
     const config={
+      76:['Stanowisko dowodowe','intake.csv','authority','Zakres'],
+      77:['Eksport poczty','mail-exports.csv','mailbox','Skrzynka'],
+      78:['Stacja obrazowania','imaging.csv','writeblock','Blokada zapisu'],
       74:['Analiza priorytetów','findings.csv','finding','Zgłoszenie podatności'],
       75:['Macierz prób','scenarios.csv','scenario','Scenariusz kontroli'],
       71:['Symulator opóźnienia','queue.csv','request','Opóźnienie w minutach'],
@@ -251,7 +265,7 @@
     button.type='button';button.textContent='Wstaw próbę do konsoli';
     button.onclick=()=>{
       const input=document.getElementById('cmd');
-      input.value=mission===74?'patchrank /evidence/assets.csv /evidence/findings.csv'+(first.value==='ALL'?'':' '+first.value):mission===75?'controlaudit /evidence/scenarios.csv /evidence/observations.csv'+(first.value==='ALL'?'':' '+first.value):mission===71?'prioritydesk /evidence/queue.csv /evidence/owners.csv '+first.value
+      input.value=mission===76?'custodyview /evidence/intake.csv authority'+(first.value==='ALL'?'':' '+first.value):mission===77?'mailview /evidence/mail-exports.csv mailbox'+(first.value==='ALL'?'':' '+first.value):mission===78?'vaultview /evidence/imaging.csv writeblock'+(first.value==='ALL'?'':' '+first.value):mission===74?'patchrank /evidence/assets.csv /evidence/findings.csv'+(first.value==='ALL'?'':' '+first.value):mission===75?'controlaudit /evidence/scenarios.csv /evidence/observations.csv'+(first.value==='ALL'?'':' '+first.value):mission===71?'prioritydesk /evidence/queue.csv /evidence/owners.csv '+first.value
         :mission===72?'contextjoin /evidence/signals.csv /evidence/service-windows.csv '+first.value
         :mission===73?'ledgerstep /evidence/deliveries.csv /evidence/journal.csv '+first.value
         :mission===68?'waivercheck /evidence/applications.csv /evidence/controls.csv '+first.value

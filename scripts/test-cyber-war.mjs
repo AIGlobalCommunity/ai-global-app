@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:75},(_,i)=>i+1)) {
+for (const mission of Array.from({length:78},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -99,7 +99,7 @@ for (const mission of Array.from({length:75},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP075 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP078 catalog identifiers, work roles, T/K/S and ECSF coverage.');
 
 const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
 assert.equal(curriculum.missions.length,600);
@@ -127,7 +127,7 @@ const labVM={window:{},document:{dispatchEvent:event=>{lastEvent=event.detail}},
 runInNewContext(file('web/genesis-assurance-labs.js'),labVM);
 const execLab=(cmd,m,stage,args)=>{
   const item=labCases[String(m)];
-  const visible={...item.files,...(stage>=2?item.stage2:{}),...(stage>=3?item.stage3:{})};
+  const visible={...item.files,...(stage>=2?item.stage2:{}),...(stage>=3?item.stage3:{}),...(stage>=4?item.stage4:{})};
   lastEvent=null;
   labVM.window.genesisAssuranceCommand(cmd,m,args,p=>{if(!(p in visible))throw Error('Stage file locked');return visible[p]},v=>{output=v});
   return lastEvent.assuranceRows;
@@ -158,3 +158,11 @@ const retest=execLab('auditvoices',75,3,['/evidence/retest.csv','Q01']);
 assert.equal(retest.length,2);
 assert.equal(retest.filter(r=>r.pass).length,1);
 console.log('PASS: OP074–075 direct console tests, stage file isolation and independent evidence.');
+
+for(const [m,cmd,file,column] of [[76,'custodyview','intake.csv','authority'],[77,'mailview','mail-exports.csv','mailbox'],[78,'vaultview','imaging.csv','writeblock']]){
+  const rows=execLab(cmd,m,1,['/evidence/'+file,column]);assert.equal(rows.length,6);
+  assert.throws(()=>execLab(cmd,m,1,[Object.keys(labCases[m].stage4)[0],column]),/locked/);
+  assert.equal(labCases[m].answers.length,4);
+  assert.equal(new Set(requirements.filter(r=>r.mission===m).map(r=>r.stage)).size,4);
+}
+console.log('PASS: OP076–078 four-stage console and evidence isolation.');

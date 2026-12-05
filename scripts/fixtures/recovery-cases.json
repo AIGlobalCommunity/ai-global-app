@@ -1082,5 +1082,98 @@
       "Q01|1|1|KEEP_OPEN"
     ],
     "review": "Test fixture: zachowaj otwartą niezgodność."
+  },
+  "76": {
+    "answers": [
+      "F76-1-1|F76-1-2|21",
+      "F76-2-1|F76-2-2|21",
+      "F76-3-1|F76-3-2|8",
+      "F76-4-1|F76-4-2|21"
+    ],
+    "review": "Independent fixture for Custody Tribunal",
+    "files": {
+      "/evidence/intake.csv": "id,authority,seal,photo,condition,minutes\nF76-1-1,YES,INTACT,YES,RECORDED,10\nF76-1-2,YES,INTACT,YES,RECORDED,11\nF76-1-3,NO,INTACT,YES,RECORDED,12\nF76-1-4,YES,BROKEN,YES,RECORDED,13\nF76-1-5,YES,INTACT,NO,RECORDED,14\nF76-1-6,YES,INTACT,YES,MISSING,15",
+      "/evidence/rules-1.txt": "Wybierz wiersze z authority=YES, seal=INTACT, photo=YES i condition=RECORDED. Zsumuj minuty dokumentowania."
+    },
+    "stage2": {
+      "/evidence/transfers.csv": "id,from_holder,previous_holder,sent,received,receipt,minutes\nF76-2-1,VAULT,VAULT,10,17,SIGNED,10\nF76-2-2,LAB,LAB,20,32,SIGNED,11\nF76-2-3,VAULT,LAB,10,15,SIGNED,12\nF76-2-4,LAB,LAB,24,23,SIGNED,13\nF76-2-5,VAULT,VAULT,10,23,SIGNED,14\nF76-2-6,LAB,LAB,20,25,DRAFT,15",
+      "/evidence/rules-2.txt": "Wybierz przekazania z from_holder=previous_holder, sent<=received, receipt=SIGNED i czasem transportu received−sent<=12. Zsumuj minutes (czas rejestracji)."
+    },
+    "stage3": {
+      "/evidence/custody-manifest.csv": "id,path,expected_sha256,receipt,bytes\nF76-3-1,/evidence/F76-3-1.txt,ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad,SIGNED,3\nF76-3-2,/evidence/F76-3-2.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,5\nF76-3-3,/evidence/F76-3-3.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF76-3-4,/evidence/F76-3-4.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,DRAFT,5\nF76-3-5,/evidence/F76-3-5.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF76-3-6,/evidence/F76-3-6.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,6",
+      "/evidence/F76-3-1.txt": "abc",
+      "/evidence/F76-3-2.txt": "hello",
+      "/evidence/F76-3-3.txt": "abc",
+      "/evidence/F76-3-4.txt": "hello",
+      "/evidence/F76-3-5.txt": "abc",
+      "/evidence/F76-3-6.txt": "hello",
+      "/evidence/rules-3.txt": "Oblicz SHA-256 każdego wskazanego pliku bez modyfikacji. Wybierz kopie zgodne z manifestem, receipt=SIGNED oraz rzeczywistą długością bytes. Zsumuj bytes zaakceptowanych kopii."
+    },
+    "stage4": {
+      "/evidence/disclosure.csv": "id,role,scope,approval,sealed,minutes\nF76-4-1,INVESTIGATOR,CASE,SIGNED,YES,10\nF76-4-2,INVESTIGATOR,CASE,SIGNED,YES,11\nF76-4-3,GUEST,CASE,SIGNED,YES,12\nF76-4-4,INVESTIGATOR,ALL,SIGNED,YES,13\nF76-4-5,INVESTIGATOR,CASE,DRAFT,YES,14\nF76-4-6,INVESTIGATOR,CASE,SIGNED,NO,15",
+      "/evidence/rules-4.txt": "Wybierz wnioski role=INVESTIGATOR, scope=CASE, approval=SIGNED, sealed=YES. Zsumuj minuty przygotowania pakietów."
+    }
+  },
+  "77": {
+    "answers": [
+      "F77-1-1|F77-1-2|21",
+      "F77-2-1|F77-2-2|21",
+      "F77-3-1|F77-3-2|8",
+      "F77-4-1|F77-4-2|21"
+    ],
+    "review": "Independent fixture for Mail Evidence",
+    "files": {
+      "/evidence/mail-exports.csv": "id,mailbox,folder,day,authorised,messages\nF77-1-1,CASE,SENT,10,YES,10\nF77-1-2,CASE,INBOX,12,YES,11\nF77-1-3,PERSONAL,INBOX,11,YES,12\nF77-1-4,CASE,TRASH,11,YES,13\nF77-1-5,CASE,INBOX,13,YES,14\nF77-1-6,CASE,SENT,11,NO,15",
+      "/evidence/rules-1.txt": "Wybierz eksport CASE, folder SENT lub INBOX, day od 10 do 12 włącznie i authorised=YES. Zsumuj messages."
+    },
+    "stage2": {
+      "/evidence/mail-correlation.csv": "id,header_id,gateway_id,header_min,gateway_min,trusted,messages\nF77-2-1,M1,M1,15,16,YES,10\nF77-2-2,M2,M2,22,20,YES,11\nF77-2-3,M1,M3,15,15,YES,12\nF77-2-4,M2,M2,22,25,YES,13\nF77-2-5,M3,M3,30,31,NO,14\nF77-2-6,M4,M5,40,40,YES,15",
+      "/evidence/rules-2.txt": "Wybierz wiersze, gdzie header_id=gateway_id, różnica czasu bezwzględna nie przekracza 2 minut i trusted=YES. Zsumuj messages."
+    },
+    "stage3": {
+      "/evidence/mail-manifest.csv": "id,path,expected_sha256,receipt,bytes\nF77-3-1,/evidence/F77-3-1.txt,ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad,SIGNED,3\nF77-3-2,/evidence/F77-3-2.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,5\nF77-3-3,/evidence/F77-3-3.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF77-3-4,/evidence/F77-3-4.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,DRAFT,5\nF77-3-5,/evidence/F77-3-5.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF77-3-6,/evidence/F77-3-6.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,6",
+      "/evidence/F77-3-1.txt": "abc",
+      "/evidence/F77-3-2.txt": "hello",
+      "/evidence/F77-3-3.txt": "abc",
+      "/evidence/F77-3-4.txt": "hello",
+      "/evidence/F77-3-5.txt": "abc",
+      "/evidence/F77-3-6.txt": "hello",
+      "/evidence/rules-3.txt": "Użyj sha256sum dla każdego wskazanego syntetycznego załącznika. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes."
+    },
+    "stage4": {
+      "/evidence/mail-packages.csv": "id,scope,headers,log,receipt,items\nF77-4-1,CASE,YES,YES,SIGNED,10\nF77-4-2,CASE,YES,YES,SIGNED,11\nF77-4-3,ALL,YES,YES,SIGNED,12\nF77-4-4,CASE,NO,YES,SIGNED,13\nF77-4-5,CASE,YES,NO,SIGNED,14\nF77-4-6,CASE,YES,YES,DRAFT,15",
+      "/evidence/rules-4.txt": "Wybierz pakiety scope=CASE, headers=YES, log=YES, receipt=SIGNED. Zsumuj items."
+    }
+  },
+  "78": {
+    "answers": [
+      "F78-1-1|F78-1-2|21",
+      "F78-2-1|F78-2-2|8",
+      "F78-3-1|F78-3-2|71",
+      "F78-4-1|F78-4-2|21"
+    ],
+    "review": "Independent fixture for Preservation Vault",
+    "files": {
+      "/evidence/imaging.csv": "id,writeblock,source,target,verified,minutes\nF78-1-1,ON,RO,EMPTY,YES,10\nF78-1-2,ON,RO,EMPTY,YES,11\nF78-1-3,OFF,RO,EMPTY,YES,12\nF78-1-4,ON,RW,EMPTY,YES,13\nF78-1-5,ON,RO,USED,YES,14\nF78-1-6,ON,RO,EMPTY,NO,15",
+      "/evidence/rules-1.txt": "Wybierz stanowiska writeblock=ON, source=RO, target=EMPTY, verified=YES. Zsumuj minutes."
+    },
+    "stage2": {
+      "/evidence/vault-manifest.csv": "id,path,expected_sha256,receipt,bytes\nF78-2-1,/evidence/F78-2-1.txt,ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad,SIGNED,3\nF78-2-2,/evidence/F78-2-2.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,5\nF78-2-3,/evidence/F78-2-3.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF78-2-4,/evidence/F78-2-4.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,DRAFT,5\nF78-2-5,/evidence/F78-2-5.txt,0000000000000000000000000000000000000000000000000000000000000000,SIGNED,3\nF78-2-6,/evidence/F78-2-6.txt,2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824,SIGNED,6",
+      "/evidence/F78-2-1.txt": "abc",
+      "/evidence/F78-2-2.txt": "hello",
+      "/evidence/F78-2-3.txt": "abc",
+      "/evidence/F78-2-4.txt": "hello",
+      "/evidence/F78-2-5.txt": "abc",
+      "/evidence/F78-2-6.txt": "hello",
+      "/evidence/rules-2.txt": "Zweryfikuj skróty i rozmiar każdej próbki z manifestu za pomocą sha256sum i stat. Wybierz zgodne skróty, receipt=SIGNED i zgodną długość bytes. Zsumuj bytes."
+    },
+    "stage3": {
+      "/evidence/storage.csv": "id,domain,primary_domain,encrypted,access,days\nF78-3-1,B,A,YES,RESTRICTED,35\nF78-3-2,C,A,YES,RESTRICTED,36\nF78-3-3,A,A,YES,RESTRICTED,37\nF78-3-4,D,A,NO,RESTRICTED,38\nF78-3-5,E,A,YES,PUBLIC,39\nF78-3-6,F,A,YES,RESTRICTED,15",
+      "/evidence/rules-3.txt": "Wybierz kopie w domenie innej niż primary_domain, encrypted=YES, access=RESTRICTED i days>=30. Zsumuj days (łączna retencja zapisów)."
+    },
+    "stage4": {
+      "/evidence/restore.csv": "id,independent,hash_match,source,receipt,minutes\nF78-4-1,YES,YES,RO,SIGNED,10\nF78-4-2,YES,YES,RO,SIGNED,11\nF78-4-3,NO,YES,RO,SIGNED,12\nF78-4-4,YES,NO,RO,SIGNED,13\nF78-4-5,YES,YES,RW,SIGNED,14\nF78-4-6,YES,YES,RO,DRAFT,15",
+      "/evidence/rules-4.txt": "Wybierz próby independent=YES, hash_match=YES, source=RO, receipt=SIGNED. Zsumuj minutes."
+    }
   }
 }

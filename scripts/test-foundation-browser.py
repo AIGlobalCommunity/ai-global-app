@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  for w in (360,768,1440):
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages=dict.fromkeys(range(1,76),0)
+  stages=dict.fromkeys(range(1,79),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   binary_steps={i:0 for i in range(1,4)}
   binary_wrong=dict.fromkeys(binary_steps,0)
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
    elif fn=='genesis_single_access':
     assert a=={}
     d={'owned':True,'balance':12,'expires_at':'2099-01-01T00:00:00Z'}
-   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':75,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':78,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
@@ -92,7 +92,7 @@ with sync_playwright() as pw:
      # The second observation becomes visible only after the first decision.
     if mission in (31,32,33,34,35,36,37,38,39,40,41,42,43) and stages[m]>=1:d['supplement']=cases[str(m)]['supplement']
     if mission>=44 and stages[m]>=1:
-     d['stageFiles']={**cases[str(m)]['stage2'],**(cases[str(m)]['stage3'] if stages[m]>=2 else {})}
+     d['stageFiles']={**cases[str(m)]['stage2'],**(cases[str(m)]['stage3'] if stages[m]>=2 else {}),**(cases[str(m)].get('stage4',{}) if stages[m]>=3 else {})}
      d['supplement']='Nowe pliki są dostępne na archive:/evidence.'
     if mission==30 and stages[m]>=2: d['retest']={'sent':100,'received':97,'first_decision':cases['30']['answers'][1].split('|')[-1]}
    elif fn=='agc_ctf_lab':
@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     return Array.from({length:released},(_,i)=>window.GenesisMissionDifficulty.levelFor(i+1))
       .every(n=>Number.isInteger(n)&&n>=1&&n<=10);
   }""")
-  for m in range(1,76):
+  for m in range(1,79):
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Bezpieczeństwo infrastruktury i weryfikacja zmian").click()
    if m==51:
@@ -172,6 +172,11 @@ with sync_playwright() as pw:
     assert covers.count()==17
     assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.src)')))==17
     assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==17
+   if m==76:
+    page.locator('#campaign-map .chronicle-chapter').nth(3).click()
+    covers=page.locator('#campaign-map .chronicle-node img.genesis-op-cover')
+    assert covers.count()==3
+    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==3
    if m>=13:
     tile=page.locator('#campaign-map .chronicle-node').filter(has_text=f'OP {m:03}')
     level=tile.locator('.mission-difficulty').get_attribute('data-level')
@@ -191,7 +196,7 @@ with sync_playwright() as pw:
    tracking=page.locator('#mission-competencies .competency-tracking > summary')
    tracking.wait_for()
    visual=page.locator('#genesis-op-visual')
-   if 59<=m<=75:
+   if 59<=m<=78:
     assert visual.is_visible()
     assert visual.locator('small').inner_text()==f'LABORATORIUM / OP {m:03}'
     assert visual.locator('img').evaluate('(img)=>img.decode().then(()=>img.naturalWidth)')==800
@@ -207,7 +212,9 @@ with sync_playwright() as pw:
     page.get_by_text('Kopiowanie zablokowane. Zapisano -10 pkt.',exact=False).wait_for()
     assert copy_events[-1]==m
     page.evaluate('getSelection().removeAllRanges()')
-   assert ('6 mapowań' if m in (1,29,35,41,42,56,57,58,74) else '5 mapowań' if m in (30,31,32,34,36,37,38,39,40,43,46,65,66,67) else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
+   if m>=76:
+    assert '13 mapowań' in tracking.inner_text()
+   else: assert ('6 mapowań' if m in (1,29,35,41,42,56,57,58,74) else '5 mapowań' if m in (30,31,32,34,36,37,38,39,40,43,46,65,66,67) else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    if m==1 and w==360:
     before=len(copy_events)
     field=page.locator('#answer')
@@ -264,13 +271,13 @@ with sync_playwright() as pw:
     for command in ('scan','connect archive','ls /evidence'):
      shell.fill(command)
      shell.press('Enter')
-    first={44:'baseline.csv',45:'inventory.csv',46:'assets.csv',47:'services.csv',48:'links.csv',49:'calibration.csv',50:'requirements.csv',51:'labeled-events.csv',52:'workstations.csv',53:'auth.csv',54:'ledger.csv',55:'partitions.csv',56:'dependencies.csv',57:'flows.csv',58:'data-inventory.csv',59:'reports.csv',60:'models.csv',61:'windows.csv',62:'claims.csv',63:'bench.csv',64:'performance.csv',65:'offers.csv',66:'impact.csv',67:'events.csv',68:'applications.csv',69:'leases.csv',70:'questions.csv',71:'queue.csv',72:'signals.csv',73:'deliveries.csv',74:'findings.csv',75:'scenarios.csv'}[m]
+    first={44:'baseline.csv',45:'inventory.csv',46:'assets.csv',47:'services.csv',48:'links.csv',49:'calibration.csv',50:'requirements.csv',51:'labeled-events.csv',52:'workstations.csv',53:'auth.csv',54:'ledger.csv',55:'partitions.csv',56:'dependencies.csv',57:'flows.csv',58:'data-inventory.csv',59:'reports.csv',60:'models.csv',61:'windows.csv',62:'claims.csv',63:'bench.csv',64:'performance.csv',65:'offers.csv',66:'impact.csv',67:'events.csv',68:'applications.csv',69:'leases.csv',70:'questions.csv',71:'queue.csv',72:'signals.csv',73:'deliveries.csv',74:'findings.csv',75:'scenarios.csv',76:'intake.csv',77:'mail-exports.csv',78:'imaging.csv'}[m]
     shell.fill('cat /evidence/'+first)
     shell.press('Enter')
     assert cases[str(m)]['files']['/evidence/'+first].split('\n')[0] in page.locator('#output').inner_text()
     if m>=68:
      page.get_by_role('button',name='Wstaw próbę do konsoli').click()
-     assert shell.input_value().split()[0]=={68:'waivercheck',69:'leaseview',70:'pairtest',71:'prioritydesk',72:'contextjoin',73:'ledgerstep',74:'patchrank',75:'controlaudit'}[m]
+     assert shell.input_value().split()[0]=={68:'waivercheck',69:'leaseview',70:'pairtest',71:'prioritydesk',72:'contextjoin',73:'ledgerstep',74:'patchrank',75:'controlaudit',76:'custodyview',77:'mailview',78:'vaultview'}[m]
     if m==44:
      threshold=cases[str(m)]['files']['/evidence/policy.txt'].split('ANY/')[1].split('.')[0]
      command='sensorcheck /evidence/baseline.csv ANY '+threshold
@@ -297,6 +304,9 @@ with sync_playwright() as pw:
     elif m==73: command='ledgerstep /evidence/deliveries.csv /evidence/journal.csv 5'
     elif m==74: command='patchrank /evidence/assets.csv /evidence/findings.csv'
     elif m==75: command='controlaudit /evidence/scenarios.csv /evidence/observations.csv'
+    elif m==76: command='custodyview /evidence/intake.csv authority'
+    elif m==77: command='mailview /evidence/mail-exports.csv mailbox'
+    elif m==78: command='vaultview /evidence/imaging.csv writeblock'
     elif m==68: command='waivercheck /evidence/applications.csv /evidence/controls.csv'
     elif m==69:
      row=cases[str(m)]['files']['/evidence/leases.csv'].splitlines()[1].split(',')
@@ -328,17 +338,22 @@ with sync_playwright() as pw:
     page.get_by_text(case['answers'][1],exact=True).wait_for()
    if m<=8 or m>=13:
     f=page.locator('.stage-assessment form')
-    total=5 if m<=2 else 3
+    total=5 if m<=2 else 4 if m>=76 else 3
     for step in range(1,total+1):
      if m in (31,32,33,34,35,36,37,38,39,40,41,42,43): assert page.get_by_role('heading',name='Niezależny pomiar kontrolny').is_visible()==(step>=2)
      if m>=44:
       assert page.locator('.console-phase[data-state=done]').count()==step-1
       if step>=2:
-       key=next(iter(cases[str(m)]['stage2' if step==2 else 'stage3']))
+       key=next(iter(cases[str(m)]['stage'+str(step)]))
        shell=page.locator('#cmd')
        shell.fill('cat '+key)
        shell.press('Enter')
-       assert cases[str(m)]['stage2' if step==2 else 'stage3'][key].split('\n')[0] in page.locator('#output').inner_text()
+       assert cases[str(m)]['stage'+str(step)][key].split('\n')[0] in page.locator('#output').inner_text()
+       if m>=76:
+        command={76:'custodyview',77:'mailview',78:'vaultview'}[m]+' '+key+' id'
+        shell.fill(command)
+        shell.press('Enter')
+        page.locator('.console-telemetry .console-metric').first.wait_for()
        if m in (74,75):
         target=cases[str(m)]['answers'][0].split('|')[0]
         if m==74: command='patchplan /evidence/patch-options.csv '+target+' 40' if step==2 else 'csvwhere /evidence/receipts.csv signature DRAFT'
@@ -531,14 +546,14 @@ with sync_playwright() as pw:
       page.locator('#lab [data-copy-allowed] small').filter(has_text=f'OP{m} ·').wait_for()
       page.locator('#mission-close').click()
       tested.add(m)
-    assert tested==set(range(1,76)),(framework,tested)
+    assert tested==set(range(1,79)),(framework,tested)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html#katalog')
   page.get_by_role('heading',name='Katalog 600 zadań praktycznych i mapa kompetencji').wait_for()
   page.get_by_text('Widoczne zadania: 600 / 600').wait_for()
   assert page.locator('#list .module-card').count()==24
   assert page.locator('#coverage .coverage-track').count()==12
-  assert page.locator('#list .task-state[data-state="live"]').count()==75
-  assert page.locator('#list .task-state[data-state="planned"]').count()==525
+  assert page.locator('#list .task-state[data-state="live"]').count()==78
+  assert page.locator('#list .task-state[data-state="planned"]').count()==522
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert page.locator('#chapter option').count()==25
   assert page.get_by_role('heading',name='Moduł 03 · Ocena zabezpieczeń i decyzje operacyjne',exact=True).is_visible()
@@ -546,7 +561,7 @@ with sync_playwright() as pw:
   assert page.locator('#coverage article').count()==6
   assert page.locator('#coverage div').filter(has_text='100%').count()==6
   page.locator('#state').select_option('Planowana')
-  assert page.locator('tbody tr').count()==525
+  assert page.locator('tbody tr').count()==522
   page.locator('#search').fill('OP600')
   assert page.locator('tbody tr').count()==1
   page.get_by_text('Plan oceny etapów',exact=True).click()
@@ -560,5 +575,5 @@ with sync_playwright() as pw:
    assert 'OP600' in csv and 'OP599' not in csv
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
-  print(w,'PASS OP001–OP075')
+  print(w,'PASS OP001–OP078')
   page.close()
