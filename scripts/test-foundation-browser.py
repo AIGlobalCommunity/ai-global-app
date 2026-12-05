@@ -523,8 +523,14 @@ with sync_playwright() as pw:
       page.locator('#mission-close').click()
       tested.add(m)
     assert tested==set(range(1,74)),(framework,tested)
-  page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html')
+  page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html#katalog')
+  page.get_by_role('heading',name='Katalog 600 zadań praktycznych i mapa kompetencji').wait_for()
   page.get_by_text('Widoczne zadania: 600 / 600').wait_for()
+  assert page.locator('#list .module-card').count()==24
+  assert page.locator('#coverage .coverage-track').count()==12
+  assert page.locator('#list .task-state[data-state="live"]').count()==73
+  assert page.locator('#list .task-state[data-state="planned"]').count()==527
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert page.locator('#chapter option').count()==25
   assert page.get_by_role('heading',name='Moduł 03 · Ocena zabezpieczeń i decyzje operacyjne',exact=True).is_visible()
   assert page.locator('tbody tr').count()==600
@@ -536,6 +542,13 @@ with sync_playwright() as pw:
   assert page.locator('tbody tr').count()==1
   page.get_by_text('Plan oceny etapów',exact=True).click()
   assert '3. Odbiór zadania' in page.locator('details[open]').inner_text()
+  assert page.locator('#list .task-code').inner_text()=='OP600'
+  assert page.locator('#list .cell-label:visible').count()==(2 if w==360 else 0)
+  if w==360:
+   with page.expect_download() as downloaded:
+    page.locator('#download').click()
+   csv=Path(downloaded.value.path()).read_text(encoding='utf-8-sig')
+   assert 'OP600' in csv and 'OP599' not in csv
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
   print(w,'PASS OP001–OP073')
