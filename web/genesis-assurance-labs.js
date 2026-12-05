@@ -44,7 +44,54 @@
     });
     return ['Porównanie kohort · FAST '+weight+'% / SLOW '+(100-weight)+'%',rows];
   }
-  const commands={bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
+
+  function tender(read,args){
+    if(args.length!==2||!Number.isFinite(+args[1]))throw Error('Składnia: tendercheck FILE LIMIT_H');
+    const limit=+args[1],rows=csv(read,args[0],'offer,provenance,update_hours,continuity_hours,price,maintenance').map(([id,origin,update,continuity,price,maintenance])=>{
+      const reasons=[];if(origin!=='VERIFIED')reasons.push('pochodzenie');if(+update>limit)reasons.push('aktualizacja');if(+continuity>4)reasons.push('ciągłość');
+      return {id,text:'TCO '+(+price+3*+maintenance)+' · '+(reasons.join(', ')||'spełnia bramki'),pass:!reasons.length};
+    });return ['Macierz ofert · bramki i TCO',rows];
+  }
+  function cover(read,args){
+    const [file,...ids]=args;if(!ids.length||new Set(ids).size!==ids.length)throw Error('Składnia: covercheck FILE ID ID ...');
+    const data=csv(read,file,'control,covers,cost,verified'),selected=ids.map(id=>data.find(r=>r[0]===id));
+    if(selected.some(r=>!r))throw Error('Nieznane ID kontroli');
+    const verified=selected.filter(r=>r[3]==='YES'),covered=new Set(verified.flatMap(r=>r[1].split('+')));
+    return ['Portfel kontroli · koszt '+selected.reduce((s,r)=>s+ +r[2],0),['ORIGIN','UPDATE','RECOVERY'].map(id=>({id,text:verified.filter(r=>r[1].split('+').includes(id)).map(r=>r[0]).join(', ')||'brak pokrycia',pass:covered.has(id)})).concat(selected.map(r=>({id:r[0],text:'Koszt '+r[2]+' · '+r[3],pass:r[3]==='YES'})))];
+  }
+  function bia(read,args){
+    if(args.length!==1)throw Error('Składnia: biacalc FILE');
+    return ['Business impact analysis',csv(read,args[0],'service,loss_per_hour,max_loss,rpo_minutes,required').map(([id,loss,max,rpo,required])=>({id,text:'Graniczny czas '+(60*Number(max)/Number(loss))+' min · RPO '+rpo+' min · required='+required,pass:required==='YES'}))];
+  }
+  function critical(read,args){
+    if(args.length!==1)throw Error('Składnia: criticalpath FILE');
+    const jobs=csv(read,args[0],'job,after,minutes'),byId=new Map(jobs.map(([id,after,minutes])=>[id,{after:after==='START'?[]:after.split('+'),minutes:+minutes}]));
+    const memo=new Map(),visiting=new Set();
+    function finish(id){
+      if(memo.has(id))return memo.get(id);if(visiting.has(id)||!byId.has(id))throw Error('Nieprawidłowa zależność: '+id);visiting.add(id);
+      const job=byId.get(id);if(!Number.isFinite(job.minutes)||job.minutes<0)throw Error('Nieprawidłowy czas');
+      const prev=job.after.map(finish).sort((a,b)=>b.end-a.end||a.path.localeCompare(b.path))[0]||{end:0,path:''};
+      const result={start:prev.end,end:prev.end+job.minutes,path:prev.path?prev.path+'>'+id:id};memo.set(id,result);visiting.delete(id);return result;
+    }
+    const result=jobs.map(r=>({id:r[0],...finish(r[0])})),last=[...result].sort((a,b)=>b.end-a.end||a.path.localeCompare(b.path))[0],critical=new Set(last.path.split('>'));
+    const rows=result.map(r=>({id:r.id,text:'START '+r.start+' min · END '+r.end+' min'+(critical.has(r.id)?' · ścieżka krytyczna':''),start:r.start,end:r.end,pass:critical.has(r.id)}));
+    return ['Harmonogram równoległy · '+last.end+' min · '+last.path,rows];
+  }
+  function recovery(read,args){
+    const [file,id,rto,rpo]=args;if(args.length!==4||!Number.isFinite(+rto)||!Number.isFinite(+rpo))throw Error('Składnia: recoverycheck FILE ID RTO RPO');
+    const rows=csv(read,file,'trial,service,restore_min,data_loss_min,signature').filter(r=>r[1]===id).map(([trial,svc,restore,loss,signature])=>({id:trial,text:'RTO '+restore+'/'+rto+' · RPO '+loss+'/'+rpo+' · '+signature,pass:+restore<=+rto&&+loss<=+rpo&&signature==='SIGNED'}));if(!rows.length)throw Error('Brak prób tej usługi');return ['Niezależna próba odtwarzania',rows];
+  }
+  function chronicle(read,args){
+    if(args.length!==2)throw Error('Składnia: chronicle FILE CASE');
+    const rows=csv(read,args[0],'event,case_id,phase,minute,confidence,source').filter(r=>r[1]===args[1]).sort((a,b)=>+a[3]-+b[3]).map(([id,cs,phase,minute,confidence,source])=>({id,text:minute+' min · '+phase+' · '+source+' · '+confidence,pass:confidence==='VERIFIED'}));return ['Oś czasu · '+args[1],rows];
+  }
+  function scope(read,args){
+    if(args.length<2||args.length>3)throw Error('Składnia: scopecheck FILE CASE [CORRECTIONS]');
+    const updates=new Map(args[2]?csv(read,args[2],'correction,asset,signature,confirmed').filter(r=>r[2]==='VALID').map(r=>[r[1],r[3]]):[]);
+    const rows=csv(read,args[0],'asset,case_id,classification,observed,confirmed,source').filter(r=>r[1]===args[1]).map(([id,cs,classification,observed,confirmed,source])=>({id,text:classification+' · '+source+(updates.has(id)?' · korekta VALID':'')+' · confirmed='+(updates.get(id)||confirmed),critical:classification==='CRITICAL',pass:(updates.get(id)||confirmed)==='YES'}));
+    return ['Zakres · potwierdzone '+rows.filter(r=>r.pass).length+' · krytyczne '+rows.filter(r=>r.pass&&r.critical).length,rows];
+  }
+  const commands={tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
   window.genesisAssuranceCommand=(cmd,mission,args,read,out)=>{
     const [required,run]=commands[cmd];
     if(mission!==required) throw Error('Polecenie dostępne w OP'+required);
@@ -70,6 +117,7 @@
         meter.setAttribute('aria-label',(i?'Ważony':'Surowy')+' wynik '+row.id);
         cell.append(meter);
       }
+      if(Number.isFinite(row.start)&&Number.isFinite(row.end)){const track=document.createElement('div'),bar=document.createElement('div');track.style.cssText='height:12px;background:#24394f;border-radius:4px;position:relative;overflow:hidden';const max=Math.max(1,...rows.map(r=>r.end||0));bar.style.cssText='height:100%;position:absolute;border-radius:4px;background:'+(row.pass?'#38bdf8':'#a78bfa');bar.style.left=(100*row.start/max)+'%';bar.style.width=(100*(row.end-row.start)/max)+'%';track.append(bar);cell.append(track)}
       grid.append(cell);
     }
     return grid;
