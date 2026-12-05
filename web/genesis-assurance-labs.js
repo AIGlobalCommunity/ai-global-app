@@ -157,7 +157,46 @@
     }
     return ['Ślad wykonania · pierwsze '+limit+' dostaw',rows];
   }
-  const commands={prioritydesk:[71,priorities],contextjoin:[72,maintenance],ledgerstep:[73,postings],waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
+
+  function patchrank(read,args){
+    if(args.length!==2)throw Error('Składnia: patchrank ASSETS FINDINGS');
+    const assets=new Map(csv(read,args[0],'asset,version,exposure,critical').map(r=>[r[0],r]));
+    const rows=csv(read,args[1],'finding,asset,version,severity,exploited,age_days').map(([id,asset,version,severity,exploited,age])=>{
+      const a=assets.get(asset);if(!a)throw Error('Brak zasobu '+asset);
+      const current=a[1]===version&&+age<=30,score=3*+severity+(a[2]==='PUBLIC'?4:0)+2*+a[3]+5*+exploited;
+      return {id,text:asset+' · '+(current?'aktualny · priorytet '+score:'wykluczony · '+(a[1]!==version?'wersja':'wiek')),pass:current,measurements:[['Wynik priorytetu',current?score:0],['Severity',+severity]]};
+    });
+    return ['Tablica aktualności i priorytetu podatności',rows];
+  }
+  function patchplan(read,args){
+    if(args.length!==3||!Number.isFinite(+args[2]))throw Error('Składnia: patchplan OPTIONS FINDING LIMIT_MIN');
+    const data=csv(read,args[0],'action,finding,minutes,risk_reduction,approved'),rows=[];
+    for(let i=0;i<data.length;i++)for(let j=i+1;j<data.length;j++){
+      const a=data[i],b=data[j],minutes=+a[2]+ +b[2],gain=+a[3]+ +b[3],valid=a[4]==='YES'&&b[4]==='YES'&&((a[1]===args[1])!==(b[1]===args[1]))&&minutes<=+args[2];
+      rows.push({id:a[0]+' | '+b[0],text:minutes+' min · redukcja '+gain+' · '+(valid?'wykonalna':'odrzucona'),pass:valid,measurements:[['Minuty',minutes],['Redukcja',gain]]});
+    }
+    return ['Porównanie par zmian',rows];
+  }
+  function controlaudit(read,args){
+    if(args.length!==2)throw Error('Składnia: controlaudit SCENARIOS OBSERVATIONS');
+    const policy=new Map(csv(read,args[0],'scenario,control,expected,critical').map(r=>[r[0],r]));
+    return ['Macierz niezależnej oceny',csv(read,args[1],'observation,scenario,actual,scope,signature').map(([obs,id,actual,scope,sig])=>{
+      const p=policy.get(id);if(!p)throw Error('Nieznany scenariusz '+id);
+      const valid=scope==='PROD'&&sig==='SIGNED';
+      return {id,text:p[1]+' · '+p[2]+' → '+actual+' · '+(valid?(p[2]===actual?'zgodny':'niezgodny'):'wykluczony')+' · '+(p[3]==='1'?'krytyczny':'standard'),pass:valid&&p[2]===actual};
+    })];
+  }
+  function auditvoices(read,args){
+    if(args.length!==2)throw Error('Składnia: auditvoices SAMPLES SCENARIO');
+    const groups=new Map();
+    for(const [sample,scenario,assessor,scope,sig,actual] of csv(read,args[0],'sample,scenario,assessor,scope,signature,actual')){
+      if(scenario!==args[1]||scope!=='PROD'||sig!=='SIGNED'||!assessor.startsWith('AUD-'))continue;
+      if(!groups.has(assessor))groups.set(assessor,[]);
+      groups.get(assessor).push([sample,actual]);
+    }
+    return ['Niezależni asesorzy',Array.from(groups,([id,records])=>({id,text:records.map(r=>r.join(':')).join(' · '),pass:records.every(r=>r[1]==='BLOCK')}))];
+  }
+  const commands={patchrank:[74,patchrank],patchplan:[74,patchplan],controlaudit:[75,controlaudit],auditvoices:[75,auditvoices],prioritydesk:[71,priorities],contextjoin:[72,maintenance],ledgerstep:[73,postings],waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
   window.genesisAssuranceCommand=(cmd,mission,args,read,out)=>{
     const [required,run]=commands[cmd];
     if(mission!==required) throw Error('Polecenie dostępne w OP'+required);
@@ -173,6 +212,8 @@
     panel.className='rfi-experiment';
     const title=document.createElement('h4');
     const config={
+      74:['Analiza priorytetów','findings.csv','finding','Zgłoszenie podatności'],
+      75:['Macierz prób','scenarios.csv','scenario','Scenariusz kontroli'],
       71:['Symulator opóźnienia','queue.csv','request','Opóźnienie w minutach'],
       72:['Kalendarz terenowy','signals.csv','site','Lokalizacja'],
       73:['Odtwarzanie księgowań','deliveries.csv','delivery','Ile dostaw odtworzyć'],
@@ -209,7 +250,7 @@
     button.type='button';button.textContent='Wstaw próbę do konsoli';
     button.onclick=()=>{
       const input=document.getElementById('cmd');
-      input.value=mission===71?'prioritydesk /evidence/queue.csv /evidence/owners.csv '+first.value
+      input.value=mission===74?'patchrank /evidence/assets.csv /evidence/findings.csv':mission===75?'controlaudit /evidence/scenarios.csv /evidence/observations.csv':mission===71?'prioritydesk /evidence/queue.csv /evidence/owners.csv '+first.value
         :mission===72?'contextjoin /evidence/signals.csv /evidence/service-windows.csv '+first.value
         :mission===73?'ledgerstep /evidence/deliveries.csv /evidence/journal.csv '+first.value
         :mission===68?'waivercheck /evidence/applications.csv /evidence/controls.csv '+first.value

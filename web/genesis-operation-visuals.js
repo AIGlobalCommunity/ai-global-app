@@ -23,6 +23,8 @@
     70: ['Rada pytań','#d0b1ff','#392052','question-budget',()=>ring(398,199,69)+path('M378 179c4 -27 52 -33 57 -4 5 25 -34 26 -34 53','beam')+dot(401,243,5)+path('M332 199H236l-40 -58m40 58 -40 58m268 -58h95l42 -58m-42 58 42 58','line')+dot(196,141)+dot(196,257)+dot(601,141)+dot(601,257)],
     71: ['Sala odpraw','#ffce7e','#51301b','decision-window',()=>path('M230 110H568L485 290H313Z','shade')+path('M213 111H585 M271 201h256 M298 264h204','dim')+path('M400 131V269m0 0 -19 -20m19 20 19 -20','beam')+ring(400,177,28)+dot(400,177)+box(316,301,168,22,10,'line')],
     72: ['Łączność terenowa','#7cf2b9','#123f3c','field-context',()=>repeat(7,i=>path('M127 '+(130+i*24)+'q87 -'+(48+i*4)+' 163 0t146 0 113 -23 124 12','dim'))+path('M190 271l108 -36 38 22 107 -87 69 25 86 -71','beam')+dot(190,271)+dot(443,170)+ring(598,124,31)+dot(598,124)],
+    74: ['Okno napraw','#ffb35b','#4c3021','patch-triage',()=>repeat(6,i=>box(150+i%3*170,65+Math.floor(i/3)*130,145,100,10,i===2?'glow':'shade')+repeat(3,j=>path('M'+(166+i%3*170)+' '+(88+Math.floor(i/3)*130+j*17)+'h'+(40+j*23),'dim')))+path('M150 340H650 M150 340v-18 M650 340v-18','beam')],
+    75: ['Niezależny audyt','#52d5fa','#17374b','control-confidence',()=>sweep(400,200)+repeat(8,i=>{const x=400+Math.cos(i*Math.PI/4)*205,y=200+Math.sin(i*Math.PI/4)*135;return path('M400 200L'+x+' '+y,'dim')+box(x-36,y-25,72,50,6,i%3===0?'glow':'shade')})+dot(400,200,30)],
     73: ['Ślad rewizji','#c3bcff','#26264b','ledger-replay',()=>repeat(5,i=>box(217+i*74,149,58,98,8,i===2?'glow':'shade'))+path('M207 197H171M630 197h-60 M586 145Q568 82 436 82H321q-86 0 -112 39m0 0 44 -12m-44 12 14 -40 M213 255Q242 315 363 315h116q73 0 101 -39m0 0 -42 12m42 -12 -15 41','beam')]
   };
   const memo = new Map();

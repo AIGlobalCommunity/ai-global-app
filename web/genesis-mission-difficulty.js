@@ -2,7 +2,7 @@
  'use strict';
  // Training difficulty is editorial metadata only. It never sets rewards or penalties.
  // Index = operation number (0 is unused). Add a reviewed level when releasing a mission.
- const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9]);
+ const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9,8,8]);
  const reasons = Object.freeze({
   "62": "Dobór minimalnego zestawu dowodów pod ograniczenia ujawnienia i ponowna ocena po korekcie.",
   "63": "Weryfikacja jawnych progów umowy na próbkach szczytowych i po ponownej próbie.",
@@ -15,6 +15,8 @@
   "70": "Porównanie par pytań dla czterech hipotez w limicie czasu i kosztu oraz ocena brakującego sygnału.",
   "71": "Ustalenie wartości informacji przed różnymi terminami i dobór niezależnych źródeł do decyzji.",
   "72": "Powiązanie alarmów z oknami prac, rozpoznanie zależnych źródeł i korekta meldunku po protokole.",
+  "74": "Korelacja wersji i aktualności podatności, optymalizacja okna napraw i niezależny odbiór.",
+  "75": "Ocena ważności dowodów, deduplikacja niezależnych asesorów i rozstrzygnięcie powtórki.",
   "73": "Odtworzenie zmian stanu z kontraktu i śladu, projekt testów rozróżniających usterki oraz ocena poprawki."
 });
  const levelFor = mission => {
