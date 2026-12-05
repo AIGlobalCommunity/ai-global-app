@@ -121,7 +121,43 @@
     const rows=signatures.map((bits,h)=>({id:'H'+h,text:bits+' · '+(signatures.indexOf(bits)===signatures.lastIndexOf(bits)?'unikalny':'wspólny wzorzec'),pass:signatures.indexOf(bits)===signatures.lastIndexOf(bits)}));
     return ['Tablica pytań · koszt '+selected.reduce((sum,r)=>sum+Number(r[1]),0)+' · czas '+Math.max(...selected.map(r=>+r[2]))+' h',rows];
   }
-  const commands={waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
+  function priorities(read,args){
+    if(args.length!==3||!/^\d+$/.test(args[2]))throw Error('Składnia: prioritydesk KOLEJKA DECYZJE OPÓŹNIENIE_MIN');
+    const owners=new Map(csv(read,args[1],'decision,owner,status').map(([key,owner,status])=>[key,{owner,status}]));
+    const rows=csv(read,args[0],'request,decision,loss_if_wrong,loss_if_informed,delivery,decision_at').map(([id,key,wrong,informed,delivery,deadline])=>{
+      const desk=owners.get(key);
+      if(!desk)throw Error('Brak właściciela decyzji '+key);
+      const slack=Number(deadline)-Number(delivery)-Number(args[2]);
+      return {id,text:desk.owner+' · '+desk.status+' · wartość '+(wrong-informed)+' · zapas '+slack+' min',measurements:[['Strata bez informacji',+wrong],['Strata po decyzji',+informed]],pass:desk.status==='OPEN'&&slack>=0};
+    });
+    return ['Okno decyzji · opóźnienie '+args[2]+' min',rows];
+  }
+  function maintenance(read,args){
+    if(args.length!==3)throw Error('Składnia: contextjoin ALARMY KALENDARZ SITE');
+    const windows=csv(read,args[1],'window,site,start_min,end_min,expected,approved');
+    const rows=csv(read,args[0],'event,site,minute,signal').filter(r=>r[1]===args[2]||args[2]==='ALL').map(([id,site,time,signal])=>{
+      const match=windows.find(w=>w[1]===site&&+w[2]<=+time&&+time<+w[3]&&w[4]===signal&&w[5]==='YES');
+      const siteWindows=windows.filter(w=>w[1]===site);
+      return {id,timeline:{minute:+time,windows:siteWindows},text:site+' · '+time+' min · '+signal+' · '+(match?match[0]:'brak dopasowania'),pass:!!match};
+    });
+    if(!rows.length)throw Error('Nieznana lokalizacja');
+    return ['Kalendarz prac · '+args[2],rows];
+  }
+  function postings(read,args){
+    if(args.length!==3||!/^\d+$/.test(args[2]))throw Error('Składnia: ledgerstep DOSTAWY DZIENNIK LICZBA_WIERSZY');
+    const entries=csv(read,args[0],'delivery,business_id,amount');
+    const limit=Number(args[2]);if(limit<1||limit>entries.length)throw Error('Zakres od 1 do '+entries.length);
+    const actual=new Map(csv(read,args[1],'delivery,posted'));
+    const seen=new Set(),rows=[];
+    for(const [id,business,amount] of entries.slice(0,limit)){
+      const repeat=seen.has(business);seen.add(business);
+      const expected=repeat?0:Math.floor((Number(amount)+1)/2);
+      const booked=actual.get(id);
+      rows.push({id,text:business+' · '+(repeat?'ponowienie':'pierwsza dostawa')+' · wymagane '+expected+' · zapisane '+booked,measurements:[['Kontrakt',expected],['Dziennik',Number(booked)]],pass:booked!==undefined&&expected===Number(booked)});
+    }
+    return ['Ślad wykonania · pierwsze '+limit+' dostaw',rows];
+  }
+  const commands={prioritydesk:[71,priorities],contextjoin:[72,maintenance],ledgerstep:[73,postings],waivercheck:[68,waiver],leaseview:[69,leases],pairtest:[70,pair],tendercheck:[65,tender],covercheck:[65,cover],biacalc:[66,bia],criticalpath:[66,critical],recoverycheck:[66,recovery],chronicle:[67,chronicle],scopecheck:[67,scope],bulletin:[62,evidence],benchgap:[63,bench],cohortmix:[64,mix]};
   window.genesisAssuranceCommand=(cmd,mission,args,read,out)=>{
     const [required,run]=commands[cmd];
     if(mission!==required) throw Error('Polecenie dostępne w OP'+required);
@@ -137,6 +173,9 @@
     panel.className='rfi-experiment';
     const title=document.createElement('h4');
     const config={
+      71:['Symulator opóźnienia','queue.csv','request','Opóźnienie w minutach'],
+      72:['Kalendarz terenowy','signals.csv','site','Lokalizacja'],
+      73:['Odtwarzanie księgowań','deliveries.csv','delivery','Ile dostaw odtworzyć'],
       68:['Stół komisji','applications.csv','application','Wniosek'],
       69:['Oś dzierżawy','leases.csv','alias','Alias'],
       70:['Projekt zapytań','questions.csv','question','Pierwsze pytanie']
@@ -148,7 +187,7 @@
     if(!lines?.length)return panel;
     const columns=lines.shift().split(',');
     const rows=lines.map(line=>line.split(','));
-    const options=[...new Set(rows.map(r=>r[columns.indexOf(column)]))];
+    const options=mission===71?['0','1','2','5','10']:mission===73?rows.map((r,i)=>String(i+1)):[...new Set(rows.map(r=>r[columns.indexOf(column)]))];
     function field(label,control){
       const wrapper=document.createElement('label');
       wrapper.textContent=label;
@@ -170,7 +209,10 @@
     button.type='button';button.textContent='Wstaw próbę do konsoli';
     button.onclick=()=>{
       const input=document.getElementById('cmd');
-      input.value=mission===68?'waivercheck /evidence/applications.csv /evidence/controls.csv '+first.value
+      input.value=mission===71?'prioritydesk /evidence/queue.csv /evidence/owners.csv '+first.value
+        :mission===72?'contextjoin /evidence/signals.csv /evidence/service-windows.csv '+first.value
+        :mission===73?'ledgerstep /evidence/deliveries.csv /evidence/journal.csv '+first.value
+        :mission===68?'waivercheck /evidence/applications.csv /evidence/controls.csv '+first.value
         :mission===69?'leaseview /evidence/leases.csv '+first.value+' '+second.value
         :'pairtest /evidence/questions.csv '+first.value+' '+second.value;
       input.scrollIntoView({block:'center'});input.focus();
@@ -191,6 +233,30 @@
       const title=document.createElement('strong'),info=document.createElement('span');
       title.textContent=row.id;info.textContent=row.text;
       cell.append(title,info);
+      if(row.measurements){
+        const scale=Math.max(1,...rows.flatMap(r=>r.measurements.map(([,v])=>v)));
+        for(const [name,value] of row.measurements){
+          const line=document.createElement('label'),bar=document.createElement('meter');
+          line.className='decision-measure';line.textContent=name+' · '+value;
+          bar.min=0;bar.max=scale;bar.value=value;line.append(bar);cell.append(line);
+        }
+      }
+      if(row.timeline){
+        const {minute,windows}=row.timeline;
+        const low=Math.min(minute,...windows.map(w=>+w[2]))-2;
+        const high=Math.max(minute,...windows.map(w=>+w[3]))+2;
+        const position=t=>100*(t-low)/(high-low);
+        const track=document.createElement('div');track.className='decision-timeline';
+        for(const w of windows){
+          const interval=document.createElement('span');
+          interval.className=w[5]==='YES'?'permitted':'pending';
+          interval.style.left=position(+w[2])+'%';
+          interval.style.width=(position(+w[3])-position(+w[2]))+'%';track.append(interval);
+          const legend=document.createElement('small');legend.textContent=w[0]+' · ['+w[2]+', '+w[3]+') · '+w[4]+' · '+(w[5]==='YES'?'zatwierdzone':'bez zgody');cell.append(legend);
+        }
+        const marker=document.createElement('i');marker.style.left=position(minute)+'%';track.append(marker);
+        track.setAttribute('aria-hidden','true');cell.append(track);
+      }
       if(row.values)for(const [i,value] of row.values.entries()){
         const meter=document.createElement('meter');
         meter.min=0;meter.max=100;meter.value=value;
