@@ -350,6 +350,13 @@ with sync_playwright() as pw:
        shell.press('Enter')
        assert cases[str(m)]['stage'+str(step)][key].split('\n')[0] in page.locator('#output').inner_text()
        if m>=76:
+        if step==(2 if m==78 else 3):
+         manifest=cases[str(m)]['stage'+str(step)][key]
+         first_id=cases[str(m)]['answers'][step-1].split('|')[0]
+         artifact=next(row.split(',')[1] for row in manifest.splitlines()[1:] if row.split(',')[0]==first_id)
+         shell.fill('sha256sum '+artifact)
+         shell.press('Enter')
+         page.locator('#output').get_by_text(cases[str(m)]['answers'][step-1].split('|')[-1],exact=False).wait_for()
         command={76:'custodyview',77:'mailview',78:'vaultview'}[m]+' '+key+' id'
         shell.fill(command)
         shell.press('Enter')
