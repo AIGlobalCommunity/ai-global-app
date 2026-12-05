@@ -207,7 +207,7 @@ with sync_playwright() as pw:
     page.get_by_text('Kopiowanie zablokowane. Zapisano -10 pkt.',exact=False).wait_for()
     assert copy_events[-1]==m
     page.evaluate('getSelection().removeAllRanges()')
-   assert ('6 mapowań' if m in (1,29,35,41,42,56,57,58) else '5 mapowań' if m in (30,31,32,34,36,37,38,39,40,43,46,65,66,67) else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
+   assert ('6 mapowań' if m in (1,29,35,41,42,56,57,58,74) else '5 mapowań' if m in (30,31,32,34,36,37,38,39,40,43,46,65,66,67) else '7 mapowań' if m==2 else '4 mapowania') in tracking.inner_text()
    if m==1 and w==360:
     before=len(copy_events)
     field=page.locator('#answer')
