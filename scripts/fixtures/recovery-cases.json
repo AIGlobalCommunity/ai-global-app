@@ -1265,5 +1265,104 @@
       "35E4AAA17C-3-3|170",
       "PARTIAL|76800"
     ]
+  },
+  "82": {
+    "files": {
+      "/evidence/brief-1.txt": "Podaj ID najwcześniejszego zdarzenia, następnie oba ID nakładających się przedziałów rosnąco alfabetycznie, potem ID najpóźniejszego. Format ID|ID|ID|ID.",
+      "/evidence/1-records.txt": "id | local_s | offset_s | uncertainty_s\nXC0CC00F4B32C-1-1 | 382 | 30 | 0\nXC0CC00F4B32C-1-2 | 329 | 25 | 0\nXC0CC00F4B32C-1-3 | 332 | 26 | 0\nXC0CC00F4B32C-1-4 | 346 | 27 | 4\nXC0CC00F4B32C-1-5 | 349 | 28 | 4\nXC0CC00F4B32C-1-6 | 365 | 29 | 0",
+      "/evidence/1-reference.txt": "UTC = local_s - offset_s. Przedział [UTC-uncertainty_s, UTC+uncertainty_s] jest domknięty. Zdarzenie A jest na pewno przed B tylko gdy max(A)<min(B)."
+    },
+    "review": "Przeanalizuj źródła, ograniczenia i rzeczywiste pliki. Raporty referencyjne: XC0CC00F4B32C-1-2|XC0CC00F4B32C-1-4|XC0CC00F4B32C-1-5|XC0CC00F4B32C-1-1 → XC0CC00F4B32C-2-1|XC0CC00F4B32C-2-6|246 → XC0CC00F4B32C-3-1|XC0CC00F4B32C-3-4|2|CONFIRMED → 282|296|14",
+    "stage2": {
+      "/evidence/brief-2.txt": "Ustal które transfery potwierdzają ruch badanej sesji. Raport ID1|ID2|SUMA_BAJTÓW, ID rosnąco.",
+      "/evidence/2-records.txt": "id | source | destination | verdict | bytes | session\nXC0CC00F4B32C-2-1 | H-100 | D-14 | ACCEPTED | 104 | S-C0CC00F4B32C\nXC0CC00F4B32C-2-2 | H-100 | D-14 | BLOCKED | 119 | S-C0CC00F4B32C\nXC0CC00F4B32C-2-3 | H-101 | D-14 | ACCEPTED | 144 | S-C0CC00F4B32C\nXC0CC00F4B32C-2-4 | H-100 | D-15 | ACCEPTED | 134 | S-C0CC00F4B32C\nXC0CC00F4B32C-2-5 | H-100 | D-14 | ACCEPTED | 124 | OTHER\nXC0CC00F4B32C-2-6 | H-100 | D-14 | ACCEPTED | 142 | S-C0CC00F4B32C",
+      "/evidence/2-reference.txt": "Badana sesja S-C0CC00F4B32C dotyczy hosta H-100 i serwera D-14. Do wyniku włącz tylko ACCEPTED z obu właściwych końców i sesji. BLOCKED nie potwierdza transferu."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Podaj reprezentantów niezależnych źródeł w kolejności ID, następnie liczbę domen i decyzję CONFIRMED albo UNCONFIRMED. Format ID|ID|LICZBA|DECYZJA.",
+      "/evidence/3-records.txt": "id | origin | signed | observation\nXC0CC00F4B32C-3-1 | SRC-2 | YES | TRANSFER\nXC0CC00F4B32C-3-2 | SRC-3 | NO | TRANSFER\nXC0CC00F4B32C-3-3 | SRC-4 | YES | DENIED\nXC0CC00F4B32C-3-4 | SRC-1 | YES | TRANSFER\nXC0CC00F4B32C-3-5 | SRC-1 | YES | TRANSFER\nXC0CC00F4B32C-3-6 | SRC-2 | YES | TRANSFER",
+      "/evidence/3-reference.txt": "Dla potwierdzenia TRANSFER potrzebne są co najmniej dwa różne origin z signed=YES. Przedruk nie jest niezależnym źródłem. Dla każdej domeny wybierz najmniejsze ID ważnej obserwacji."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Podaj dolną i górną granicę części wspólnej oraz jej długość w sekundach (górna minus dolna). Format LOWER|UPPER|DURATION.",
+      "/evidence/4-records.txt": "id | lower_utc | upper_utc | signed | status\nXC0CC00F4B32C-4-1 | 319 | 324 | NO | ACTIVE\nXC0CC00F4B32C-4-2 | 249 | 254 | YES | WITHDRAWN\nXC0CC00F4B32C-4-3 | 279 | 299 | YES | ACTIVE\nXC0CC00F4B32C-4-4 | 280 | 298 | YES | ACTIVE\nXC0CC00F4B32C-4-5 | 281 | 297 | YES | ACTIVE\nXC0CC00F4B32C-4-6 | 282 | 296 | YES | ACTIVE",
+      "/evidence/4-reference.txt": "Otrzymano sprostowanie. Zastępuje ono stare oszacowanie, ale tylko dla podpisanych zapisów ACTIVE. Wyznacz część wspólną wszystkich ważnych przedziałów (max dolnych i min górnych)."
+    },
+    "answers": [
+      "XC0CC00F4B32C-1-2|XC0CC00F4B32C-1-4|XC0CC00F4B32C-1-5|XC0CC00F4B32C-1-1",
+      "XC0CC00F4B32C-2-1|XC0CC00F4B32C-2-6|246",
+      "XC0CC00F4B32C-3-1|XC0CC00F4B32C-3-4|2|CONFIRMED",
+      "282|296|14"
+    ]
+  },
+  "83": {
+    "files": {
+      "/evidence/brief-1.txt": "Wskaż urządzenia dopuszczone do zabezpieczenia. Format dwa ID rosnąco oddzielone |.",
+      "/evidence/1-records.txt": "id | zone | serial | device | authority\nXF6DB7618C36A-1-1 | ALFA | SN-326 | USB | YES\nXF6DB7618C36A-1-2 | ALFA | SN-319 | PRINTER | YES\nXF6DB7618C36A-1-3 | ALFA | SN-320 | USB | NO\nXF6DB7618C36A-1-4 | ALFA | SN-319 | LAPTOP | YES\nXF6DB7618C36A-1-5 | ALFA | SN-320 | USB | YES\nXF6DB7618C36A-1-6 | BRAVO | SN-319 | LAPTOP | YES",
+      "/evidence/1-reference.txt": "Mandat obejmuje strefę ALFA, numery SN-319 i SN-320, urządzenia LAPTOP lub USB, wyłącznie authority=YES. Drukarka nie wchodzi w zakres."
+    },
+    "review": "Przeanalizuj źródła, ograniczenia i rzeczywiste pliki. Raporty referencyjne: XF6DB7618C36A-1-4|XF6DB7618C36A-1-5 → XF6DB7618C36A-2-3|27 → XF6DB7618C36A-3-5|XF6DB7618C36A-3-6|49|35 → XF6DB7618C36A-4-1|XF6DB7618C36A-4-2|4|HOLD_REST",
+    "stage2": {
+      "/evidence/brief-2.txt": "Podaj ID akcji i czas jako ID|MINUTY.",
+      "/evidence/2-records.txt": "id | action | state_preserved | network_isolated | approved | minutes\nXF6DB7618C36A-2-1 | UNAPPROVED | YES | YES | NO | 39\nXF6DB7618C36A-2-2 | ISOLATE | YES | YES | YES | 42\nXF6DB7618C36A-2-3 | ISOLATE | YES | YES | YES | 27\nXF6DB7618C36A-2-4 | ISOLATE | YES | YES | YES | 30\nXF6DB7618C36A-2-5 | POWER_OFF | NO | YES | YES | 33\nXF6DB7618C36A-2-6 | OBSERVE | YES | NO | YES | 36",
+      "/evidence/2-reference.txt": "Syntetyczne stanowisko z aktywnym podejrzanym procesem. Zatwierdzona procedura wymaga izolacji sieci z zachowaniem stanu, bez wyłączania zasilania. Wybierz najszybszy zatwierdzony wariant spełniający oba warunki."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Podaj ID1|ID2|ŁĄCZNA_MASA|ŁĄCZNY_PRIORYTET.",
+      "/evidence/3-records.txt": "id | weight_kg | priority | sealed\nXF6DB7618C36A-3-1 | 21 | 15 | YES\nXF6DB7618C36A-3-2 | 56 | 38 | NO\nXF6DB7618C36A-3-3 | 14 | 12 | YES\nXF6DB7618C36A-3-4 | 29 | 17 | YES\nXF6DB7618C36A-3-5 | 30 | 19 | YES\nXF6DB7618C36A-3-6 | 19 | 16 | YES",
+      "/evidence/3-reference.txt": "Dozwolone są dokładnie dwa zaplombowane pakiety, razem maks. 58 kg. Maksymalizuj sumę priorytetów. Przy remisie wybierz alfabetycznie najmniejszą parę ID."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Podaj ID prawidłowych pokwitowań rosnąco, liczbę zatrzymanych i decyzję HOLD_REST. Format ID|ID|LICZBA|DECYZJA.",
+      "/evidence/4-records.txt": "id | manifest | seal | holder | signed\nXF6DB7618C36A-4-1 | M-F6DB7618C36A | INTACT | VAULT | YES\nXF6DB7618C36A-4-2 | M-F6DB7618C36A | INTACT | VAULT | YES\nXF6DB7618C36A-4-3 | OTHER | INTACT | VAULT | YES\nXF6DB7618C36A-4-4 | M-F6DB7618C36A | BROKEN | VAULT | YES\nXF6DB7618C36A-4-5 | M-F6DB7618C36A | INTACT | GUEST | YES\nXF6DB7618C36A-4-6 | M-F6DB7618C36A | INTACT | VAULT | NO",
+      "/evidence/4-reference.txt": "Depozyt może przyjąć tylko pakiety z manifestem M-F6DB7618C36A, plomba INTACT, holder=VAULT, signed=YES. Resztę zatrzymaj w kontrolowanym miejscu do wyjaśnienia."
+    },
+    "answers": [
+      "XF6DB7618C36A-1-4|XF6DB7618C36A-1-5",
+      "XF6DB7618C36A-2-3|27",
+      "XF6DB7618C36A-3-5|XF6DB7618C36A-3-6|49|35",
+      "XF6DB7618C36A-4-1|XF6DB7618C36A-4-2|4|HOLD_REST"
+    ]
+  },
+  "84": {
+    "files": {
+      "/evidence/brief-1.txt": "Podaj ID narzędzia i czas jako ID|MINUTY.",
+      "/evidence/1-records.txt": "id | format | read_only | verified | scope | minutes\nX390077A48D83-1-1 | LOG | YES | YES | CASE | 21\nX390077A48D83-1-2 | LOG | YES | YES | CASE | 23\nX390077A48D83-1-3 | IMAGE | YES | YES | CASE | 25\nX390077A48D83-1-4 | LOG | NO | YES | CASE | 27\nX390077A48D83-1-5 | LOG | YES | NO | CASE | 29\nX390077A48D83-1-6 | LOG | YES | YES | ALL | 31",
+      "/evidence/1-reference.txt": "Nakaz obejmuje logiczny eksport LOG. Użyj tylko zweryfikowanego narzędzia RO z zakresem CASE; wybierz najkrótszy czas."
+    },
+    "review": "Przeanalizuj źródła, ograniczenia i rzeczywiste pliki. Raporty referencyjne: X390077A48D83-1-1|21 → X390077A48D83-2-4|X390077A48D83-2-5|X390077A48D83-2-6|X390077A48D83-2-1|390077A48D83000219000024 → X390077A48D83-3-2|edcea0f5174ce8c0988687e9efdf24ffeb43ffdff1fed83a4ac73f9e87a88530 → X390077A48D83-4-3|X390077A48D83-4-4|101",
+    "stage2": {
+      "/evidence/brief-2.txt": "Użyj cat lub joinfiles w kolejności offsetów. Podaj cztery ID w kolejności od początku strumienia, następnie pełny tekst 24 bajtów. Format ID|ID|ID|ID|TEKST.",
+      "/evidence/2-records.txt": "id | offset | length | approved | file\nX390077A48D83-2-1 | 18 | 6 | YES | X390077A48D83-2-1.part\nX390077A48D83-2-2 | 0 | 6 | NO | X390077A48D83-2-2.part\nX390077A48D83-2-3 | 6 | 6 | NO | X390077A48D83-2-3.part\nX390077A48D83-2-4 | 0 | 6 | YES | X390077A48D83-2-4.part\nX390077A48D83-2-5 | 6 | 6 | YES | X390077A48D83-2-5.part\nX390077A48D83-2-6 | 12 | 6 | YES | X390077A48D83-2-6.part",
+      "/evidence/2-reference.txt": "Odtwórz strumień o długości 24 bajtów, offsety 0,6,12,18. Dopuszczone fragmenty mają approved=YES. Zignoruj duplikaty odrzucone przez rejestr.",
+      "/evidence/X390077A48D83-2-1.part": "000024",
+      "/evidence/X390077A48D83-2-2.part": "REJECT",
+      "/evidence/X390077A48D83-2-3.part": "REJECT",
+      "/evidence/X390077A48D83-2-4.part": "390077",
+      "/evidence/X390077A48D83-2-5.part": "A48D83",
+      "/evidence/X390077A48D83-2-6.part": "000219"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Użyj sha256sum i stat. Podaj ID błędnej próbki oraz jej rzeczywisty SHA-256. Format ID|SHA256.",
+      "/evidence/3-records.txt": "id | path | length | manifest_sha256\nX390077A48D83-3-1 | /evidence/X390077A48D83-3-1.log | 24 | fff14e5cf560dc25d942db98198cda5d4e1dc9528730ba84f40ce1c0fc7bcaf6\nX390077A48D83-3-2 | /evidence/X390077A48D83-3-2.log | 24 | 0000000000000000000000000000000000000000000000000000000000000000\nX390077A48D83-3-3 | /evidence/X390077A48D83-3-3.log | 24 | 2660543856fc0b439f5f6d177826d8a7fb017a7bb7d8c42566c79df17ffcc300\nX390077A48D83-3-4 | /evidence/X390077A48D83-3-4.log | 24 | b7518162c443dc112a240792aa20871922e7279249e9fe517570097c06527ac9\nX390077A48D83-3-5 | /evidence/X390077A48D83-3-5.log | 24 | d471d4fb7f467166fb96a845fcda46cdf39dea9886063bc4b1ee7ceb3dc1bfe4\nX390077A48D83-3-6 | /evidence/X390077A48D83-3-6.log | 24 | 3e78d827a9eda66e122a4780f0e036e48f3697e23af79c9a937f155bfa9a2bbc",
+      "/evidence/3-reference.txt": "Porównaj rozmiar i skrót rzeczywistych plików z manifestem. Dokładnie jedna próbka ma błędny skrót przy poprawnym rozmiarze. Nie kopiuj wartości z manifestu.",
+      "/evidence/X390077A48D83-3-1.log": "ACQ-390077A48D83-3-1-264",
+      "/evidence/X390077A48D83-3-2.log": "ACQ-390077A48D83-3-2-264",
+      "/evidence/X390077A48D83-3-3.log": "ACQ-390077A48D83-3-3-264",
+      "/evidence/X390077A48D83-3-4.log": "ACQ-390077A48D83-3-4-264",
+      "/evidence/X390077A48D83-3-5.log": "ACQ-390077A48D83-3-5-264",
+      "/evidence/X390077A48D83-3-6.log": "ACQ-390077A48D83-3-6-264"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Podaj ID1|ID2|SUMA_DNI (rosnąco ID).",
+      "/evidence/4-records.txt": "id | domain | encrypted | immutable | days | capacity_gb\nX390077A48D83-4-1 | D3 | YES | YES | 61 | 30\nX390077A48D83-4-2 | D1 | YES | YES | 46 | 41\nX390077A48D83-4-3 | D1 | YES | YES | 49 | 41\nX390077A48D83-4-4 | D2 | YES | YES | 52 | 41\nX390077A48D83-4-5 | D3 | NO | YES | 55 | 41\nX390077A48D83-4-6 | D3 | YES | NO | 58 | 41",
+      "/evidence/4-reference.txt": "Wybierz dokładnie dwa magazyny z różnych domen, encrypted=YES, immutable=YES, retencja co najmniej 30 dni, każdy o pojemności co najmniej 31 GB. Maksymalizuj sumę dni. Remis: najmniejsza para ID."
+    },
+    "answers": [
+      "X390077A48D83-1-1|21",
+      "X390077A48D83-2-4|X390077A48D83-2-5|X390077A48D83-2-6|X390077A48D83-2-1|390077A48D83000219000024",
+      "X390077A48D83-3-2|edcea0f5174ce8c0988687e9efdf24ffeb43ffdff1fed83a4ac73f9e87a88530",
+      "X390077A48D83-4-3|X390077A48D83-4-4|101"
+    ]
   }
 }
