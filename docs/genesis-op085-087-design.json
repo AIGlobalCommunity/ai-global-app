@@ -1,0 +1,540 @@
+{
+  "labs": {
+    "85": {
+      "title": "Causal Verdict",
+      "accent": "#f472b6",
+      "theme": "causal-verdict",
+      "difficulty": 9,
+      "cmd": "causaltrace",
+      "goal": "Odtworzyć związek między potwierdzonymi zdarzeniami, odczytać sygnatury telemetryczne, odróżnić przypisanie sesji od przypisania osoby i skorygować wniosek po wycofaniu dowodu.",
+      "stages": [
+        "Graf przyczynowy",
+        "Odczyt sygnatur",
+        "Granice przypisania",
+        "Sprostowanie ekspertyzy"
+      ],
+      "notes": [
+        "Czy każda krawędź ma niezależne potwierdzenie?",
+        "Które sygnatury opisują obserwację, a które wynik?",
+        "Czy identyfikator konta potwierdza tożsamość osoby?",
+        "Który wniosek pozostaje uzasadniony po wycofaniu źródła?"
+      ],
+      "maps": [
+        {
+          "n": [
+            "K0817",
+            "S0856"
+          ],
+          "e": [
+            252
+          ]
+        },
+        {
+          "n": [
+            "S0627",
+            "T1350"
+          ],
+          "e": [
+            1
+          ]
+        },
+        {
+          "n": [
+            "T2024",
+            "T1325"
+          ],
+          "e": [
+            249
+          ]
+        },
+        {
+          "n": [
+            "T2024"
+          ],
+          "e": [
+            247
+          ]
+        }
+      ]
+    },
+    "86": {
+      "title": "Artifact Compass",
+      "accent": "#34d399",
+      "theme": "artifact-compass",
+      "difficulty": 8,
+      "cmd": "artifactprobe",
+      "goal": "Rozpoznać system operacyjny na podstawie niezależnych artefaktów, odczytać sygnatury plików, wykryć niespójne ślady i sklasyfikować materiał z podaniem ograniczeń wniosku.",
+      "stages": [
+        "Rodzina systemu",
+        "Sygnatury plików",
+        "Ślady antyforensics",
+        "Klasyfikacja raportu"
+      ],
+      "notes": [
+        "Nie wnioskuj wyłącznie z nazwy pliku.",
+        "Porównaj początkowe bajty, nie rozszerzenie.",
+        "Czy brak artefaktu dowodzi usunięcia?",
+        "Rozróżnij potwierdzenie systemu od przypuszczenia."
+      ],
+      "maps": [
+        {
+          "n": [
+            "K0744",
+            "K0923"
+          ],
+          "e": [
+            84
+          ]
+        },
+        {
+          "n": [
+            "S0627",
+            "S0860"
+          ],
+          "e": [
+            1
+          ]
+        },
+        {
+          "n": [
+            "K0852",
+            "S0612"
+          ],
+          "e": [
+            252
+          ]
+        },
+        {
+          "n": [
+            "T1301",
+            "T1949"
+          ],
+          "e": [
+            247
+          ]
+        }
+      ]
+    },
+    "87": {
+      "title": "Field Toolkit",
+      "accent": "#f59e0b",
+      "theme": "field-toolkit",
+      "difficulty": 9,
+      "cmd": "kitbench",
+      "goal": "Skonfigurować syntetyczny zestaw śledczy w granicach mandatu, sprawdzić integralność narzędzi, dobrać harmonogram pozyskania i zweryfikować niezależną próbę kontrolną.",
+      "stages": [
+        "Konfiguracja zestawu",
+        "Weryfikacja pakietów",
+        "Plan pozyskania",
+        "Odbiór niezależny"
+      ],
+      "notes": [
+        "Dobierz narzędzia do zakresu i warunków.",
+        "Sprawdź rzeczywiste skróty plików.",
+        "Uwzględnij zależności oraz koszt czasu.",
+        "Rozróżnij sprawność narzędzia od ważności dowodu."
+      ],
+      "maps": [
+        {
+          "n": [
+            "K0810",
+            "T1383"
+          ],
+          "e": [
+            246
+          ]
+        },
+        {
+          "n": [
+            "T1229",
+            "S0589"
+          ],
+          "e": [
+            6
+          ]
+        },
+        {
+          "n": [
+            "K1092",
+            "S0612"
+          ],
+          "e": [
+            1
+          ]
+        },
+        {
+          "n": [
+            "K0772",
+            "T1325"
+          ],
+          "e": [
+            213,
+            162
+          ]
+        }
+      ]
+    }
+  },
+  "map": [
+    {
+      "mission": 85,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0817",
+      "facet": "causal-verdict-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "S0856",
+      "facet": "causal-verdict-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "knowledge:Digital forensics analysis procedures",
+      "facet": "causal-verdict-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0627",
+      "facet": "causal-verdict-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "T1350",
+      "facet": "causal-verdict-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "tasks:Identify, recover, extract, document and analyse digital evidence",
+      "facet": "causal-verdict-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "T2024",
+      "facet": "causal-verdict-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "T1325",
+      "facet": "causal-verdict-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "skills:Explain and present digital evidence in a simple, straightforward and easy to understand way",
+      "facet": "causal-verdict-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T2024",
+      "facet": "causal-verdict-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 85,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Systematically and deterministic document, report and present digital forensic analysis findings and results",
+      "facet": "causal-verdict-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 86,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0744",
+      "facet": "artifact-compass-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0923",
+      "facet": "artifact-compass-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "knowledge:Operating systems security",
+      "facet": "artifact-compass-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0627",
+      "facet": "artifact-compass-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0860",
+      "facet": "artifact-compass-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "tasks:Identify, recover, extract, document and analyse digital evidence",
+      "facet": "artifact-compass-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K0852",
+      "facet": "artifact-compass-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "S0612",
+      "facet": "artifact-compass-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "knowledge:Digital forensics analysis procedures",
+      "facet": "artifact-compass-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1301",
+      "facet": "artifact-compass-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1949",
+      "facet": "artifact-compass-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 86,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Systematically and deterministic document, report and present digital forensic analysis findings and results",
+      "facet": "artifact-compass-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 8
+    },
+    {
+      "mission": 87,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0810",
+      "facet": "field-toolkit-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T1383",
+      "facet": "field-toolkit-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "tasks:Select and customise forensics testing, analysing and reporting techniques",
+      "facet": "field-toolkit-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "T1229",
+      "facet": "field-toolkit-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0589",
+      "facet": "field-toolkit-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "tasks:Preserve and protect digital evidence and make it available to authorised stakeholders",
+      "facet": "field-toolkit-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K1092",
+      "facet": "field-toolkit-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "S0612",
+      "facet": "field-toolkit-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "tasks:Identify, recover, extract, document and analyse digital evidence",
+      "facet": "field-toolkit-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "K0772",
+      "facet": "field-toolkit-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1325",
+      "facet": "field-toolkit-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "knowledge:Testing procedures",
+      "facet": "field-toolkit-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 87,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Audit conformity with cybersecurity-related applicable standards",
+      "facet": "field-toolkit-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    }
+  ]
+}
