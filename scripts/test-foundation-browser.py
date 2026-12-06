@@ -163,6 +163,8 @@ with sync_playwright() as pw:
    page.get_by_role('link',name='Mapa certyfikatów',exact=True).click()
    page.wait_for_url('**/genesis-certification-roadmap.html')
    assert page.locator('.matrix .tile').count()==14
+   assert page.locator('details[data-reference]').count()==80
+   assert page.locator('details[data-reference="Security+"]').count()==1
    assert page.locator('.matrix .tile').get_by_text('200 USD / podejście',exact=False).count()==14
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    page.locator('.tile[href$="#iam"]').click()
@@ -173,9 +175,17 @@ with sync_playwright() as pw:
    page.get_by_label('Wybierz certyfikat').select_option('cloud')
    page.wait_for_url('**/genesis-certification-study.html#cloud')
    assert page.locator('#cloud.study-panel').is_visible()
+   def locked_cert_progress(route):
+    payload=route.request.post_data_json or {}
+    if payload.get('p_action')=='status':
+     route.fulfill(json={'available_missions':96,'missions':[],'balance':12})
+    else:
+     route.fallback()
+   page.route('**/rest/v1/rpc/agc_ctf',locked_cert_progress)
    page.locator('#cloud').get_by_role('link',name='Przejdź do OP011 w szkoleniu',exact=False).click()
    page.locator('#cert-focus').get_by_text('Zadanie jest zablokowane.',exact=False).wait_for()
    assert page.locator('#cert-focus button').is_hidden()
+   page.unroute('**/rest/v1/rpc/agc_ctf',locked_cert_progress)
    page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.get_by_role('button',name='Rozpocznij szkolenie',exact=True).click()
   page.locator('#campaign-map').get_by_role('heading',name='Program szkoleniowy',exact=True).wait_for()

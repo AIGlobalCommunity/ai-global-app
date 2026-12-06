@@ -16,6 +16,12 @@
   window.addEventListener('hashchange',()=>sync(true));
   sync(true);
  }
+ const showReference=()=>{
+  const target=document.getElementById(location.hash.slice(1));
+  if(target?.matches('details[data-reference]')){target.open=true;target.scrollIntoView({block:'nearest',inline:'center'});}
+ };
+ window.addEventListener('hashchange',showReference);
+ showReference();
  const panel=document.getElementById('cert-focus');
  if(!panel)return;
  const route=new URLSearchParams(location.search);
