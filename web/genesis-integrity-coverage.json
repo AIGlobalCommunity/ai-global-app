@@ -1215,6 +1215,51 @@
     ]
   },
   {
+    "id": "OP82",
+    "name": "Temporal Nexus",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP83",
+    "name": "Seizure Command",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
+    "id": "OP84",
+    "name": "Evidence Assembly",
+    "mode": "Kampania / NICE / ENISA",
+    "layers": [
+      "wdrożono",
+      "wdrożono",
+      "indywidualne dane",
+      "konsola i analiza",
+      "dowody odblokowywane po etapie",
+      "wdrożono",
+      "częściowo",
+      "częściowo"
+    ]
+  },
+  {
     "id": "BIN-01",
     "name": "Awaria dekodera obrazu",
     "mode": "Single",

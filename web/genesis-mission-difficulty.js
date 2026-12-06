@@ -2,8 +2,11 @@
  'use strict';
  // Training difficulty is editorial metadata only. It never sets rewards or penalties.
  // Index = operation number (0 is unused). Add a reviewed level when releasing a mission.
- const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9,8,8,8,8,9,8,8,8]);
+ const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9,8,8,8,8,9,8,8,8,9,9,9]);
  const reasons = Object.freeze({
+  "82":"Przedziały niepewności, korelacja przepływów i niezależne sprostowanie.",
+  "83":"Mandat, izolacja, optymalizacja par i kontrola pokwitowania.",
+  "84":"Selekcja narzędzia, rekonstrukcja bajtów, SHA-256 i wybór niezależnych magazynów.",
   "62": "Dobór minimalnego zestawu dowodów pod ograniczenia ujawnienia i ponowna ocena po korekcie.",
   "63": "Weryfikacja jawnych progów umowy na próbkach szczytowych i po ponownej próbie.",
   "64": "Rozpoznanie paradoksu agregacji, porównanie przy stałych wagach i korekta mianownika.",

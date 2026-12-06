@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:81},(_,i)=>i+1)) {
+for (const mission of Array.from({length:84},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -99,7 +99,7 @@ for (const mission of Array.from({length:81},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP081 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP084 catalog identifiers, work roles, T/K/S and ECSF coverage.');
 
 const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
 assert.equal(curriculum.missions.length,600);
@@ -176,3 +176,29 @@ for(const m of [76,77,78]){
   const actual=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(fixture['stage'+stage][path]))).toString('hex');
   assert.equal(actual,rest.at(-1));
 }
+
+runInNewContext(file('web/genesis-evidence-command.js'),labVM);
+for(const [m,cmd] of [[82,'timewindow'],[83,'seizureboard'],[84,'fragmentboard']]){
+ const fixture=labCases[m];
+ for(let stage=1;stage<=4;stage++){
+  const available={...fixture.files,...(stage>=2?fixture.stage2:{}),...(stage>=3?fixture.stage3:{}),...(stage>=4?fixture.stage4:{})};
+  const read=p=>{if(!(p in available))throw Error('locked');return available[p]};
+  lastEvent=null;
+  labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/'+stage+'-records.txt'],read,()=>{});
+  assert.equal(lastEvent.evidenceRows.length,6);
+  assert.equal(lastEvent.mission,m);
+  const first=lastEvent.evidenceRows[0];
+  labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/'+stage+'-records.txt','id',first.id],read,()=>{});
+  assert.equal(lastEvent.evidenceRows.length,1);
+  if(stage<4)assert.throws(()=>labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/'+(stage+1)+'-records.txt'],read,()=>{}),/locked/);
+ }
+ assert.throws(()=>labVM.window.genesisEvidenceCommand(cmd,81,[],()=>'',()=>{}),/OP/);
+ assert.equal(new Set(requirements.filter(r=>r.mission===m).map(r=>r.stage)).size,4);
+}
+const acq=labCases[84],manifest=acq.stage3['/evidence/3-records.txt'].split('\n').slice(1).map(l=>l.split(' | '));
+const mismatch=[];
+for(const row of manifest){const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(acq.stage3[row[1]]))).toString('hex');if(digest!==row[3])mismatch.push(row[0]+'|'+digest);}
+assert.deepEqual(mismatch,[acq.answers[2]]);
+const parts=acq.stage2['/evidence/2-records.txt'].split('\n').slice(1).map(l=>l.split(' | ')).filter(r=>r[3]==='YES').sort((a,b)=>+a[1]-+b[1]);
+assert.equal(parts.map(r=>acq.stage2['/evidence/'+r[4]]).join(''),acq.answers[1].split('|').at(-1));
+console.log('PASS: OP082–084 console filters, stage isolation, reconstruction and SHA-256.');
