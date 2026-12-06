@@ -50,7 +50,16 @@
 #war-dashboard #msg:empty{display:none}
 @media(max-width:760px){.war-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.war-pass{grid-column:1/-1}}
 @media(max-width:430px){.war-metrics{grid-template-columns:1fr}#war-dashboard .war-metrics section{padding:12px}.war-title{align-items:flex-start}}
-</style><script defer src="./genesis-integrity.js?v=single-copy1"></script><link rel="stylesheet" href="./genesis-ctf-home.css?v=cert1"></head><body data-training-view="home"><main><header id="war-dashboard">
+</style><script defer src="./genesis-integrity.js?v=single-copy1"></script><link rel="stylesheet" href="./genesis-ctf-home.css?v=cert1"><style>
+.training-briefing{margin:12px 0;padding:14px;border:1px solid #536781;border-radius:12px;background:#111e32;color:#e5edf8;overflow-wrap:anywhere}
+.training-briefing h3{margin:0 0 10px;color:#d9ecff;font-size:1rem}
+.training-briefing dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.training-briefing dl>div{border-inline-start:2px solid #67b9ee;padding-inline-start:10px;min-width:0}
+.training-briefing dt{color:#8ed8ff;font-weight:700;margin-bottom:4px}
+.training-briefing dd{margin:0;line-height:1.55}
+@media(max-width:720px){.training-briefing dl{grid-template-columns:minmax(0,1fr);gap:10px}}
+</style>
+</head><body data-training-view="home"><main><header id="war-dashboard">
 <div class="war-title">
 <a class="gcw-brand" href="./genesis-cyber-war.html"><span class="gcw-mark" aria-hidden="true">G</span><span>Genesis Cyber War <em>2035</em><small>THE GENESIS ERA</small></span></a>
 <nav class="gcw-topnav" aria-label="Nawigacja po centrum szkolenia"><a href="#sciezki-ctf">Szkolenie</a><a href="./genesis-certification-paths.html">Certyfikacja</a><a href="#tryby-ctf">Arena CTF</a></nav>
@@ -415,7 +424,7 @@ return steps.join('\n\n')+'\n\nPRAWIDŁOWA FLAGA ZADANIA:\n'+flag+'\n\nWklej ją
 $('review').onclick=()=>run(async()=>{if(!lab)return;const solved=progress.some(x=>Number(x.mission)===Number(lab.mission)&&x.solved);if(!solved&&!testerMode){$('helpText').textContent='Omówienie odblokuje się po zatwierdzeniu poprawnej flagi.';return;}const h=await helpRpc('review',lab.mission);$('helpText').textContent=!arenaMode&&[9,10,11,12].includes(Number(lab.mission))?await GenesisR17.review((h.text||'').match(/GENESIS\{[^}]+\}/)?.[0]||'Niedostępna'):detailedReview(h);await refresh()});
 
 $('refresh').onclick=()=>run(refresh);for(const c of ['help','scan','ls','pwd','cd /','clear']){const b=document.createElement('button');b.textContent=c;b.onclick=()=>command(c);$('quick').append(b)};
-</script><script defer src="./genesis-cyber-op01.js?v=2035r16-review1"></script><script defer src="./genesis-cyber-progress.js?v=training-language1"></script><script defer src="./genesis-cyber-op02.js?v=assessment44"></script><script defer src="./genesis-cyber-op0304.js?v=operations46"></script><script defer src="./genesis-cyber-op0506.js?v=operations46"></script><script defer src="./genesis-cyber-op0708.js?v=operations46"></script><script defer src="./genesis-evidence-command.js?v=op087"></script><script defer src="./genesis-case-workbench.js?v=op087"></script><link rel="stylesheet" href="./genesis-decision-labs.css?v=op090"><script defer src="./genesis-decision-labs.js?v=op090"></script><link rel="stylesheet" href="./genesis-field-sim.css?v=op093"><script defer src="./genesis-field-sim.js?v=op093"></script><script defer src="./genesis-cyber-competencies.js?v=op093"></script><script defer src="./genesis-cyber-op0910.js?v=training-language1"></script><script defer src="./genesis-cyber-briefings.js?v=1"></script><script>(()=>{const get=id=>document.getElementById(id);const positionKey='genesis.war.reload-position';let reloadPosition=null;
+</script><script defer src="./genesis-cyber-op01.js?v=2035r16-review1"></script><script defer src="./genesis-cyber-progress.js?v=training-language1"></script><script defer src="./genesis-cyber-op02.js?v=assessment44"></script><script defer src="./genesis-cyber-op0304.js?v=operations46"></script><script defer src="./genesis-cyber-op0506.js?v=operations46"></script><script defer src="./genesis-cyber-op0708.js?v=operations46"></script><script defer src="./genesis-evidence-command.js?v=op087"></script><script defer src="./genesis-case-workbench.js?v=op087"></script><link rel="stylesheet" href="./genesis-decision-labs.css?v=op090"><script defer src="./genesis-decision-labs.js?v=op090"></script><link rel="stylesheet" href="./genesis-field-sim.css?v=op093"><script defer src="./genesis-field-sim.js?v=op093"></script><script defer src="./genesis-cyber-competencies.js?v=op093"></script><script defer src="./genesis-cyber-op0910.js?v=training-language1"></script><script defer src="./genesis-cyber-briefings.js?v=learning-objectives-93"></script><script>(()=>{const get=id=>document.getElementById(id);const positionKey='genesis.war.reload-position';let reloadPosition=null;
  try{const saved=JSON.parse(sessionStorage.getItem(positionKey));
  if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&saved?.url===location.href)reloadPosition=saved.y}catch{}
  window.addEventListener('pagehide',()=>{try{sessionStorage.setItem(positionKey,JSON.stringify({url:location.href,y:window.scrollY}))}catch{}});

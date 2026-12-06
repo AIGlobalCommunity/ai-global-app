@@ -278,3 +278,34 @@ const triage=labCases[92];
 assert.notEqual(JSON.parse(triage.files['/evidence/field-1.json']).confirmed,JSON.parse(triage.stage3['/evidence/field-3.json']).confirmed);
 assert.notEqual(triage.answers[0].split('|')[1],triage.answers[2].split('|')[1]);
 console.log('PASS: OP091–093 field evidence, revised triage, independent hash and byte-range simulation.');
+
+const briefingRoot = new MockElement('div');
+const briefingEvents = {};
+runInNewContext(file('web/genesis-cyber-briefings.js'), {document:{
+ getElementById:id=>id==='standard-briefing'?briefingRoot:null,
+ createElement:tag=>new MockElement(tag),
+ addEventListener:(name,fn)=>briefingEvents[name]=fn
+}});
+assert.match(html, /genesis-cyber-briefings\.js\?v=learning-objectives-93/);
+const seenBriefingFields=new Set();
+for(let mission=1;mission<=93;mission++){
+ briefingEvents['genesis:mission']({detail:{mission,arena:false}});
+ assert.equal(briefingRoot.hidden,false);
+ assert.equal(briefingRoot.children.length,1);
+ const [title,list]=briefingRoot.children[0].children;
+ assert.equal(title.textContent,'Odprawa zadania · OP'+String(mission).padStart(3,'0'));
+ assert.deepEqual(list.children.map(field=>field.children[0].textContent),['Co zrobisz','Co oddasz','Czego się nauczysz']);
+ for(const field of list.children){
+  const copy=field.children[1].textContent;
+  assert.ok(copy.length>=55);
+  assert.ok(!seenBriefingFields.has(copy),'Duplicate briefing text');
+  assert.doesNotMatch(copy,/GENESIS\{|\/evidence\//);
+  seenBriefingFields.add(copy);
+ }
+}
+for(const detail of [{mission:93,arena:true},{mission:94,arena:false},{mission:0,arena:false}]){
+ briefingEvents['genesis:mission']({detail});
+ assert.equal(briefingRoot.hidden,true);
+ assert.equal(briefingRoot.children.length,0);
+}
+console.log('PASS: OP001–093 distinct briefings, objectives, report guidance and Arena isolation.');
