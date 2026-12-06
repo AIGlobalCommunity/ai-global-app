@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import hashlib, json, shutil, threading
+import hashlib, json, shutil, threading, os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 # Pages overlays this asset directory on web/ during packaging.
@@ -17,7 +17,8 @@ server=ThreadingHTTPServer(("127.0.0.1",0),partial(CampaignHandler,directory="we
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
- for w in (360,768,1440):
+ widths=tuple(int(x) for x in os.environ.get('GENESIS_TEST_WIDTHS','360,768,1440').split(','))
+ for w in widths:
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
   stages=dict.fromkeys(range(1,88),0)
@@ -30,6 +31,7 @@ with sync_playwright() as pw:
   single_requests=set()
   copy_events=[]
   errors=[]
+  attempts=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
@@ -86,7 +88,12 @@ with sync_playwright() as pw:
    elif fn in ('agc_ctf_foundation','agc_ctf_signal_stage','agc_ctf_operation_stage'):
     mission=m if fn=='agc_ctf_operation_stage' else (1 if fn=='agc_ctf_foundation' else 2)
     if a['p_action']=='answer':
-     if mission>=13: assert a['p_answer']==cases[str(m)]['answers'][stages[m]]
+     attempts.append((mission,a.get('p_stage'),stages[mission]))
+     if mission>=13:
+      expected=cases[str(m)]['answers'][stages[m]]
+      if a['p_answer']!=expected:
+       print(f'RPC fixture mismatch width={w} OP{mission:03} stage={stages[mission]+1} actual_length={len(a["p_answer"])} expected_length={len(expected)}',flush=True)
+       route.fulfill(status=400,json={'message':'Fixture answer mismatch'});return
      stages[mission]+=1
     d={'stage':stages[mission],'accepted':a['p_action']=='answer','artifact':'6162' if mission==1 else ''}
      # The second observation becomes visible only after the first decision.
@@ -164,6 +171,7 @@ with sync_playwright() as pw:
       .every(n=>Number.isInteger(n)&&n>=1&&n<=10);
   }""")
   for m in range(1,88):
+   print(f'CHECK {w}px OP{m:03}',flush=True)
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Bezpieczeństwo infrastruktury i weryfikacja zmian").click()
    if m==51:
@@ -473,9 +481,21 @@ with sync_playwright() as pw:
       for token in cases[str(m)]['answers'][step-1].split('|'):board.get_by_role('button',name=token,exact=True).click()
       board.get_by_role('button',name='Zatwierdź decyzję').click()
      else:
-      f.locator('input').fill(cases[str(m)]['answers'][step-1] if m>=13 else 'fixture answer')
+      previous=f'Raport operacyjny · {step-1}/{total}'
+      page.get_by_role('heading',name=previous,exact=True).wait_for()
+      field=f.locator('input')
+      answer=cases[str(m)]['answers'][step-1] if m>=13 else 'fixture answer'
+      field.fill(answer)
+      assert field.input_value()==answer,(w,m,step,'answer truncated')
       f.locator('button').click()
-     page.get_by_text(f'Raport operacyjny · {step}/{total}').wait_for()
+     try:
+      page.get_by_role('heading',name=f'Raport operacyjny · {step}/{total}',exact=True).wait_for()
+      assert stages[m]==step,(w,m,step,stages[m])
+      assert not page.locator('.stage-assessment [role=alert]').count()
+     except Exception:
+      print(f'FAILED width={w} OP{m:03} step={step}/{total} fixture_stage={stages[m]} recent_rpc={attempts[-5:]} errors={errors[-5:]}',flush=True)
+      print(page.locator('#mission-competencies .stage-assessment').all_inner_texts()[-1][:1000],flush=True)
+      raise
     page.get_by_text('Potwierdzone elementy NICE:',exact=False).wait_for()
    else:
     lab=page.locator('#op0910')

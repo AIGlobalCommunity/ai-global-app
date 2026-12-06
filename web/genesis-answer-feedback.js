@@ -1,6 +1,9 @@
 (() => {
   'use strict';
-  let banner;
+  let banner, bannerContext;
+  window.genesisDismissAnswerFeedback=(context)=>{if(!context||context===bannerContext){banner?.remove();banner=null;bannerContext=null;}};
+  document.addEventListener('genesis:mission',()=>window.genesisDismissAnswerFeedback());
+  document.addEventListener('genesis:mission-closed',()=>window.genesisDismissAnswerFeedback());
   const number = new Intl.NumberFormat('pl-PL');
   const element = (tag, cls, value) => {
     const node = document.createElement(tag);
@@ -49,7 +52,7 @@
     else reason = 'Oceniono tę próbę bez zmiany punktów.';
 
     const box = element('aside','genesis-answer-feedback');
-    banner = box;
+    banner = box;bannerContext=context;
     box.dataset.verdict = verdict;
     box.dataset.impact = !known || points === 0 ? 'none' : points > 0 ? 'gain' : 'loss';
     const body = element('div','genesis-feedback-body');

@@ -103,14 +103,18 @@ Object.assign(questions,window.genesisCaseWorkbench.questions,{
 async function foundation(mission,files) {
   const root = el('section', undefined, 'skill-card stage-assessment');
   detail.append(root);
-  let stage = 0;
+  let stage = 0, pending = false;
+  const active = () => root.isConnected && Number(detail.dataset.mission) === mission && !document.getElementById('lab')?.hidden;
   async function draw(action='state', answer='') {
+    if(pending || !active()) return;
+    pending = true;
     try {
       const args = {p_action:action, p_answer:answer};
       if (mission >= 2) args.p_stage = stage;
       if (mission >= 3) args.p_mission = mission;
       const d = await assessmentRpc(mission === 1 ? 'agc_ctf_foundation' : mission===2?'agc_ctf_signal_stage':'agc_ctf_operation_stage', args);
-      if (!root.isConnected) return;
+      if (!active()) return;
+      if(!Number.isInteger(d.stage) || d.stage < 0 || d.stage > questions[mission].length) throw Error('Serwer zwrócił nieprawidłowy stan etapu.');
       stage = d.stage;
       if(mission>=44&&mission<=87&&files){if(d.stageFiles)Object.assign(files,d.stageFiles);document.dispatchEvent(new CustomEvent('genesis:console-stage',{detail:{mission,stage}}));}
       detail.dataset.validatedStage=String(stage);
@@ -128,11 +132,12 @@ async function foundation(mission,files) {
         genesisAnswerFeedback({...d,trainingPrompt:questions[mission][stage]},d.accepted);
         const feedback = el('p',d.accepted?'✓ Etap zaliczony przez serwer.':'Odpowiedź nie została zaliczona.');
         feedback.setAttribute('role','status'); root.append(feedback);
-        if (d.accepted) await refreshEarned();
+        if (d.accepted) void refreshEarned().catch(error=>console.warn('Passport refresh:',error.message));
       }
       if (stage === questions[mission].length) {
         if(d.flag)root.append(el('p','Flaga do zatwierdzenia'),el('code',d.flag));
         const report=await assessmentRpc('agc_ctf_foundation_report',{p_mission:mission});
+        if(!active())return;
         root.append(el('p','Potwierdzone elementy NICE: '+report.nice+' · ECSF: '+report.ecsf+' · użyte podpowiedzi: '+report.hints));
         root.append(el('p','Raport zatwierdzony. Serwer potwierdził wszystkie wymagane etapy. Prześlij odzyskaną flagę, aby zaliczyć zadanie i otworzyć omówienie.'));
         return;
@@ -143,12 +148,16 @@ async function foundation(mission,files) {
       }
       const form=el('form'), label=el('label',questions[mission][stage]), input=el('input'), button=el('button','Sprawdź etap');
       input.required=true; input.maxLength=256; input.autocomplete='off'; input.spellcheck=false;
+      button.type='submit';
+      input.addEventListener('focus',()=>window.genesisDismissAnswerFeedback?.('campaign-stage'));
       label.append(input); form.append(label,button); root.append(form);
-      form.onsubmit=event=>{event.preventDefault(); if(button.disabled)return;button.disabled=true;draw('answer',input.value)};
+      form.onsubmit=event=>{event.preventDefault(); if(button.disabled||pending||!active())return;button.disabled=true;window.genesisDismissAnswerFeedback?.('campaign-stage');void draw('answer',input.value)};
     } catch(error) {
-      const retry=el('button','Wczytaj aktualny etap'); retry.onclick=()=>draw();
-      root.replaceChildren(el('p',error.message),retry);
-    }
+      if(!active())return;
+      const retry=el('button','Wczytaj aktualny etap'); retry.type='button'; retry.onclick=()=>draw();
+      const message=el('p',error.message);message.setAttribute('role','alert');
+      root.replaceChildren(el('h3','Raport operacyjny · '+stage+'/'+questions[mission].length),message,retry);
+    } finally {pending=false;}
   }
   await draw();
 }
