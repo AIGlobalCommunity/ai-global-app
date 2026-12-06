@@ -4502,12 +4502,12 @@
     "mission": 83,
     "stage": 2,
     "framework": "nice",
-    "element_id": "K1012",
+    "element_id": "K0724",
     "facet": "seizure-command-2",
     "assessment_version": 1,
     "weight": 10,
     "difficulty": 9,
-    "description": "Knowledge of malware characteristics"
+    "description": "Knowledge of incident response principles and practices"
   },
   {
     "mission": 83,

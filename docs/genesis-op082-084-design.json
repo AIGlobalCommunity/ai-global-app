@@ -90,7 +90,7 @@
         {
           "n": [
             "S0549",
-            "K1012"
+            "K0724"
           ],
           "e": [
             75
@@ -341,7 +341,7 @@
       "mission": 83,
       "stage": 2,
       "framework": "nice",
-      "element_id": "K1012",
+      "element_id": "K0724",
       "facet": "seizure-command-2",
       "assessment_version": 1,
       "weight": 10,

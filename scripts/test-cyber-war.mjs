@@ -89,7 +89,7 @@ for (const mission of Array.from({length:84},(_,i)=>i+1)) {
       kinds.add(element.element_type);
       // NICE 2.2.0 includes standalone statements. Role coverage uses only published relationships.
       const links = nice.relationships.filter(rel => rel.dest_element_identifier === row.element_id);
-      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783'].includes(row.element_id)) assert.equal(links.length, 0);
+      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783','S0794'].includes(row.element_id)) assert.equal(links.length, 0);
       else assert.ok(links.some(rel => rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-')));
     } else {
       const [type, statement] = row.element_id.split(':');
