@@ -1,0 +1,516 @@
+{
+  "labs": {
+    "91": {
+      "title": "Scene Sentinel",
+      "accent": "#38bdf8",
+      "theme": "scene-sentinel",
+      "goal": "Zabezpieczyć miejsce incydentu w granicach mandatu, rozróżnić dane trwałe i ulotne oraz udokumentować stan dowodów i przekazanie.",
+      "phases": [
+        "Plan miejsca zdarzenia",
+        "Kolejność zabezpieczenia",
+        "Dane ulotne i trwałe",
+        "Ciągłość przejęcia"
+      ],
+      "maps": [
+        {
+          "n": [
+            "T2055",
+            "T1542"
+          ],
+          "e": [
+            245
+          ]
+        },
+        {
+          "n": [
+            "S0607",
+            "K1153"
+          ],
+          "e": [
+            6
+          ]
+        },
+        {
+          "n": [
+            "K0804",
+            "K1153"
+          ],
+          "e": [
+            253
+          ]
+        },
+        {
+          "n": [
+            "T1325",
+            "T1542"
+          ],
+          "e": [
+            247
+          ]
+        }
+      ]
+    },
+    "92": {
+      "title": "Escalation Chamber",
+      "accent": "#f472b6",
+      "theme": "escalation-chamber",
+      "goal": "Stosować fikcyjną procedurę eskalacji, ocenić ryzyko rezydualne i odróżnić potwierdzone fakty od przypuszczeń w raporcie po incydencie.",
+      "phases": [
+        "Drzewo kwalifikacji",
+        "Macierz ryzyka",
+        "Niezależna korekta",
+        "Raport po incydencie"
+      ],
+      "maps": [
+        {
+          "n": [
+            "K0946",
+            "T1014"
+          ],
+          "e": [
+            67
+          ]
+        },
+        {
+          "n": [
+            "T1933",
+            "K1208"
+          ],
+          "e": [
+            233
+          ]
+        },
+        {
+          "n": [
+            "T1332",
+            "K0946"
+          ],
+          "e": [
+            5
+          ]
+        },
+        {
+          "n": [
+            "S0731",
+            "T1332"
+          ],
+          "e": [
+            5
+          ]
+        }
+      ]
+    },
+    "93": {
+      "title": "Imaging Dock",
+      "accent": "#4ade80",
+      "theme": "imaging-dock",
+      "goal": "Przygotować syntetyczny nośnik i zestaw do obrazowania, rozpoznać typy nośników, przetestować blokadę zapisu i zweryfikować kopię zakresu danych.",
+      "phases": [
+        "Stanowisko obrazowania",
+        "Rozpoznanie nośników",
+        "Próba blokady zapisu",
+        "Odczyt zakresu"
+      ],
+      "maps": [
+        {
+          "n": [
+            "T1282",
+            "T1490"
+          ],
+          "e": [
+            246
+          ]
+        },
+        {
+          "n": [
+            "S0603",
+            "K1055"
+          ],
+          "e": [
+            1
+          ]
+        },
+        {
+          "n": [
+            "T1282",
+            "S0589"
+          ],
+          "e": [
+            6
+          ]
+        },
+        {
+          "n": [
+            "S0604",
+            "K1163"
+          ],
+          "e": [
+            1
+          ]
+        }
+      ]
+    }
+  },
+  "map": [
+    {
+      "mission": 91,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T2055",
+      "facet": "scene-sentinel-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T1542",
+      "facet": "scene-sentinel-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "tasks:Inspect environments for evidence of unauthorised and unlawful actions",
+      "facet": "scene-sentinel-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0607",
+      "facet": "scene-sentinel-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "K1153",
+      "facet": "scene-sentinel-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "tasks:Preserve and protect digital evidence and make it available to authorised stakeholders",
+      "facet": "scene-sentinel-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K0804",
+      "facet": "scene-sentinel-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K1153",
+      "facet": "scene-sentinel-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "knowledge:Digital forensics recommendations and best practices",
+      "facet": "scene-sentinel-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1325",
+      "facet": "scene-sentinel-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1542",
+      "facet": "scene-sentinel-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 91,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Systematically and deterministic document, report and present digital forensic analysis findings and results",
+      "facet": "scene-sentinel-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "K0946",
+      "facet": "escalation-chamber-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T1014",
+      "facet": "escalation-chamber-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "tasks:Develop, implement and assess procedures related to incident handling",
+      "facet": "escalation-chamber-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "T1933",
+      "facet": "escalation-chamber-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "K1208",
+      "facet": "escalation-chamber-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "tasks:Ensure that all cybersecurity risks remain at an acceptable level for the organisation's assets",
+      "facet": "escalation-chamber-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "T1332",
+      "facet": "escalation-chamber-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "K0946",
+      "facet": "escalation-chamber-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "tasks:Document incident results analysis and incident handling actions",
+      "facet": "escalation-chamber-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "S0731",
+      "facet": "escalation-chamber-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "T1332",
+      "facet": "escalation-chamber-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 92,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Document incident results analysis and incident handling actions",
+      "facet": "escalation-chamber-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T1282",
+      "facet": "imaging-dock-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 1,
+      "framework": "nice",
+      "element_id": "T1490",
+      "facet": "imaging-dock-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 1,
+      "framework": "ecsf",
+      "element_id": "tasks:Select and customise forensics testing, analysing and reporting techniques",
+      "facet": "imaging-dock-1",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "S0603",
+      "facet": "imaging-dock-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 2,
+      "framework": "nice",
+      "element_id": "K1055",
+      "facet": "imaging-dock-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 2,
+      "framework": "ecsf",
+      "element_id": "tasks:Identify, recover, extract, document and analyse digital evidence",
+      "facet": "imaging-dock-2",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "T1282",
+      "facet": "imaging-dock-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 3,
+      "framework": "nice",
+      "element_id": "S0589",
+      "facet": "imaging-dock-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 3,
+      "framework": "ecsf",
+      "element_id": "tasks:Preserve and protect digital evidence and make it available to authorised stakeholders",
+      "facet": "imaging-dock-3",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "S0604",
+      "facet": "imaging-dock-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 4,
+      "framework": "nice",
+      "element_id": "K1163",
+      "facet": "imaging-dock-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    },
+    {
+      "mission": 93,
+      "stage": 4,
+      "framework": "ecsf",
+      "element_id": "tasks:Identify, recover, extract, document and analyse digital evidence",
+      "facet": "imaging-dock-4",
+      "assessment_version": 1,
+      "weight": 10,
+      "difficulty": 9
+    }
+  ]
+}
