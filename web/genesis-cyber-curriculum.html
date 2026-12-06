@@ -10,7 +10,7 @@
 const get=id=>document.getElementById(id);
 const el=(tag,value)=>{const node=document.createElement(tag);node.textContent=value??'';return node};
 try{
- const response=await fetch('./genesis-cyber-curriculum.json?v=op084');if(!response.ok)throw Error();
+ const response=await fetch('./genesis-cyber-curriculum.json?v=op087');if(!response.ok)throw Error();
  const db=await response.json();
  const released=db.missions.slice(0,db.released);
  function coverage(label,universe,values){

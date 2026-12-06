@@ -2,8 +2,11 @@
  'use strict';
  // Training difficulty is editorial metadata only. It never sets rewards or penalties.
  // Index = operation number (0 is unused). Add a reviewed level when releasing a mission.
- const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9,8,8,8,8,9,8,8,8,9,9,9]);
+ const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9,8,8,8,8,9,8,8,8,9,9,9,9,8,9]);
  const reasons = Object.freeze({
+  "85":"Graf przyczynowy, sygnatury i granice przypisania tożsamości.",
+  "86":"Rozpoznanie systemów, nagłówki HEX i klasyfikacja luk.",
+  "87":"Konfiguracja zestawu, skróty, ścieżka krytyczna i niezależny odbiór.",
   "82":"Przedziały niepewności, korelacja przepływów i niezależne sprostowanie.",
   "83":"Mandat, izolacja, optymalizacja par i kontrola pokwitowania.",
   "84":"Selekcja narzędzia, rekonstrukcja bajtów, SHA-256 i wybór niezależnych magazynów.",

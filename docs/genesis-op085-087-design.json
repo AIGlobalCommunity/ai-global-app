@@ -32,7 +32,7 @@
         {
           "n": [
             "S0627",
-            "T1350"
+            "T1199"
           ],
           "e": [
             1
@@ -89,7 +89,7 @@
         {
           "n": [
             "S0627",
-            "S0860"
+            "S0608"
           ],
           "e": [
             1
@@ -169,7 +169,7 @@
           ],
           "e": [
             213,
-            162
+            183
           ]
         }
       ]
@@ -184,7 +184,8 @@
       "facet": "causal-verdict-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Knowledge of event correlation tools and techniques"
     },
     {
       "mission": 85,
@@ -194,7 +195,8 @@
       "facet": "causal-verdict-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Skill in performing digital evidence analysis"
     },
     {
       "mission": 85,
@@ -204,7 +206,8 @@
       "facet": "causal-verdict-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 85,
@@ -214,17 +217,19 @@
       "facet": "causal-verdict-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Skill in reading signatures"
     },
     {
       "mission": 85,
       "stage": 2,
       "framework": "nice",
-      "element_id": "T1350",
+      "element_id": "T1199",
       "facet": "causal-verdict-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Identify digital evidence for analysis"
     },
     {
       "mission": 85,
@@ -234,7 +239,8 @@
       "facet": "causal-verdict-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 85,
@@ -244,7 +250,8 @@
       "facet": "causal-verdict-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Present factual causality to support attribution of criminal activity"
     },
     {
       "mission": 85,
@@ -254,7 +261,8 @@
       "facet": "causal-verdict-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Document digital evidence"
     },
     {
       "mission": 85,
@@ -264,7 +272,8 @@
       "facet": "causal-verdict-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 85,
@@ -274,7 +283,8 @@
       "facet": "causal-verdict-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Present factual causality to support attribution of criminal activity"
     },
     {
       "mission": 85,
@@ -284,7 +294,8 @@
       "facet": "causal-verdict-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 86,
@@ -294,7 +305,8 @@
       "facet": "artifact-compass-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Knowledge of operating system (OS) systems and software"
     },
     {
       "mission": 86,
@@ -304,7 +316,8 @@
       "facet": "artifact-compass-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Knowledge of operating system structures and internals"
     },
     {
       "mission": 86,
@@ -314,7 +327,8 @@
       "facet": "artifact-compass-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": null
     },
     {
       "mission": 86,
@@ -324,17 +338,19 @@
       "facet": "artifact-compass-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Skill in reading signatures"
     },
     {
       "mission": 86,
       "stage": 2,
       "framework": "nice",
-      "element_id": "S0860",
+      "element_id": "S0608",
       "facet": "artifact-compass-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Skill in processing digital evidence"
     },
     {
       "mission": 86,
@@ -344,7 +360,8 @@
       "facet": "artifact-compass-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": null
     },
     {
       "mission": 86,
@@ -354,7 +371,8 @@
       "facet": "artifact-compass-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Knowledge of anti-forensics tools and techniques"
     },
     {
       "mission": 86,
@@ -364,7 +382,8 @@
       "facet": "artifact-compass-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Skill in performing digital forensics analysis"
     },
     {
       "mission": 86,
@@ -374,7 +393,8 @@
       "facet": "artifact-compass-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": null
     },
     {
       "mission": 86,
@@ -384,7 +404,8 @@
       "facet": "artifact-compass-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Report forensic artifacts indicative of a particular operating system"
     },
     {
       "mission": 86,
@@ -394,7 +415,8 @@
       "facet": "artifact-compass-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": "Establish system-level reporting categories"
     },
     {
       "mission": 86,
@@ -404,7 +426,8 @@
       "facet": "artifact-compass-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 8
+      "difficulty": 8,
+      "description": null
     },
     {
       "mission": 87,
@@ -414,7 +437,8 @@
       "facet": "field-toolkit-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Knowledge of deployable forensics principles and practices"
     },
     {
       "mission": 87,
@@ -424,7 +448,8 @@
       "facet": "field-toolkit-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Utilize deployable forensics toolkit"
     },
     {
       "mission": 87,
@@ -434,7 +459,8 @@
       "facet": "field-toolkit-1",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 87,
@@ -444,7 +470,8 @@
       "facet": "field-toolkit-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Maintain deployable cyber defense audit toolkits"
     },
     {
       "mission": 87,
@@ -454,7 +481,8 @@
       "facet": "field-toolkit-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Skill in preserving digital evidence integrity"
     },
     {
       "mission": 87,
@@ -464,7 +492,8 @@
       "facet": "field-toolkit-2",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 87,
@@ -474,7 +503,8 @@
       "facet": "field-toolkit-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Knowledge of digital forensics tools and techniques"
     },
     {
       "mission": 87,
@@ -484,7 +514,8 @@
       "facet": "field-toolkit-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Skill in performing digital forensics analysis"
     },
     {
       "mission": 87,
@@ -494,7 +525,8 @@
       "facet": "field-toolkit-3",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 87,
@@ -504,7 +536,8 @@
       "facet": "field-toolkit-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Knowledge of systems testing and evaluation tools and techniques"
     },
     {
       "mission": 87,
@@ -514,7 +547,8 @@
       "facet": "field-toolkit-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": "Document digital evidence"
     },
     {
       "mission": 87,
@@ -524,17 +558,19 @@
       "facet": "field-toolkit-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     },
     {
       "mission": 87,
       "stage": 4,
       "framework": "ecsf",
-      "element_id": "tasks:Audit conformity with cybersecurity-related applicable standards",
+      "element_id": "knowledge:Monitoring, testing and evaluating cybersecurity controls' effectiveness",
       "facet": "field-toolkit-4",
       "assessment_version": 1,
       "weight": 10,
-      "difficulty": 9
+      "difficulty": 9,
+      "description": null
     }
   ]
 }

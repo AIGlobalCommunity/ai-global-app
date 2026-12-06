@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:84},(_,i)=>i+1)) {
+for (const mission of Array.from({length:87},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -89,7 +89,7 @@ for (const mission of Array.from({length:84},(_,i)=>i+1)) {
       kinds.add(element.element_type);
       // NICE 2.2.0 includes standalone statements. Role coverage uses only published relationships.
       const links = nice.relationships.filter(rel => rel.dest_element_identifier === row.element_id);
-      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783','S0794'].includes(row.element_id)) assert.equal(links.length, 0);
+      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783','S0794','T1949'].includes(row.element_id)) assert.equal(links.length, 0);
       else assert.ok(links.some(rel => rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-')));
     } else {
       const [type, statement] = row.element_id.split(':');
@@ -99,7 +99,7 @@ for (const mission of Array.from({length:84},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP084 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP087 catalog identifiers, work roles, T/K/S and ECSF coverage.');
 
 const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
 assert.equal(curriculum.missions.length,600);
@@ -202,3 +202,25 @@ assert.deepEqual(mismatch,[acq.answers[2]]);
 const parts=acq.stage2['/evidence/2-records.txt'].split('\n').slice(1).map(l=>l.split(' | ')).filter(r=>r[3]==='YES').sort((a,b)=>+a[1]-+b[1]);
 assert.equal(parts.map(r=>acq.stage2['/evidence/'+r[4]]).join(''),acq.answers[1].split('|').at(-1));
 console.log('PASS: OP082–084 console filters, stage isolation, reconstruction and SHA-256.');
+
+for(const [m,cmd] of [[85,'causaltrace'],[86,'artifactprobe'],[87,'kitbench']]){
+ const fixture=labCases[m];
+ for(let stage=1;stage<=4;stage++){
+  const available={...fixture.files,...(stage>=2?fixture.stage2:{}),...(stage>=3?fixture.stage3:{}),...(stage>=4?fixture.stage4:{})};
+  const read=p=>{if(!(p in available))throw Error('locked');return available[p]};
+  lastEvent=null;
+  labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/'+stage+'-records.txt'],read,()=>{});
+  assert.equal(lastEvent.evidenceRows.length,6);
+  assert.equal(lastEvent.mission,m);
+  if(stage<4)assert.throws(()=>labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/'+(stage+1)+'-records.txt'],read,()=>{}),/locked/);
+  if(m===85&&stage===1){labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/1-records.txt','PATH','START','END'],read,v=>output=v);assert.equal(output,fixture.answers[0]);}
+  if(m===86&&stage===2){const id=fixture.answers[1].split('|')[0];labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/2-records.txt','HEADER',id],read,v=>output=v);assert.ok(output.includes(fixture.answers[1].split('|').at(-1)));}
+  if(m===87&&stage===3){labVM.window.genesisEvidenceCommand(cmd,m,['/evidence/3-records.txt','PLAN'],read,v=>output=v);assert.equal(output,fixture.answers[2]);}
+ }
+ assert.throws(()=>labVM.window.genesisEvidenceCommand(cmd,81,[],()=>'',()=>{}),/OP/);
+ assert.equal(new Set(requirements.filter(r=>r.mission===m).map(r=>r.stage)).size,4);
+}
+const kit=labCases[87],kitRows=kit.stage2['/evidence/2-records.txt'].split('\n').slice(1).map(l=>l.split(' | '));const bad=[];
+for(const row of kitRows){const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(kit.stage2[row[1]]))).toString('hex');if(digest!==row[3])bad.push(row[0],digest);}
+assert.equal(bad.join('|'),kit.answers[1]);
+console.log('PASS: OP085–087 graph tracing, header reading, toolkit scheduling and stage isolation.');

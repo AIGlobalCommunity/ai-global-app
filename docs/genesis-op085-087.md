@@ -1,0 +1,3 @@
+# OP085–087 — forensic verdict laboratories
+
+Synthetic evidence only. Four server-validated stages each, 30-minute instructional target, not a measured duration. 48 independently solved cases (192 stage answers). Role-alignment uses official project catalog; standalone T1949 has no fabricated role link. Continuous monitoring, non-attributable networks and OS manipulation remain planned rather than assessed by static exercises. Audit conformity remains a planned ECSF task; independent testing uses evidence of control effectiveness. Console supports graph traversal, actual hex header reading and dependency scheduling. Publication must pass browser checks before activation.

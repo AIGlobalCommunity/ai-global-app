@@ -1,0 +1,5 @@
+insert into agc_ctf_private.nice_statement_220 values ('T1199','Identify digital evidence for analysis') on conflict do nothing;
+update agc_ctf_private.assessment_stage_map set element_id='T1199' where mission=85 and stage=2 and framework='nice' and element_id='T1350';
+insert into agc_ctf_private.nice_statement_220 values ('S0608','Skill in processing digital evidence') on conflict do nothing;
+update agc_ctf_private.assessment_stage_map set element_id='S0608' where mission=86 and stage=2 and framework='nice' and element_id='S0860';
+update agc_ctf_private.assessment_stage_map set element_id='knowledge:Monitoring, testing and evaluating cybersecurity controls'' effectiveness' where mission=87 and stage=4 and framework='ecsf' and element_id='tasks:Audit conformity with cybersecurity-related applicable standards';
