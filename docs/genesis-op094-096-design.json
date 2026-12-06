@@ -65,7 +65,7 @@
         {
           "n": [
             "S0857",
-            "K0788"
+            "K0857"
           ],
           "e": [
             255
@@ -114,7 +114,7 @@
       "maps": [
         {
           "n": [
-            "S0732",
+            "S0875",
             "K0817"
           ],
           "e": [
@@ -123,7 +123,7 @@
         },
         {
           "n": [
-            "S0732",
+            "T1386",
             "S0477"
           ],
           "e": [
@@ -145,7 +145,7 @@
             "T1325"
           ],
           "e": [
-            244
+            247
           ]
         }
       ]
@@ -286,7 +286,7 @@
       "mission": 95,
       "stage": 1,
       "framework": "nice",
-      "element_id": "K0788",
+      "element_id": "K0857",
       "facet": "behavior-observatory-1",
       "assessment_version": 1,
       "weight": 10,
@@ -396,7 +396,7 @@
       "mission": 96,
       "stage": 1,
       "framework": "nice",
-      "element_id": "S0732",
+      "element_id": "S0875",
       "facet": "packet-tribunal-1",
       "assessment_version": 1,
       "weight": 10,
@@ -426,7 +426,7 @@
       "mission": 96,
       "stage": 2,
       "framework": "nice",
-      "element_id": "S0732",
+      "element_id": "T1386",
       "facet": "packet-tribunal-2",
       "assessment_version": 1,
       "weight": 10,
@@ -506,7 +506,7 @@
       "mission": 96,
       "stage": 4,
       "framework": "ecsf",
-      "element_id": "tasks:Develop digital forensics investigation policy, plans and procedures",
+      "element_id": "tasks:Systematically and deterministic document, report and present digital forensic analysis findings and results",
       "facet": "packet-tribunal-4",
       "assessment_version": 1,
       "weight": 10,
