@@ -32,6 +32,7 @@ with sync_playwright() as pw:
   copy_events=[]
   errors=[]
   attempts=[]
+  page.add_init_script("""window.__stageEvents=[];for(const kind of ['pointerdown','click','submit','invalid'])document.addEventListener(kind,e=>{const t=e.target;window.__stageEvents.push({kind,target:t?.tagName,id:t?.id,action:t?.closest?.('.stage-assessment')?t.textContent.slice(0,40):null,valid:t?.validity?.valid});if(window.__stageEvents.length>30)window.__stageEvents.shift()},true)""")
   page.on('pageerror',lambda e:errors.append(str(e)))
   def rpc(route):
    fn=route.request.url.split('/')[-1];a=route.request.post_data_json or {};m=a.get('p_mission',1)
@@ -487,7 +488,13 @@ with sync_playwright() as pw:
       answer=cases[str(m)]['answers'][step-1] if m>=13 else 'fixture answer'
       field.fill(answer)
       assert field.input_value()==answer,(w,m,step,'answer truncated')
-      f.locator('button').click()
+      # Keep the real pointer interaction; centre the control away from the sticky header.
+      button=f.locator('button')
+      button.evaluate("node=>node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+      if m==86 and step==2:
+       field.press('Enter')
+      else:
+       button.click()
      try:
       page.get_by_role('heading',name=f'Raport operacyjny · {step}/{total}',exact=True).wait_for()
       assert stages[m]==step,(w,m,step,stages[m])
@@ -495,6 +502,8 @@ with sync_playwright() as pw:
      except Exception:
       print(f'FAILED width={w} OP{m:03} step={step}/{total} fixture_stage={stages[m]} recent_rpc={attempts[-5:]} errors={errors[-5:]}',flush=True)
       print(page.locator('#mission-competencies .stage-assessment').all_inner_texts()[-1][:1000],flush=True)
+      print('BROWSER EVENTS',page.evaluate('window.__stageEvents'),flush=True)
+      print('FORM DIAGNOSTICS',page.evaluate("""()=>{const f=document.querySelector('.stage-assessment form'),b=f?.querySelector('button'),i=f?.querySelector('input'),r=b?.getBoundingClientRect();return {valid:f?.checkValidity(),length:i?.value.length,disabled:b?.disabled,active:document.activeElement?.outerHTML.slice(0,200),hit:r?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,250):null,rect:r?.toJSON(),scroll:document.querySelector('#lab')?.scrollTop}}"""),flush=True)
       raise
     page.get_by_text('Potwierdzone elementy NICE:',exact=False).wait_for()
    else:

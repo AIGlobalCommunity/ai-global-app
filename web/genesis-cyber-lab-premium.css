@@ -71,3 +71,8 @@
 
 /* OP085–087: graph, artifact and toolkit analysis boards. */
 .evidence-command-causal .evidence-command-row{background:#302036}.evidence-command-artifact .evidence-command-row{background:#122f2c}.evidence-command-toolkit .evidence-command-row{background:#30271b}.evidence-command-edge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 12px monospace;color:#f8b4de}.evidence-command-edge span{border:1px solid #a95086;padding:8px;border-radius:20px;background:#41243c}.evidence-command-edge i{font-style:normal}.evidence-command-artifact{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.evidence-command-toolkit{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.evidence-command-hex{font:700 13px monospace;color:#86efac;letter-spacing:.07em;padding:8px;background:#0a201f;overflow-wrap:anywhere}.evidence-command-plan{font:700 12px monospace;color:#fcd34d}.evidence-command-row[data-warning="true"] .evidence-command-edge{opacity:.7}
+
+/* Stable interaction in the scrollable mission overlay: no animated scroll or sticky-header collision. */
+#lab.campaign-fullscreen{scroll-behavior:auto;scroll-padding-top:110px;overflow-anchor:none}
+#lab.campaign-fullscreen .stage-assessment :is(input,button){scroll-margin-top:110px;scroll-margin-bottom:24px}
+#lab.campaign-fullscreen .stage-assessment form{position:relative;align-items:end}

@@ -149,9 +149,17 @@ async function foundation(mission,files) {
       const form=el('form'), label=el('label',questions[mission][stage]), input=el('input'), button=el('button','Sprawdź etap');
       input.required=true; input.maxLength=256; input.autocomplete='off'; input.spellcheck=false;
       button.type='submit';
+      input.setAttribute('enterkeyhint','send');
       input.addEventListener('focus',()=>window.genesisDismissAnswerFeedback?.('campaign-stage'));
       label.append(input); form.append(label,button); root.append(form);
-      form.onsubmit=event=>{event.preventDefault(); if(button.disabled||pending||!active())return;button.disabled=true;window.genesisDismissAnswerFeedback?.('campaign-stage');void draw('answer',input.value)};
+      const submit = event => {
+        event.preventDefault();
+        if(button.disabled||pending||!active()||!form.reportValidity())return;
+        button.disabled=true;window.genesisDismissAnswerFeedback?.('campaign-stage');void draw('answer',input.value);
+      };
+      // Explicit button action as well as native form submission (keyboard / assistive technology).
+      button.addEventListener('click',submit);
+      form.addEventListener('submit',submit);
     } catch(error) {
       if(!active())return;
       const retry=el('button','Wczytaj aktualny etap'); retry.type='button'; retry.onclick=()=>draw();
