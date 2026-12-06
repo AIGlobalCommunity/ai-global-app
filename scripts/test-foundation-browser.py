@@ -151,7 +151,7 @@ with sync_playwright() as pw:
    profile.get_by_role('link',name='Zobacz propozycję egzaminu').click()
    assert page.url.endswith('#egzamin-soc-noc')
    section=page.locator('#propozycje-egzaminow')
-   assert section.locator('.gcp-proposal').count()==8
+   assert section.locator('.gcp-proposal').count()==14
    section.get_by_text('Pełny cykl przygotuje Cię do zdania egzaminu.',exact=True).wait_for()
    section.get_by_text('Ukończenie kursu nie będzie warunkiem zapisu.',exact=False).wait_for()
    proposal=section.locator('#egzamin-soc-noc')
@@ -160,6 +160,22 @@ with sync_playwright() as pw:
     proposal.get_by_text(label,exact=True).wait_for()
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    assert not any(word in page.locator('body').inner_text().lower() for word in ('świadczen','rozporządze','równoważn'))
+   page.get_by_role('link',name='Mapa certyfikatów',exact=True).click()
+   page.wait_for_url('**/genesis-certification-roadmap.html')
+   assert page.locator('.matrix .tile').count()==14
+   assert page.locator('.matrix .tile').get_by_text('200 USD / podejście',exact=False).count()==14
+   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+   page.locator('.tile[href$="#iam"]').click()
+   page.wait_for_url('**/genesis-certification-study.html#iam')
+   assert page.locator('#iam.study-panel').is_visible()
+   assert page.locator('.study-panel:visible').count()==1
+   assert page.locator('#iam').get_by_text('ENISA ECSF',exact=False).count()>0
+   page.get_by_label('Wybierz certyfikat').select_option('cloud')
+   page.wait_for_url('**/genesis-certification-study.html#cloud')
+   assert page.locator('#cloud.study-panel').is_visible()
+   page.locator('#cloud').get_by_role('link',name='Przejdź do OP011 w szkoleniu',exact=False).click()
+   page.locator('#cert-focus').get_by_text('Zadanie jest zablokowane.',exact=False).wait_for()
+   assert page.locator('#cert-focus button').is_hidden()
    page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-war.html')
   page.get_by_role('button',name='Rozpocznij szkolenie',exact=True).click()
   page.locator('#campaign-map').get_by_role('heading',name='Program szkoleniowy',exact=True).wait_for()
