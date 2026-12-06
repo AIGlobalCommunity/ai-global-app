@@ -1364,5 +1364,104 @@
       "X390077A48D83-3-2|edcea0f5174ce8c0988687e9efdf24ffeb43ffdff1fed83a4ac73f9e87a88530",
       "X390077A48D83-4-3|X390077A48D83-4-4|101"
     ]
+  },
+  "85": {
+    "files": {
+      "/evidence/brief-1.txt": "Podaj trzy ID krawędzi w kolejności przejścia i czas od EXEC do END. Format ID|ID|ID|SEKUNDY.",
+      "/evidence/1-records.txt": "id | from_event | to_event | signed | relation | time_s\nV95320EED8CC7-1-1 | EXEC | END | YES | INFERRED | 180\nV95320EED8CC7-1-2 | OTHER | END | YES | OBSERVED | 185\nV95320EED8CC7-1-3 | START | EXEC | YES | OBSERVED | 150\nV95320EED8CC7-1-4 | EXEC | WRITE | YES | OBSERVED | 179\nV95320EED8CC7-1-5 | WRITE | END | YES | OBSERVED | 184\nV95320EED8CC7-1-6 | START | WRITE | NO | OBSERVED | 151",
+      "/evidence/1-reference.txt": "Rekonstruuj jedyny potwierdzony łańcuch START -> EXEC -> WRITE -> END. Akceptuj wyłącznie signed=YES i relation=OBSERVED. Czas na krawędzi oznacza chwilę zdarzenia docelowego."
+    },
+    "review": "Wniosek musi wynikać z ważnych dowodów, a nie z deklaracji, nazw lub przypuszczeń. Raporty: V95320EED8CC7-1-3|V95320EED8CC7-1-4|V95320EED8CC7-1-5|34 → V95320EED8CC7-2-5|V95320EED8CC7-2-6|2 → V95320EED8CC7-3-1|V95320EED8CC7-3-6|SESSION_ONLY → V95320EED8CC7-4-1|V95320EED8CC7-4-6|WRITE_CONFIRMED|PERSON_UNPROVEN",
+    "stage2": {
+      "/evidence/brief-2.txt": "Podaj ID potwierdzonych zapisów rosnąco i liczbę niezależnych sensorów. Format ID|ID|LICZBA.",
+      "/evidence/2-records.txt": "id | signature | outcome | sensor | signed\nV95320EED8CC7-2-1 | SIG-WRITE | BLOCKED | S-116 | YES\nV95320EED8CC7-2-2 | SIG-CHECK | SUCCESS | S-117 | YES\nV95320EED8CC7-2-3 | SIG-CHECK | SUCCESS | S-118 | NO\nV95320EED8CC7-2-4 | SIG-EXEC | SUCCESS | S-119 | YES\nV95320EED8CC7-2-5 | SIG-WRITE | SUCCESS | S-114 | YES\nV95320EED8CC7-2-6 | SIG-WRITE | SUCCESS | S-115 | YES",
+      "/evidence/2-reference.txt": "Słownik: SIG-WRITE oznacza próbę zapisu, SIG-CHECK kontrolę integralności, SIG-EXEC uruchomienie. Potwierdzeniem zakończonego zapisu jest wyłącznie SIG-WRITE + SUCCESS + signed=YES. Licz różne sensory."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Podaj dwa ważne ID rosnąco i wniosek SESSION_ONLY lub PERSON_VERIFIED. Nie przypisuj winy na podstawie konta.",
+      "/evidence/3-records.txt": "id | account | session | device | signed | identity_verified\nV95320EED8CC7-3-1 | A-337 | S-95320EED8CC7 | D-17 | YES | NO\nV95320EED8CC7-3-2 | A-338 | S-95320EED8CC7 | D-17 | YES | YES\nV95320EED8CC7-3-3 | A-337 | OTHER | D-17 | YES | NO\nV95320EED8CC7-3-4 | A-337 | S-95320EED8CC7 | D-18 | YES | NO\nV95320EED8CC7-3-5 | A-337 | S-95320EED8CC7 | D-17 | NO | NO\nV95320EED8CC7-3-6 | A-337 | S-95320EED8CC7 | D-17 | YES | NO",
+      "/evidence/3-reference.txt": "Sesja S-95320EED8CC7 dotyczy konta A-337 i urządzenia D-17. Ważny ślad ma zgodne trzy identyfikatory oraz signed=YES. Konto i urządzenie nie dowodzą tożsamości osoby bez niezależnego identity_verified=YES."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Podaj dwa niezależne ID rosnąco oraz decyzję WRITE_CONFIRMED|PERSON_UNPROVEN.",
+      "/evidence/4-records.txt": "id | claim | origin | signed | status\nV95320EED8CC7-4-1 | WRITE | OR-1 | YES | ACTIVE\nV95320EED8CC7-4-2 | WRITE | OR-4 | YES | WITHDRAWN\nV95320EED8CC7-4-3 | PERSON | OR-5 | YES | WITHDRAWN\nV95320EED8CC7-4-4 | WRITE | OR-6 | NO | ACTIVE\nV95320EED8CC7-4-5 | WRITE | OR-1 | YES | ACTIVE\nV95320EED8CC7-4-6 | WRITE | OR-2 | YES | ACTIVE",
+      "/evidence/4-reference.txt": "Po sprostowaniu uznaj wyłącznie ACTIVE i signed=YES. Wniosek o zapisie wymaga dwóch niezależnych origin potwierdzających WRITE. Wniosek o osobie wymaga osobnego dowodu PERSON. Dla każdej domeny wybierz najmniejsze ID."
+    },
+    "answers": [
+      "V95320EED8CC7-1-3|V95320EED8CC7-1-4|V95320EED8CC7-1-5|34",
+      "V95320EED8CC7-2-5|V95320EED8CC7-2-6|2",
+      "V95320EED8CC7-3-1|V95320EED8CC7-3-6|SESSION_ONLY",
+      "V95320EED8CC7-4-1|V95320EED8CC7-4-6|WRITE_CONFIRMED|PERSON_UNPROVEN"
+    ]
+  },
+  "86": {
+    "files": {
+      "/evidence/brief-1.txt": "Wskaż dwa zweryfikowane ID rosnąco i rodzinę systemu WINDOWS/LINUX/MACOS.",
+      "/evidence/1-records.txt": "id | artifact | source | verified\nVFCBB7BB47997-1-1 | PREFETCH | SRC-3 | NO\nVFCBB7BB47997-1-2 | JOURNAL | SRC-4 | NO\nVFCBB7BB47997-1-3 | PLIST | SRC-5 | NO\nVFCBB7BB47997-1-4 | EXT_SUPERBLOCK | SRC-6 | NO\nVFCBB7BB47997-1-5 | SYSTEM_HIVE | SRC-1 | YES\nVFCBB7BB47997-1-6 | EVTX_HEADER | SRC-2 | YES",
+      "/evidence/1-reference.txt": "Słownik: SYSTEM_HIVE, EVTX_HEADER, PREFETCH -> WINDOWS; JOURNAL, EXT_SUPERBLOCK, PASSWD_LAYOUT -> LINUX; APFS_SUPERBLOCK, PLIST, UNIFIED_LOG -> MACOS. Dwa różne zweryfikowane źródła wystarczają do wniosku o badanym obrazie. Inne artefakty mogą pochodzić z kopii obcego systemu."
+    },
+    "review": "Wniosek musi wynikać z ważnych dowodów, a nie z deklaracji, nazw lub przypuszczeń. Raporty: VFCBB7BB47997-1-5|VFCBB7BB47997-1-6|WINDOWS → VFCBB7BB47997-2-6|ZIP|504b0304 → VFCBB7BB47997-3-2|VFCBB7BB47997-3-3|73|INVESTIGATE → VFCBB7BB47997-4-2|VFCBB7BB47997-4-3|VFCBB7BB47997-4-1",
+    "stage2": {
+      "/evidence/brief-2.txt": "Odczytaj pliki przez cat. Podaj ID błędnego opisu, rzeczywisty typ i pełną sygnaturę z podanego słownika, małe litery HEX. Format ID|TYP|HEX.",
+      "/evidence/2-records.txt": "id | filename | header_file | claimed_type\nVFCBB7BB47997-2-1 | VFCBB7BB47997-2-1.dat | VFCBB7BB47997-2-1.hex | PDF\nVFCBB7BB47997-2-2 | VFCBB7BB47997-2-2.dat | VFCBB7BB47997-2-2.hex | REGF\nVFCBB7BB47997-2-3 | VFCBB7BB47997-2-3.dat | VFCBB7BB47997-2-3.hex | EVTX\nVFCBB7BB47997-2-4 | VFCBB7BB47997-2-4.dat | VFCBB7BB47997-2-4.hex | ELF\nVFCBB7BB47997-2-5 | VFCBB7BB47997-2-5.dat | VFCBB7BB47997-2-5.hex | BPLIST\nVFCBB7BB47997-2-6 | VFCBB7BB47997-2-6.dat | VFCBB7BB47997-2-6.hex | PDF",
+      "/evidence/2-reference.txt": "Pliki .hex zawierają początkowe bajty jako HEX. Słownik: 72656766=REGF, 456c6646696c6500=EVTX, 7f454c46=ELF, 62706c6973743030=BPLIST, 504b0304=ZIP, 25504446=PDF. Jeden opis jest niezgodny z rzeczywistym nagłówkiem.",
+      "/evidence/VFCBB7BB47997-2-1.hex": "25504446fcbb7bb4",
+      "/evidence/VFCBB7BB47997-2-2.hex": "72656766fcbb7bb4",
+      "/evidence/VFCBB7BB47997-2-3.hex": "456c6646696c6500fcbb7bb4",
+      "/evidence/VFCBB7BB47997-2-4.hex": "7f454c46fcbb7bb4",
+      "/evidence/VFCBB7BB47997-2-5.hex": "62706c6973743030fcbb7bb4",
+      "/evidence/VFCBB7BB47997-2-6.hex": "504b0304fcbb7bb4"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Podaj dwa ID wymagające dalszej analizy, sumę brakujących rekordów i decyzję INVESTIGATE, bez przypisywania zamiaru. Format ID|ID|LICZBA|INVESTIGATE.",
+      "/evidence/3-records.txt": "id | expected_records | actual_records | retention_expired | signed | collection_gap\nVFCBB7BB47997-3-1 | 285 | 244 | NO | YES | YES\nVFCBB7BB47997-3-2 | 280 | 244 | NO | YES | NO\nVFCBB7BB47997-3-3 | 281 | 244 | NO | YES | NO\nVFCBB7BB47997-3-4 | 282 | 282 | NO | YES | NO\nVFCBB7BB47997-3-5 | 283 | 244 | YES | YES | NO\nVFCBB7BB47997-3-6 | 284 | 244 | NO | NO | NO",
+      "/evidence/3-reference.txt": "Niezgodność wymagająca dalszej analizy: actual_records < expected_records, retention_expired=NO, signed=YES i collection_gap=NO. Sama luka nie dowodzi celowego usunięcia."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Format CONFIRMED_ID|TENTATIVE_ID|EXCLUDE_ID. Kolejność kategorii jest obowiązkowa.",
+      "/evidence/4-records.txt": "id | claim | evidence | verified | scope\nVFCBB7BB47997-4-1 | OS-5 | DIRECT | YES | OTHER\nVFCBB7BB47997-4-2 | OS-0 | DIRECT | YES | CASE\nVFCBB7BB47997-4-3 | OS-1 | INDIRECT | YES | CASE\nVFCBB7BB47997-4-4 | OS-2 | DIRECT | YES | CASE\nVFCBB7BB47997-4-5 | OS-3 | INDIRECT | YES | CASE\nVFCBB7BB47997-4-6 | OS-4 | DIRECT | NO | CASE",
+      "/evidence/4-reference.txt": "Raport ma trzy kategorie: CONFIRMED dla zweryfikowanego dowodu bezpośredniego w zakresie CASE; TENTATIVE dla pośredniego dowodu w zakresie CASE; EXCLUDE dla braku weryfikacji lub zakresu OTHER. Podaj po jednym reprezentancie każdej kategorii: najmniejsze ID."
+    },
+    "answers": [
+      "VFCBB7BB47997-1-5|VFCBB7BB47997-1-6|WINDOWS",
+      "VFCBB7BB47997-2-6|ZIP|504b0304",
+      "VFCBB7BB47997-3-2|VFCBB7BB47997-3-3|73|INVESTIGATE",
+      "VFCBB7BB47997-4-2|VFCBB7BB47997-4-3|VFCBB7BB47997-4-1"
+    ]
+  },
+  "87": {
+    "files": {
+      "/evidence/brief-1.txt": "Podaj ID LOG, ID HASH i łączną masę. Format ID|ID|KG.",
+      "/evidence/1-records.txt": "id | capability | mode | verified | scope | weight_kg\nVC9C691180318-1-1 | HASH | RO | YES | OTHER | 16\nVC9C691180318-1-2 | LOG | RO | YES | CASE | 11\nVC9C691180318-1-3 | HASH | RO | YES | CASE | 12\nVC9C691180318-1-4 | LOG | RW | YES | CASE | 13\nVC9C691180318-1-5 | HASH | RO | NO | CASE | 14\nVC9C691180318-1-6 | LOG | RO | YES | OTHER | 15",
+      "/evidence/1-reference.txt": "Zestaw musi zawierać dokładnie jedno narzędzie LOG i jedno HASH, oba RO, verified=YES, scope=CASE. Wybierz najlżejszą parę."
+    },
+    "review": "Wniosek musi wynikać z ważnych dowodów, a nie z deklaracji, nazw lub przypuszczeń. Raporty: VC9C691180318-1-2|VC9C691180318-1-3|23 → VC9C691180318-2-1|4c5245abcd74fe5474bb7da1cd37c6859a3c52dafd9788ce33ee04a911a2542e|VC9C691180318-2-4|a8e2d6222a5f2e3baff8e5a5d94e6001c139867a832f364a9fd58187179ca50a → VC9C691180318-3-1|VC9C691180318-3-3|VC9C691180318-3-4|51 → VC9C691180318-4-2|VC9C691180318-4-4|HOLD",
+    "stage2": {
+      "/evidence/brief-2.txt": "Użyj sha256sum i stat. Podaj oba ID i ich rzeczywiste skróty w kolejności ID: ID|SHA256|ID|SHA256.",
+      "/evidence/2-records.txt": "id | path | length | manifest_sha256\nVC9C691180318-2-1 | /evidence/VC9C691180318-2-1.pkg | 22 | 0000000000000000000000000000000000000000000000000000000000000000\nVC9C691180318-2-2 | /evidence/VC9C691180318-2-2.pkg | 22 | d00539ab74f757ff93123d76d840f756e65421742022fcf9516a7f9ef1dc0703\nVC9C691180318-2-3 | /evidence/VC9C691180318-2-3.pkg | 22 | 349ce47d0e6b08a054ddf54f5c6c375fe9797469c9359aa94ab87534fbb6507b\nVC9C691180318-2-4 | /evidence/VC9C691180318-2-4.pkg | 22 | 0000000000000000000000000000000000000000000000000000000000000000\nVC9C691180318-2-5 | /evidence/VC9C691180318-2-5.pkg | 22 | 3caed3e6252e8d1c23fdaa18b7e879a98462372d334c2506980961c71ca3dd74\nVC9C691180318-2-6 | /evidence/VC9C691180318-2-6.pkg | 22 | e8ed5cbb68f635d895b3f6df871f407b64db508dbafd411fa9d65c302e7abc5d",
+      "/evidence/2-reference.txt": "Porównaj rzeczywiste SHA-256 pakietów z manifestem. Dokładnie dwa pakiety mają błędne skróty, lecz prawidłowy rozmiar. Nie uruchamiaj pakietów; wszystkie są nieszkodliwymi plikami tekstowymi.",
+      "/evidence/VC9C691180318-2-1.pkg": "KIT/C9C691180318/1/245",
+      "/evidence/VC9C691180318-2-2.pkg": "KIT/C9C691180318/2/245",
+      "/evidence/VC9C691180318-2-3.pkg": "KIT/C9C691180318/3/245",
+      "/evidence/VC9C691180318-2-4.pkg": "KIT/C9C691180318/4/245",
+      "/evidence/VC9C691180318-2-5.pkg": "KIT/C9C691180318/5/245",
+      "/evidence/VC9C691180318-2-6.pkg": "KIT/C9C691180318/6/245"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Podaj ID ścieżki krytycznej i czas zakończenia: ID|ID|ID|MINUTY.",
+      "/evidence/3-records.txt": "id | task | duration | predecessor | authorised\nVC9C691180318-3-1 | A | 15 | NONE | YES\nVC9C691180318-3-2 | B | 14 | A | YES\nVC9C691180318-3-3 | C | 19 | A | YES\nVC9C691180318-3-4 | D | 17 | B+C | YES\nVC9C691180318-3-5 | E | 18 | NONE | NO\nVC9C691180318-3-6 | F | 16 | D | NO",
+      "/evidence/3-reference.txt": "Plan zawiera autoryzowane czynności A,B,C,D. A rozpoczyna się w t=0; B i C po A, równolegle; D po obu B i C. Odrzuć zadania bez zgody. Oblicz czas krytyczny i ścieżkę ID. W razie remisu wybierz B."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "Podaj dwa ID ważnych niezależnych porażek rosnąco i decyzję HOLD.",
+      "/evidence/4-records.txt": "id | test | expected | actual | independent | signed\nVC9C691180318-4-1 | T-1 | 104 | 104 | YES | YES\nVC9C691180318-4-2 | T-2 | 105 | 106 | YES | YES\nVC9C691180318-4-3 | T-3 | 106 | 106 | NO | YES\nVC9C691180318-4-4 | T-4 | 107 | 108 | YES | YES\nVC9C691180318-4-5 | T-5 | 108 | 108 | YES | NO\nVC9C691180318-4-6 | T-0 | 103 | 103 | YES | YES",
+      "/evidence/4-reference.txt": "Odbiór wymaga zgodności expected=actual, independent=YES i signed=YES. Ważna niezależna porażka oznacza HOLD. Własny test dostawcy nie jest niezależnym odbiorem."
+    },
+    "answers": [
+      "VC9C691180318-1-2|VC9C691180318-1-3|23",
+      "VC9C691180318-2-1|4c5245abcd74fe5474bb7da1cd37c6859a3c52dafd9788ce33ee04a911a2542e|VC9C691180318-2-4|a8e2d6222a5f2e3baff8e5a5d94e6001c139867a832f364a9fd58187179ca50a",
+      "VC9C691180318-3-1|VC9C691180318-3-3|VC9C691180318-3-4|51",
+      "VC9C691180318-4-2|VC9C691180318-4-4|HOLD"
+    ]
   }
 }
