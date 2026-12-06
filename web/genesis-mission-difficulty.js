@@ -2,7 +2,7 @@
  'use strict';
  // Training difficulty is editorial metadata only. It never sets rewards or penalties.
  // Index = operation number (0 is unused). Add a reviewed level when releasing a mission.
- const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9,8,8,8,8,9,8,8,8,9,9,9,9,8,9,9,9,9,9,9,9]);
+ const levels = Object.freeze([null,4,6,7,8,7,8,7,8,8,8,8,9,7,8,7,8,7,8,8,7,8,9,7,8,9,7,8,8,7,8,7,8,7,8,7,7,5,6,5,6,6,6,6,7,8,8,8,8,7,8,8,8,8,8,9,8,8,8,8,8,8,8,7,9,9,9,7,8,9,8,9,8,9,8,8,8,8,9,8,8,8,9,9,9,9,8,9,9,9,9,9,9,9,9,9,9]);
  const reasons = Object.freeze({
   "85":"Graf przyczynowy, sygnatury i granice przypisania tożsamości.",
   "86":"Rozpoznanie systemów, nagłówki HEX i klasyfikacja luk.",
@@ -10,6 +10,9 @@
   "89":"Falsyfikacja hipotez, odzyskanie brakującego bajtu i niezależna weryfikacja.",
   "91":"Plan miejsca, kolejność zabezpieczenia, stan ulotny i ciągłość dowodowa.",
   "92":"Drzewo kwalifikacji, macierz ryzyka, zmiana faktów i raport po incydencie.",
+  "94":"Kalibracja reguł złożonych, ślepa próba, granice materiału i integralność.",
+  "95":"Kanały obserwacji, odtwarzanie zdarzeń i porównanie eksperymentu kontrolnego.",
+  "96":"Topologia przepływów, próg anomalii, potwierdzenie odbiorcy i plan dochodzenia.",
   "93":"Stanowisko obrazowania, rozpoznanie nośników, niezależna próba i odczyt zakresu.",
   "90":"Plan bezkolizyjny, zmiana zgody, minimalizacja i odbiór koordynacyjny.",
   "87":"Konfiguracja zestawu, skróty, ścieżka krytyczna i niezależny odbiór.",

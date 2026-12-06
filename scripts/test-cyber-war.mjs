@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:93},(_,i)=>i+1)) {
+for (const mission of Array.from({length:96},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -99,7 +99,7 @@ for (const mission of Array.from({length:93},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP093 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP096 catalog identifiers, work roles, T/K/S and ECSF coverage.');
 
 const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
 assert.equal(curriculum.missions.length,600);
@@ -309,3 +309,32 @@ for(const detail of [{mission:93,arena:true},{mission:94,arena:false},{mission:0
  assert.equal(briefingRoot.children.length,0);
 }
 console.log('PASS: OP001–093 distinct briefings, objectives, report guidance and Arena isolation.');
+
+runInNewContext(file('web/genesis-observatory.js'),labVM);
+const obs=labVM.window.GenesisObservatory;
+assert.equal(Object.keys(obs.labs).length,3);
+for(const m of [94,95,96]){
+ const fixture=labCases[m];
+ assert.equal(fixture.answers.length,4);
+ assert.equal(new Set(requirements.filter(r=>r.mission===m).map(r=>r.stage)).size,4);
+ for(let stage=1;stage<=4;stage++){
+  const files=fixture[stage===1?'files':'stage'+stage];
+  const b=JSON.parse(files['/evidence/observatory-'+stage+'.json']);
+  assert.ok(b.kind);assert.ok(!JSON.stringify(files).includes(fixture.answers[stage-1]),'Full answer leaked');
+  assert.ok(files['/evidence/brief-'+stage+'.txt']);
+  if(b.kind==='calibrate'){
+   const good=b.cards.filter(c=>b.samples.every(s=>obs.matches(s.text,c.mode,c.tokens)===(s.label==='ALERT')));
+   assert.equal(good.length,1);assert.equal(good[0].id,fixture.answers[stage-1].split('|')[1]);
+  }
+  if(b.kind==='scanner')assert.equal(b.cards.filter(c=>obs.matches(files[c.path],b.mode,b.tokens)).map(c=>c.id).join(','),fixture.answers[stage-1].split('|')[1]);
+  if(b.kind==='extract'){
+   const bytes=b.hex.match(/../g),start=bytes.findIndex((v,i)=>v+bytes[i+1]===b.startMarker)+2,end=bytes.findIndex((v,i)=>i>=start&&v+bytes[i+1]===b.endMarker);
+   assert.equal([b.case,start,end-start,bytes.slice(start,end).join('')].join('|'),fixture.answers[stage-1]);
+  }
+  if(b.kind==='integrity'){
+   const matches=[];for(const c of b.cards){const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(files[c.path]))).toString('hex');if(digest===b.digest)matches.push(c.id);}
+   assert.deepEqual(matches,[fixture.answers[stage-1].split('|')[1]]);
+  }
+ }
+}
+console.log('PASS: OP094–096 compound scan calibration, marker extraction, replay and packet evidence.');

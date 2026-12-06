@@ -21,7 +21,7 @@ with sync_playwright() as pw:
  for w in widths:
   page=b.new_page(viewport={'width':w,'height':840})
   page.add_init_script("localStorage.setItem('supabase.auth.token',JSON.stringify({access_token:'fixture'}))")
-  stages=dict.fromkeys(range(1,94),0)
+  stages=dict.fromkeys(range(1,97),0)
   cases=json.loads(Path('scripts/fixtures/recovery-cases.json').read_text())
   binary_steps={i:0 for i in range(1,4)}
   binary_wrong=dict.fromkeys(binary_steps,0)
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
    elif fn=='genesis_single_access':
     assert a=={}
     d={'owned':True,'balance':12,'expires_at':'2099-01-01T00:00:00Z'}
-   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':93,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
+   elif fn=='agc_ctf' and a.get('p_action')=='status': d={'available_missions':96,'missions':[{'mission':n,'solved':True} for n in stages],'balance':12}
    elif fn=='agc_ctf' and m>=13: d={'mission':m,'mode':(m-1)%10,'files':cases[str(m)]['files']}
    elif fn=='agc_ctf': d={'mission':m,'mode':m-1,'signal_id':'ea938caa','case_tag':'cafedead','clue':('GENESIS{123456789a}' if m in (7,8) else 'R0VORVNJU3thYmNkZWYxMn0=')}
    elif fn=='agc_ctf_stage_catalog': d=json.loads(Path('scripts/fixtures/foundation-stage-map.json').read_text())
@@ -171,7 +171,7 @@ with sync_playwright() as pw:
     return Array.from({length:released},(_,i)=>window.GenesisMissionDifficulty.levelFor(i+1))
       .every(n=>Number.isInteger(n)&&n>=1&&n<=10);
   }""")
-  for m in range(1,94):
+  for m in range(1,97):
    print(f'CHECK {w}px OP{m:03}',flush=True)
    page.wait_for_function("window.genesisProgressSnapshot?.loaded")
    if m==26: page.locator(".chronicle-chapter").filter(has_text="Bezpieczeństwo infrastruktury i weryfikacja zmian").click()
@@ -184,8 +184,8 @@ with sync_playwright() as pw:
    if m==76:
     page.locator('#campaign-map .chronicle-chapter').nth(3).click()
     covers=page.locator('#campaign-map .chronicle-node img.genesis-op-cover')
-    assert covers.count()==18
-    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==18
+    assert covers.count()==21
+    assert len(set(covers.evaluate_all('(covers)=>covers.map(img=>img.dataset.theme)')))==21
    if m>=13:
     tile=page.locator('#campaign-map .chronicle-node').filter(has_text=f'OP {m:03}')
     level=tile.locator('.mission-difficulty').get_attribute('data-level')
@@ -205,7 +205,7 @@ with sync_playwright() as pw:
    tracking=page.locator('#mission-competencies .competency-tracking > summary')
    tracking.wait_for()
    visual=page.locator('#genesis-op-visual')
-   if 59<=m<=93:
+   if 59<=m<=96:
     assert visual.is_visible()
     assert visual.locator('small').inner_text()==f'LABORATORIUM / OP {m:03}'
     assert visual.locator('img').evaluate('(img)=>img.decode().then(()=>img.naturalWidth)')==800
@@ -222,7 +222,7 @@ with sync_playwright() as pw:
     assert copy_events[-1]==m
     page.evaluate('getSelection().removeAllRanges()')
    if m>=82:
-    assert str({82:11,83:13,84:13,85:11,86:12,87:13,88:12,89:12,90:12,91:12,92:12,93:12}[m])+' mapowań' in tracking.inner_text()
+    assert str({82:11,83:13,84:13,85:11,86:12,87:13,88:12,89:12,90:12,91:12,92:12,93:12,94:12,95:12,96:12}[m])+' mapowań' in tracking.inner_text()
    elif m>=79:
     assert ('7 mapowań' if m==79 else '6 mapowań') in tracking.inner_text()
    elif m>=76:
@@ -278,6 +278,15 @@ with sync_playwright() as pw:
     page.get_by_role("button",name="Uruchom próbę").click()
     for event,t in json.loads(cases[str(m)]["files"]["/evidence/field.json"])["events"]:
      page.get_by_text(f"{event} · referencja {t} s · pominięty",exact=True).wait_for()
+   elif m>=94:
+    shell=page.locator('#cmd')
+    for command in ('scan','connect archive'):
+     shell.fill(command);shell.press('Enter')
+    board=page.locator('.observatory');board.wait_for()
+    board.get_by_role('button',name='Odczytaj dane w konsoli').click()
+    assert shell.input_value()=='cat /evidence/observatory-1.json'
+    shell.press('Enter')
+    assert json.loads(cases[str(m)]['files']['/evidence/observatory-1.json'])['kind'] in page.locator('#output').inner_text()
    elif m>=91:
     shell=page.locator('#cmd')
     for command in ('scan','connect archive'):
@@ -390,7 +399,48 @@ with sync_playwright() as pw:
     total=5 if m<=2 else 4 if m>=76 else 3
     for step in range(1,total+1):
      if m in (31,32,33,34,35,36,37,38,39,40,41,42,43): assert page.get_by_role('heading',name='Niezależny pomiar kontrolny').is_visible()==(step>=2)
-     if m>=91:
+     if m>=94:
+      board=page.locator('.observatory');board.wait_for()
+      files=cases[str(m)]['files' if step==1 else 'stage'+str(step)]
+      data=json.loads(files['/evidence/observatory-'+str(step)+'.json'])
+      assert board.get_attribute('data-kind')==data['kind'],(w,m,step)
+      assert board.locator('.obs-steps [data-state=done]').count()==step-1
+      if data['kind']=='calibrate':
+       for i in range(len(data['cards'])):
+        board.get_by_role('button',name='Testuj regułę').nth(i).click()
+        assert board.locator('svg rect').count()==len(data['samples'])
+      elif data['kind']=='scanner':
+       for i in range(len(data['cards'])):board.get_by_role('button',name='Skanuj próbkę').nth(i).click()
+       assert board.get_by_label('Przebadane próbki').evaluate('n=>n.value')==len(data['cards'])
+       assert board.locator('.obs-chip[data-hit=true]').count()==2
+      elif data['kind']=='extract':
+       answer=cases[str(m)]['answers'][step-1].split('|')
+       start,length=int(answer[1]),int(answer[2])
+       board.locator('.obs-memory button').nth(start).click()
+       board.locator('.obs-memory button').nth(start+length-1).click()
+       assert board.locator('.obs-memory button[data-selected=true]').count()==length
+      elif data['kind']=='integrity':
+       for i,c in enumerate(data['cards']):
+        board.get_by_role('button',name='Oblicz SHA-256',exact=True).nth(i).click()
+        digest=hashlib.sha256(files[c['path']].encode()).hexdigest()
+        board.get_by_text(digest,exact=True).last.wait_for()
+      elif data['kind']=='replay':
+       board.get_by_role('button',name='Następne zdarzenie').click()
+       assert board.locator('.obs-tape .obs-card').count()==1
+       board.get_by_label('Pozycja odtwarzania').fill(str(len(data['cards'])))
+       assert board.locator('.obs-tape .obs-card').count()==len(data['cards'])
+       board.get_by_role('button',name='NETWORK',exact=True).click()
+       assert board.locator('.obs-tape .obs-card').count()==len([c for c in data['cards'] if c['channel']!='NETWORK'])
+      elif data['kind']=='network':
+       board.get_by_role('button',name='Pokaż przepływ').first.click()
+       assert board.locator('svg polygon').count()==1
+      elif data['kind']=='traffic':
+       board.get_by_label('Próbny próg').fill(str(data['threshold']))
+       assert board.locator('svg rect[fill="#b45309"]').count()==2
+      else:
+       board.get_by_role('button',name='Oznacz',exact=True).first.click()
+       assert board.locator('[data-selected=true]').count()==1
+     elif m>=91:
       board=page.locator('.field-sim');board.wait_for()
       files=cases[str(m)]['files' if step==1 else 'stage'+str(step)]
       data=json.loads(files['/evidence/field-'+str(step)+'.json'])
@@ -733,14 +783,14 @@ with sync_playwright() as pw:
       page.locator('#lab [data-copy-allowed] small').filter(has_text=f'OP{m} ·').wait_for()
       page.locator('#mission-close').click()
       tested.add(m)
-    assert tested==set(range(1,94)),(framework,tested)
+    assert tested==set(range(1,97)),(framework,tested)
   page.goto(f'http://127.0.0.1:{server.server_port}/genesis-cyber-curriculum.html#katalog')
   page.get_by_role('heading',name='Katalog 600 zadań praktycznych i mapa kompetencji').wait_for()
   page.get_by_text('Widoczne zadania: 600 / 600').wait_for()
   assert page.locator('#list .module-card').count()==24
   assert page.locator('#coverage .coverage-track').count()==12
-  assert page.locator('#list .task-state[data-state="live"]').count()==93
-  assert page.locator('#list .task-state[data-state="planned"]').count()==507
+  assert page.locator('#list .task-state[data-state="live"]').count()==96
+  assert page.locator('#list .task-state[data-state="planned"]').count()==504
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert page.locator('#chapter option').count()==25
   assert page.get_by_role('heading',name='Moduł 03 · Ocena zabezpieczeń i decyzje operacyjne',exact=True).is_visible()
@@ -748,7 +798,7 @@ with sync_playwright() as pw:
   assert page.locator('#coverage article').count()==6
   assert page.locator('#coverage div').filter(has_text='100%').count()==6
   page.locator('#state').select_option('Planowana')
-  assert page.locator('tbody tr').count()==507
+  assert page.locator('tbody tr').count()==504
   page.locator('#search').fill('OP600')
   assert page.locator('tbody tr').count()==1
   page.get_by_text('Plan oceny etapów',exact=True).click()
@@ -762,5 +812,5 @@ with sync_playwright() as pw:
    assert 'OP600' in csv and 'OP599' not in csv
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
-  print(w,'PASS OP001–OP093')
+  print(w,'PASS OP001–OP096')
   page.close()
