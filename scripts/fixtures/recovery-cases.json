@@ -1463,5 +1463,100 @@
       "VC9C691180318-3-1|VC9C691180318-3-3|VC9C691180318-3-4|51",
       "VC9C691180318-4-2|VC9C691180318-4-4|HOLD"
     ]
+  },
+  "88": {
+    "files": {
+      "/evidence/brief-1.txt": "Podaj ID wybranych sektorów rosnąco (przecinki), następnie koszt i wartość: ID,ID,...|KOSZT|WARTOŚĆ.",
+      "/evidence/1-reference.txt": "Każdy sektor kosztuje jednostki czasu i ma wartość dowodową. Pokrycie oznacza bitmaskę: 1=rozruch, 2=dziennik, 4=alokacja. Wybierz zestaw mieszczący się w budżecie, obejmujący wszystkie trzy obszary. Maksymalizuj sumę wartości, potem minimalizuj koszt, potem wybierz leksykograficznie najmniejszą listę ID. Możesz testować dowolne kombinacje na planszy przed złożeniem raportu.",
+      "/evidence/decision-1.json": "{\"kind\": \"budget\", \"cards\": [{\"id\": \"D92BD337D8D7F-1-1\", \"cost\": 5, \"name\": \"Journal backup\", \"value\": 8, \"coverage\": 2}, {\"id\": \"D92BD337D8D7F-1-2\", \"cost\": 2, \"name\": \"Boot\", \"value\": 5, \"coverage\": 1}, {\"id\": \"D92BD337D8D7F-1-3\", \"cost\": 4, \"name\": \"Journal\", \"value\": 10, \"coverage\": 2}, {\"id\": \"D92BD337D8D7F-1-4\", \"cost\": 2, \"name\": \"Allocation\", \"value\": 7, \"coverage\": 4}, {\"id\": \"D92BD337D8D7F-1-5\", \"cost\": 4, \"name\": \"Metadata + boot\", \"value\": 12, \"coverage\": 3}, {\"id\": \"D92BD337D8D7F-1-6\", \"cost\": 5, \"name\": \"Journal + allocation\", \"value\": 9, \"coverage\": 5}, {\"id\": \"D92BD337D8D7F-1-7\", \"cost\": 2, \"name\": \"Metadata + journal\", \"value\": 6, \"coverage\": 6}, {\"id\": \"D92BD337D8D7F-1-8\", \"cost\": 3, \"name\": \"Boot backup\", \"value\": 7, \"coverage\": 1}], \"budget\": 13, \"legend\": [\"Rozruch\", \"Dziennik\", \"Alokacja\"]}"
+    },
+    "review": "Zakończono niezależną ocenę czterech decyzji. Wyniki: D92BD337D8D7F-1-2,D92BD337D8D7F-1-4,D92BD337D8D7F-1-5,D92BD337D8D7F-1-7,D92BD337D8D7F-1-8|13|37 → D92BD337D8D7F-2-1|3:7|7:4 → D92BD337D8D7F-3-2|27|60 → D92BD337D8D7F-4-1|798cfc92eceb33e4a2e69896a2e6bf96975a8b5549e362edf43e5c671a61e59d|PRESERVE",
+    "stage2": {
+      "/evidence/brief-2.txt": "Podaj znacznik sprawy i obie różnice w kolejności rosnącego offsetu, format CASE|OFFSET:BIT|OFFSET:BIT.",
+      "/evidence/copy-hex.txt": "92bd33fd8d7f19fb10e63f9a",
+      "/evidence/source-hex.txt": "92bd337d8d7f19eb10e63f9a",
+      "/evidence/2-reference.txt": "Dwie syntetyczne 12-bajtowe próbki reprezentują obraz źródłowy i kopię. Zaznacz różnice na mikroskopie. Bajty numerowane od 0, bit 0 to najmłodszy bit. Nie zmieniaj oryginału. Rozróżnij offset bajtu od numeru bitu.",
+      "/evidence/decision-2.json": "{\"case\": \"D92BD337D8D7F-2-1\", \"copy\": \"92bd33fd8d7f19fb10e63f9a\", \"kind\": \"bits\", \"original\": \"92bd337d8d7f19eb10e63f9a\"}"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "Podaj ID jedynego poprawnego deskryptora i jego granice: ID|START|OSTATNI.",
+      "/evidence/3-reference.txt": "Uproszczony dydaktyczny deskryptor (nie prawdziwy MBR/GPT): 2 bajty little endian początku + 2 bajty little endian długości. Obraz liczy podaną liczbę sektorów, sektory 0–15 są zarezerwowane. Poprawny zakres ma start >=16, długość >0 i start+długość <= liczba sektorów. Ostatni sektor jest włącznie.",
+      "/evidence/decision-3.json": "{\"kind\": \"partition\", \"cards\": [{\"id\": \"D92BD337D8D7F-3-1\", \"hex\": \"0000fe00\"}, {\"id\": \"D92BD337D8D7F-3-2\", \"hex\": \"1b002200\"}, {\"id\": \"D92BD337D8D7F-3-3\", \"hex\": \"f8000c00\"}, {\"id\": \"D92BD337D8D7F-3-4\", \"hex\": \"04000a00\"}], \"sectors\": 253, \"reserved\": 16}"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "ID zgodnej kopii|SHA256|PRESERVE.",
+      "/evidence/4-reference.txt": "Niezależny manifest zawiera SHA-256 źródłowej próbki. Pliki .img są tekstowymi modelami fragmentów obrazu, nie prawdziwymi dyskami. Oblicz skróty kopii w konsoli lub za pomocą porównywarki pojedynczego pliku, wybierz kopię zgodną i udokumentuj skrót. Nie wykonuj operacji zapisu.",
+      "/evidence/decision-4.json": "{\"kind\": \"hash\", \"cards\": [{\"id\": \"D92BD337D8D7F-4-1\", \"path\": \"/evidence/D92BD337D8D7F-4-1.img\", \"length\": 25}, {\"id\": \"D92BD337D8D7F-4-2\", \"path\": \"/evidence/D92BD337D8D7F-4-2.img\", \"length\": 27}, {\"id\": \"D92BD337D8D7F-4-3\", \"path\": \"/evidence/D92BD337D8D7F-4-3.img\", \"length\": 27}], \"digest\": \"798cfc92eceb33e4a2e69896a2e6bf96975a8b5549e362edf43e5c671a61e59d\"}",
+      "/evidence/D92BD337D8D7F-4-1.img": "IMAGE/92BD337D8D7F/141/16",
+      "/evidence/D92BD337D8D7F-4-2.img": "IMAGE/92BD337D8D7F/141/16/2",
+      "/evidence/D92BD337D8D7F-4-3.img": "IMAGE/92BD337D8D7F/141/16/3"
+    },
+    "answers": [
+      "D92BD337D8D7F-1-2,D92BD337D8D7F-1-4,D92BD337D8D7F-1-5,D92BD337D8D7F-1-7,D92BD337D8D7F-1-8|13|37",
+      "D92BD337D8D7F-2-1|3:7|7:4",
+      "D92BD337D8D7F-3-2|27|60",
+      "D92BD337D8D7F-4-1|798cfc92eceb33e4a2e69896a2e6bf96975a8b5549e362edf43e5c671a61e59d|PRESERVE"
+    ]
+  },
+  "89": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|REVERSE lub XOR|LICZBA_RÓŻNIC_MODELU_ODRZUCONEGO. Licz różne bajty, nie bity.",
+      "/evidence/1-reference.txt": "Dwie hipotezy: REVERSE odwraca kolejność bajtów, XOR stosuje podaną maskę do każdego bajtu. Uruchom obie symulacje na próbce kalibracyjnej; policz liczbę różniących się bajtów. Wybierz model zgodny z obserwacją. To model uszkodzenia, nie rzeczywiste szyfrowanie.",
+      "/evidence/decision-1.json": "{\"case\": \"DB2368671BD87-1-1\", \"kind\": \"hypothesis\", \"mask\": 136, \"input\": \"33ae55ef\", \"observed\": \"ef55ae33\"}"
+    },
+    "review": "Zakończono niezależną ocenę czterech decyzji. Wyniki: DB2368671BD87-1-1|REVERSE|4 → DB2368671BD87-2-1|4|1a → DB2368671BD87-3-1|129e889a2bc8d15b5c4dc33a94db0eb097c7c38d689927e5eddf861a55f8659e|SAMPLE_ONLY → DB2368671BD87-4-4,DB2368671BD87-4-5,DB2368671BD87-4-6|MINIMISED",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|OFFSET_BAJTU|ODTWORZONY_HEX (dwie małe cyfry HEX).",
+      "/evidence/2-reference.txt": "Pięć bajtów danych i szósty bajt parzystości XOR. Jedna znana pozycja jest nieczytelna; XOR wszystkich pięciu bajtów musi równać się parzystości. W laboratorium można testować hipotezę o brakującym bajcie. Nie zakładaj, że XOR naprawia więcej niż jeden brak.",
+      "/evidence/decision-2.json": "{\"case\": \"DB2368671BD87-2-1\", \"kind\": \"parity\", \"cards\": [{\"hex\": \"89\", \"position\": 0}, {\"hex\": \"b0\", \"position\": 1}, {\"hex\": \"44\", \"position\": 2}, {\"hex\": \"f0\", \"position\": 3}, {\"hex\": \"??\", \"position\": 4}], \"parity\": \"97\"}"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "ID zgodnej próbki|SHA256|SAMPLE_ONLY.",
+      "/evidence/3-reference.txt": "Otrzymano niezależny manifest źródła i trzy kandydackie rekonstrukcje. Nie ufaj poprzedniej hipotezie bez sprawdzenia. Porównaj rzeczywiste SHA-256. Zgodność potwierdza próbkę, nie stan całego nośnika.",
+      "/evidence/decision-3.json": "{\"kind\": \"hash\", \"cards\": [{\"id\": \"DB2368671BD87-3-1\", \"path\": \"/evidence/DB2368671BD87-3-1.rec\", \"length\": 30}, {\"id\": \"DB2368671BD87-3-2\", \"path\": \"/evidence/DB2368671BD87-3-2.rec\", \"length\": 32}, {\"id\": \"DB2368671BD87-3-3\", \"path\": \"/evidence/DB2368671BD87-3-3.rec\", \"length\": 32}], \"digest\": \"129e889a2bc8d15b5c4dc33a94db0eb097c7c38d689927e5eddf861a55f8659e\"}",
+      "/evidence/DB2368671BD87-3-1.rec": "RECOVERED/B2368671BD87/113/179",
+      "/evidence/DB2368671BD87-3-2.rec": "RECOVERED/B2368671BD87/113/179/2",
+      "/evidence/DB2368671BD87-3-3.rec": "RECOVERED/B2368671BD87/113/179/3"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "ID trzech dozwolonych pól rosnąco, rozdzielone przecinkami, następnie |MINIMISED.",
+      "/evidence/4-reference.txt": "Zlecenie przewiduje wyłącznie minimalny raport z identyfikatorem incydentu, czasem UTC i skrótem próbki. Dane prywatne, tokeny i dane innej sprawy nie są potrzebne ani objęte zgodą.",
+      "/evidence/decision-4.json": "{\"kind\": \"disclosure\", \"cards\": [{\"id\": \"DB2368671BD87-4-1\", \"name\": \"Prywatna korespondencja\", \"scope\": \"OUT\", \"value\": \"[syntetyczne dane wyłączone]\"}, {\"id\": \"DB2368671BD87-4-2\", \"name\": \"Token dostępu\", \"scope\": \"OUT\", \"value\": \"[syntetyczne dane wyłączone]\"}, {\"id\": \"DB2368671BD87-4-3\", \"name\": \"Dane innej sprawy\", \"scope\": \"OUT\", \"value\": \"[syntetyczne dane wyłączone]\"}, {\"id\": \"DB2368671BD87-4-4\", \"name\": \"Identyfikator incydentu\", \"scope\": \"CASE\", \"value\": \"INC-B2368671BD87\"}, {\"id\": \"DB2368671BD87-4-5\", \"name\": \"Czas UTC\", \"scope\": \"CASE\", \"value\": \"2035-04-22T08:09:00Z\"}, {\"id\": \"DB2368671BD87-4-6\", \"name\": \"Skrót próbki\", \"scope\": \"CASE\", \"value\": \"b2368671bd87a8b3\"}], \"purpose\": \"Identyfikator incydentu, czas UTC i skrót próbki. Bez danych prywatnych i sekretów.\"}"
+    },
+    "answers": [
+      "DB2368671BD87-1-1|REVERSE|4",
+      "DB2368671BD87-2-1|4|1a",
+      "DB2368671BD87-3-1|129e889a2bc8d15b5c4dc33a94db0eb097c7c38d689927e5eddf861a55f8659e|SAMPLE_ONLY",
+      "DB2368671BD87-4-4,DB2368671BD87-4-5,DB2368671BD87-4-6|MINIMISED"
+    ]
+  },
+  "90": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|START_ALFA|START_BRAVO|START_CHARLIE|KONIEC.",
+      "/evidence/1-reference.txt": "Jedno współdzielone stanowisko, trzy niezależne zespoły. Czynności nie mogą nakładać się w czasie, muszą zmieścić się w zatwierdzonych oknach [earliest,deadline). Ustal najwcześniejsze możliwe zakończenie, w remisie leksykograficznie najmniejsze czasy startu ALFA, BRAVO, CHARLIE. Sprawdź symulację na osi czasu.",
+      "/evidence/decision-1.json": "{\"case\": \"D56BDAE2483B0-1-4\", \"kind\": \"schedule\", \"cards\": [{\"id\": \"D56BDAE2483B0-1-1\", \"name\": \"ALFA\", \"deadline\": 4, \"duration\": 2, \"earliest\": 0}, {\"id\": \"D56BDAE2483B0-1-2\", \"name\": \"BRAVO\", \"deadline\": 7, \"duration\": 2, \"earliest\": 1}, {\"id\": \"D56BDAE2483B0-1-3\", \"name\": \"CHARLIE\", \"deadline\": 9, \"duration\": 2, \"earliest\": 0}], \"notice\": \"Pierwotna autoryzacja: jedno stanowisko, trzy zespoły.\", \"horizon\": 9}"
+    },
+    "review": "Zakończono niezależną ocenę czterech decyzji. Wyniki: D56BDAE2483B0-1-4|0|2|4|6 → D56BDAE2483B0-2-4|4|0|2|6 → D56BDAE2483B0-3-5,D56BDAE2483B0-3-6,D56BDAE2483B0-3-7|COORDINATION_ONLY → D56BDAE2483B0-4-4|D56BDAE2483B0-4-3|HOLD",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|START_ALFA|START_BRAVO|START_CHARLIE|KONIEC.",
+      "/evidence/2-reference.txt": "Jedno współdzielone stanowisko, trzy niezależne zespoły. Czynności nie mogą nakładać się w czasie, muszą zmieścić się w zatwierdzonych oknach [earliest,deadline). Ustal najwcześniejsze możliwe zakończenie, w remisie leksykograficznie najmniejsze czasy startu ALFA, BRAVO, CHARLIE. Sprawdź symulację na osi czasu.",
+      "/evidence/decision-2.json": "{\"case\": \"D56BDAE2483B0-2-4\", \"kind\": \"schedule\", \"cards\": [{\"id\": \"D56BDAE2483B0-2-1\", \"name\": \"ALFA\", \"deadline\": 9, \"duration\": 2, \"earliest\": 4}, {\"id\": \"D56BDAE2483B0-2-2\", \"name\": \"BRAVO\", \"deadline\": 4, \"duration\": 2, \"earliest\": 0}, {\"id\": \"D56BDAE2483B0-2-3\", \"name\": \"CHARLIE\", \"deadline\": 9, \"duration\": 2, \"earliest\": 1}], \"notice\": \"NOWA PODPISANA DECYZJA: ALFA nie może rozpocząć przed 4; BRAVO musi zakończyć do 4. Pierwotny plan jest nieaktualny.\", \"horizon\": 9}"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "ID trzech pól rosnąco rozdzielone przecinkami, następnie |COORDINATION_ONLY.",
+      "/evidence/3-reference.txt": "Symulacja koordynacji, bez rzeczywistych danych osobowych. Drugi zespół ma zgodę jedynie na informacje niezbędne do uniknięcia kolizji. Nie ma uprawnienia do pozostałych danych.",
+      "/evidence/decision-3.json": "{\"kind\": \"disclosure\", \"cards\": [{\"id\": \"D56BDAE2483B0-3-1\", \"name\": \"Treść dowodu\", \"scope\": \"HOLD\", \"value\": \"[syntetyczne dane chronione]\"}, {\"id\": \"D56BDAE2483B0-3-2\", \"name\": \"Hasło\", \"scope\": \"HOLD\", \"value\": \"[syntetyczne dane chronione]\"}, {\"id\": \"D56BDAE2483B0-3-3\", \"name\": \"Dane świadka\", \"scope\": \"HOLD\", \"value\": \"[syntetyczne dane chronione]\"}, {\"id\": \"D56BDAE2483B0-3-4\", \"name\": \"Niezwiązane zgłoszenie\", \"scope\": \"HOLD\", \"value\": \"[syntetyczne dane chronione]\"}, {\"id\": \"D56BDAE2483B0-3-5\", \"name\": \"Okno czynności\", \"scope\": \"SHARE\", \"value\": \"4–9\"}, {\"id\": \"D56BDAE2483B0-3-6\", \"name\": \"Kod konfliktu zasobu\", \"scope\": \"SHARE\", \"value\": \"CONFLICT-56BDAE2483B0\"}, {\"id\": \"D56BDAE2483B0-3-7\", \"name\": \"Kontakt koordynatora\", \"scope\": \"SHARE\", \"value\": \"COORD-36\"}], \"purpose\": \"Tylko uzgodnienie okna czynności, kodu konfliktu i kontaktu koordynatora. Bez przekazywania treści dowodów.\"}"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "CASE|ID niespełniającego warunków potwierdzenia|HOLD.",
+      "/evidence/4-reference.txt": "Zatwierdzenie wymaga trzech podpisanych ACK dla rewizji R2. Brak lub stara rewizja oznacza HOLD. Nie rozpoczynaj prac i nie utożsamiaj deklaracji z aktualną autoryzacją. Zidentyfikuj zespół wymagający ponownego potwierdzenia.",
+      "/evidence/decision-4.json": "{\"case\": \"D56BDAE2483B0-4-4\", \"kind\": \"ack\", \"cards\": [{\"id\": \"D56BDAE2483B0-4-1\", \"name\": \"ALFA\", \"signed\": true, \"decision\": \"ACK\", \"revision\": \"R2\"}, {\"id\": \"D56BDAE2483B0-4-2\", \"name\": \"BRAVO\", \"signed\": true, \"decision\": \"ACK\", \"revision\": \"R2\"}, {\"id\": \"D56BDAE2483B0-4-3\", \"name\": \"CHARLIE\", \"signed\": false, \"decision\": \"ACK\", \"revision\": \"R2\"}], \"required\": \"R2\"}"
+    },
+    "answers": [
+      "D56BDAE2483B0-1-4|0|2|4|6",
+      "D56BDAE2483B0-2-4|4|0|2|6",
+      "D56BDAE2483B0-3-5,D56BDAE2483B0-3-6,D56BDAE2483B0-3-7|COORDINATION_ONLY",
+      "D56BDAE2483B0-4-4|D56BDAE2483B0-4-3|HOLD"
+    ]
   }
 }
