@@ -65,7 +65,7 @@
         {
           "n": [
             "K0946",
-            "T1014"
+            "T1250"
           ],
           "e": [
             67
@@ -286,7 +286,7 @@
       "mission": 92,
       "stage": 1,
       "framework": "nice",
-      "element_id": "T1014",
+      "element_id": "T1250",
       "facet": "escalation-chamber-1",
       "assessment_version": 1,
       "weight": 10,
