@@ -278,6 +278,24 @@ const triage=labCases[92];
 assert.notEqual(JSON.parse(triage.files['/evidence/field-1.json']).confirmed,JSON.parse(triage.stage3['/evidence/field-3.json']).confirmed);
 assert.notEqual(triage.answers[0].split('|')[1],triage.answers[2].split('|')[1]);
 console.log('PASS: OP091–093 field evidence, revised triage, independent hash and byte-range simulation.');
+{
+ const packet=labCases[93].stage4;
+ const dock=JSON.parse(packet['/evidence/field-4.json']);
+ const expectedHex=dock.hex.slice(dock.offset*2,(dock.offset+dock.length)*2);
+ const accepted=[];
+ let digestOnlyDecoy=false;
+ for(const row of packet['/evidence/export-receipts.csv'].split('\n').slice(1)){
+  const [id,offset,length,status,digest,path]=row.split(',');
+  const hex=packet['/evidence/'+path];
+  const actual=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(hex))).toString('hex');
+  if(+offset!==dock.offset && actual===digest)digestOnlyDecoy=true;
+  if(+offset===dock.offset && +length===dock.length && status==='SIGNED' && actual===digest && hex===expectedHex)accepted.push(id);
+ }
+ assert.ok(digestOnlyDecoy,'Fixture should include an authentic digest for a wrong range');
+ assert.ok(accepted.length<=1);
+ assert.equal(labCases[93].answers[3],[dock.case,accepted.length?'ACCEPT':'HOLD',accepted[0]??'NONE',expectedHex].join('|'));
+}
+
 
 const briefingRoot = new MockElement('div');
 const briefingEvents = {};

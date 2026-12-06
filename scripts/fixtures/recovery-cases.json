@@ -1620,33 +1620,37 @@
   "93": {
     "files": {
       "/evidence/brief-1.txt": "CASE|PORT_SOURCE|PORT_TARGET|RO.",
-      "/evidence/field-1.json": "{\"case\": \"F047B33BD5FBE-1-1\", \"kind\": \"dock\", \"cards\": [{\"bank\": \"SOURCE\", \"port\": \"A\", \"serial\": \"SRC-047B33BD5FBE-1\", \"capacity\": 188, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"A\", \"serial\": \"DST-047B33BD5FBE-1\", \"capacity\": 48, \"authorised\": false}, {\"bank\": \"SOURCE\", \"port\": \"B\", \"serial\": \"SRC-047B33BD5FBE-2\", \"capacity\": 189, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"B\", \"serial\": \"DST-047B33BD5FBE-2\", \"capacity\": 318, \"authorised\": true}, {\"bank\": \"SOURCE\", \"port\": \"C\", \"serial\": \"SRC-047B33BD5FBE-3\", \"capacity\": 190, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"C\", \"serial\": \"DST-047B33BD5FBE-3\", \"capacity\": 80, \"authorised\": true}], \"sourceSerial\": \"SRC-047B33BD5FBE-1\", \"sourceCapacity\": 188}",
+      "/evidence/field-1.json": "{\"case\": \"F5E7ACCF608D8-1-1\", \"kind\": \"dock\", \"cards\": [{\"bank\": \"SOURCE\", \"port\": \"A\", \"serial\": \"SRC-5E7ACCF608D8-1\", \"capacity\": 187, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"A\", \"serial\": \"DST-5E7ACCF608D8-1\", \"capacity\": 280, \"authorised\": true}, {\"bank\": \"SOURCE\", \"port\": \"B\", \"serial\": \"SRC-5E7ACCF608D8-2\", \"capacity\": 188, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"B\", \"serial\": \"DST-5E7ACCF608D8-2\", \"capacity\": 64, \"authorised\": true}, {\"bank\": \"SOURCE\", \"port\": \"C\", \"serial\": \"SRC-5E7ACCF608D8-3\", \"capacity\": 189, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"C\", \"serial\": \"DST-5E7ACCF608D8-3\", \"capacity\": 80, \"authorised\": false}], \"sourceSerial\": \"SRC-5E7ACCF608D8-3\", \"sourceCapacity\": 189}",
       "/evidence/1-reference.txt": "Wirtualne stanowisko z niezależnymi bankami SOURCE i TARGET. Zgodnie z numerem seryjnym zlecenia dobierz port źródła i autoryzowany cel o wystarczającej pojemności. Źródło wyłącznie RO; banki portów są niezależne, więc takie same litery nie oznaczają tego samego urządzenia."
     },
-    "review": "Przeanalizuj stan i zakres uprawnień, niezależnie zweryfikuj dane. Raporty: F047B33BD5FBE-1-1|A|B|RO → F047B33BD5FBE-2-6|F047B33BD5FBE-2-1|F047B33BD5FBE-2-2|F047B33BD5FBE-2-3 → F047B33BD5FBE-3-1|d473c8d382fba47f67eb4700d23a1f5e492f83ae73ea84fb712ba1e0634b51a2|PASS_TEST → F047B33BD5FBE-4-1|13|4|1e9b7aa9",
+    "review": "Przeanalizuj stan i zakres uprawnień, niezależnie zweryfikuj dane. Raporty: F5E7ACCF608D8-1-1|C|A|RO → F5E7ACCF608D8-2-6|F5E7ACCF608D8-2-1|F5E7ACCF608D8-2-2|F5E7ACCF608D8-2-3 → F5E7ACCF608D8-3-1|59c2146c9e2ff44c736ab8c9a5eb10ad53daad9059a5c3bb5537016eab654398|HOLD → F5E7ACCF608D8-4-6|HOLD|NONE|c07823866d72",
     "stage2": {
       "/evidence/brief-2.txt": "CASE|ID_SD|ID_OPTICAL|ID_ATA.",
-      "/evidence/field-2.json": "{\"case\": \"F047B33BD5FBE-2-6\", \"kind\": \"media\", \"cards\": [{\"id\": \"F047B33BD5FBE-2-1\", \"serial\": \"MEDIA-047B33BD5FBE-2\", \"capacity\": 64, \"metadata\": \"SD-CARD\", \"connector\": \"SD\"}, {\"id\": \"F047B33BD5FBE-2-2\", \"serial\": \"MEDIA-047B33BD5FBE-3\", \"capacity\": 4, \"metadata\": \"ISO9660\", \"connector\": \"OPTICAL\"}, {\"id\": \"F047B33BD5FBE-2-3\", \"serial\": \"MEDIA-047B33BD5FBE-4\", \"capacity\": 512, \"metadata\": \"ATA-DISK\", \"connector\": \"HDD\"}, {\"id\": \"F047B33BD5FBE-2-4\", \"serial\": \"MEDIA-047B33BD5FBE-1\", \"capacity\": 32, \"metadata\": \"USB-MASS\", \"connector\": \"USB\"}], \"requested\": [\"SD-CARD\", \"ISO9660\", \"ATA-DISK\"]}",
+      "/evidence/field-2.json": "{\"case\": \"F5E7ACCF608D8-2-6\", \"kind\": \"media\", \"cards\": [{\"id\": \"F5E7ACCF608D8-2-1\", \"serial\": \"MEDIA-5E7ACCF608D8-2\", \"capacity\": 64, \"metadata\": \"SD-CARD\", \"connector\": \"SD\"}, {\"id\": \"F5E7ACCF608D8-2-2\", \"serial\": \"MEDIA-5E7ACCF608D8-3\", \"capacity\": 4, \"metadata\": \"ISO9660\", \"connector\": \"OPTICAL\"}, {\"id\": \"F5E7ACCF608D8-2-3\", \"serial\": \"MEDIA-5E7ACCF608D8-4\", \"capacity\": 512, \"metadata\": \"ATA-DISK\", \"connector\": \"HDD\"}, {\"id\": \"F5E7ACCF608D8-2-4\", \"serial\": \"MEDIA-5E7ACCF608D8-1\", \"capacity\": 32, \"metadata\": \"USB-MASS\", \"connector\": \"USB\"}], \"requested\": [\"SD-CARD\", \"ISO9660\", \"ATA-DISK\"]}",
       "/evidence/2-reference.txt": "Rozpoznaj trzy źródła według metadanych i interfejsu: SD-CARD (karta SD), ISO9660 (nośnik optyczny), ATA-DISK (dysk ATA). To etykiety modelu dydaktycznego; nie dowodzą rzeczywistej zawartości nośnika. USB-MASS nie należy do zlecenia."
     },
     "stage3": {
       "/evidence/brief-3.txt": "CASE|SHA256_PO_PRÓBIE|HOLD lub PASS_TEST.",
-      "/evidence/field-3.json": "{\"case\": \"F047B33BD5FBE-3-1\", \"kind\": \"writecheck\", \"test\": \"Niezależna próba na jednorazowym nośniku testowym.\", \"after\": \"/evidence/canary-after.txt\", \"before\": \"/evidence/canary-before.txt\", \"reportedMode\": \"RO\"}",
+      "/evidence/field-3.json": "{\"case\": \"F5E7ACCF608D8-3-1\", \"kind\": \"writecheck\", \"test\": \"Niezależna próba na jednorazowym nośniku testowym.\", \"after\": \"/evidence/canary-after.txt\", \"before\": \"/evidence/canary-before.txt\", \"reportedMode\": \"RO\"}",
       "/evidence/3-reference.txt": "Nie testuj zapisu na właściwym dowodzie. W modelu dostępne są wyłącznie wyniki kontrolne jednorazowego nośnika. Porównaj rzeczywiste skróty. Jeżeli uległ zmianie, blokada nie spełnia testu i decyzja HOLD; przy zgodności PASS_TEST (nie certyfikat całego urządzenia).",
-      "/evidence/canary-after.txt": "CANARY/047B33BD5FBE/241",
-      "/evidence/canary-before.txt": "CANARY/047B33BD5FBE/241"
+      "/evidence/canary-after.txt": "CANARY/5E7ACCF608D8/7/CHANGED",
+      "/evidence/canary-before.txt": "CANARY/5E7ACCF608D8/7"
     },
     "stage4": {
-      "/evidence/brief-4.txt": "CASE|OFFSET|LICZBA_BAJTÓW|HEX (bez spacji, małe litery).",
-      "/evidence/field-4.json": "{\"hex\": \"047b33bd5fbe42f160109ddbb31e9b7aa9d3367e16ae4f6176009fc784f05e7c\", \"case\": \"F047B33BD5FBE-4-1\", \"kind\": \"range\", \"size\": 32, \"length\": 4, \"offset\": 13}",
-      "/evidence/4-reference.txt": "Odczytaj wyłącznie zlecony zakres modelu obrazu. Offset liczony od 0, długość w bajtach. Zaznacz zakres na planszy i porównaj odczyt z plikiem w konsoli. Nie modyfikuj danych.",
-      "/evidence/disk-sample.hex": "047b33bd5fbe42f160109ddbb31e9b7aa9d3367e16ae4f6176009fc784f05e7c"
+      "/evidence/brief-4.txt": "CASE|ACCEPT lub HOLD|ID przyjętego eksportu lub NONE|HEX OCZEKIWANEGO ZAKRESU (małe litery, bez spacji).",
+      "/evidence/export-1.hex": "007823866d72",
+      "/evidence/export-2.hex": "c07823866d72",
+      "/evidence/export-3.hex": "7823866d721a",
+      "/evidence/field-4.json": "{\"hex\": \"5e7accf608d8ad0798b8c07823866d721a6baa3c1f49443705e7c64141f76115\", \"case\": \"F5E7ACCF608D8-4-6\", \"kind\": \"range\", \"size\": 32, \"length\": 6, \"offset\": 10}",
+      "/evidence/4-reference.txt": "Odbiór kopii: najpierw ustal bajty wskazanego zakresu (offset od zera). Potem odczytaj /evidence/export-receipts.csv. Przyjmij wyłącznie eksport z podpisanym pokwitowaniem dla dokładnego zakresu, treścią zgodną ze źródłem i poprawnym SHA-256. Skróty dotyczą dokładnej treści tekstowej plików .hex (małe litery, bez końcowego znaku nowej linii). Sprawdź każdy plik w konsoli. Poprawny skrót nie dowodzi kompletności ani poprawności zakresu. Jeśli żaden eksport nie przechodzi wszystkich warunków, wstrzymaj odbiór.",
+      "/evidence/disk-sample.hex": "5e7accf608d8ad0798b8c07823866d721a6baa3c1f49443705e7c64141f76115",
+      "/evidence/export-receipts.csv": "id,offset,length,receipt,sha256,filename\nF5E7ACCF608D8-4-1,10,6,SIGNED,22c1c5abd98daabac7c5a3364fddec95c50c64597764b63d0c7f68ebb84cb4cd,export-1.hex\nF5E7ACCF608D8-4-2,10,6,SIGNED,0000000000000000000000000000000000000000000000000000000000000000,export-2.hex\nF5E7ACCF608D8-4-3,11,6,SIGNED,0742311ab673f7ad9514ed1974b141fc8020df79ff9b1d0d8a7ba6b298bd5477,export-3.hex"
     },
     "answers": [
-      "F047B33BD5FBE-1-1|A|B|RO",
-      "F047B33BD5FBE-2-6|F047B33BD5FBE-2-1|F047B33BD5FBE-2-2|F047B33BD5FBE-2-3",
-      "F047B33BD5FBE-3-1|d473c8d382fba47f67eb4700d23a1f5e492f83ae73ea84fb712ba1e0634b51a2|PASS_TEST",
-      "F047B33BD5FBE-4-1|13|4|1e9b7aa9"
+      "F5E7ACCF608D8-1-1|C|A|RO",
+      "F5E7ACCF608D8-2-6|F5E7ACCF608D8-2-1|F5E7ACCF608D8-2-2|F5E7ACCF608D8-2-3",
+      "F5E7ACCF608D8-3-1|59c2146c9e2ff44c736ab8c9a5eb10ad53daad9059a5c3bb5537016eab654398|HOLD",
+      "F5E7ACCF608D8-4-6|HOLD|NONE|c07823866d72"
     ]
   },
   "94": {
