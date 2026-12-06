@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:90},(_,i)=>i+1)) {
+for (const mission of Array.from({length:93},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -89,7 +89,7 @@ for (const mission of Array.from({length:90},(_,i)=>i+1)) {
       kinds.add(element.element_type);
       // NICE 2.2.0 includes standalone statements. Role coverage uses only published relationships.
       const links = nice.relationships.filter(rel => rel.dest_element_identifier === row.element_id);
-      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783','S0794','T1949','S0749','K0993'].includes(row.element_id)) assert.equal(links.length, 0);
+      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783','S0794','T1949','S0749','K0993','T1933'].includes(row.element_id)) assert.equal(links.length, 0);
       else assert.ok(links.some(rel => rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-')));
     } else {
       const [type, statement] = row.element_id.split(':');
@@ -99,7 +99,7 @@ for (const mission of Array.from({length:90},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP090 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP093 catalog identifiers, work roles, T/K/S and ECSF coverage.');
 
 const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
 assert.equal(curriculum.missions.length,600);
@@ -253,3 +253,28 @@ const accord=labCases[90];const original=JSON.parse(accord.files['/evidence/deci
 const originalStarts=accord.answers[0].split('|').slice(1,4).map(Number);
 assert.ok(originalStarts.some((s,i)=>s<revised.cards[i].earliest||s+revised.cards[i].duration>revised.cards[i].deadline));
 console.log('PASS: OP088–090 decision stage isolation, actual hashes, distinct mechanics, revised mandate.');
+
+runInNewContext(file('web/genesis-field-sim.js'),labVM);
+assert.equal(Object.keys(labVM.window.GenesisFieldSim.labs).length,3);
+for(const m of [91,92,93]){
+ const fixture=labCases[m];
+ assert.equal(fixture.answers.length,4);
+ assert.equal(new Set(requirements.filter(r=>r.mission===m).map(r=>r.stage)).size,4);
+ for(let stage=1;stage<=4;stage++){
+  const files=fixture[stage===1?'files':'stage'+stage];
+  const board=JSON.parse(files['/evidence/field-'+stage+'.json']);
+  assert.ok(board.kind);assert.ok(!JSON.stringify(files).includes(fixture.answers[stage-1]),'Full answer leaked');
+  assert.ok(files['/evidence/brief-'+stage+'.txt']);
+  if(board.kind==='writecheck'){
+   const digest=async p=>Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(files[p]))).toString('hex');
+   const a=await digest(board.before),b=await digest(board.after);
+   assert.equal(fixture.answers[stage-1].split('|')[1],b);
+   assert.equal(fixture.answers[stage-1].split('|')[2],a===b?'PASS_TEST':'HOLD');
+  }
+  if(board.kind==='range')assert.equal(fixture.answers[stage-1].split('|').at(-1),board.hex.slice(board.offset*2,(board.offset+board.length)*2));
+ }
+}
+const triage=labCases[92];
+assert.notEqual(JSON.parse(triage.files['/evidence/field-1.json']).confirmed,JSON.parse(triage.stage3['/evidence/field-3.json']).confirmed);
+assert.notEqual(triage.answers[0].split('|')[1],triage.answers[2].split('|')[1]);
+console.log('PASS: OP091–093 field evidence, revised triage, independent hash and byte-range simulation.');
