@@ -1648,5 +1648,102 @@
       "F047B33BD5FBE-3-1|d473c8d382fba47f67eb4700d23a1f5e492f83ae73ea84fb712ba1e0634b51a2|PASS_TEST",
       "F047B33BD5FBE-4-1|13|4|1e9b7aa9"
     ]
+  },
+  "94": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|ID_REGUŁY|TP|FP.",
+      "/evidence/1-reference.txt": "Syntetyczny detektor dopasowuje dokładne, rozróżniające wielkość liter tokeny. ANY oznacza co najmniej jeden, ALL oznacza oba tokeny. ALERT to oczekiwany pozytywny wynik kalibracji, CLEAN to kontrola ujemna. Dobierz jedną regułę, która rozpoznaje oba ALERT bez fałszywego alarmu. Nie są to sygnatury rzeczywistych wirusów.",
+      "/evidence/observatory-1.json": "{\"case\": \"O0BB081BFCA75-1-8\", \"kind\": \"calibrate\", \"cards\": [{\"id\": \"O0BB081BFCA75-1-1\", \"mode\": \"ALL\", \"tokens\": [\"ZX-0BB081-R\", \"CTX-BFCA75\"]}, {\"id\": \"O0BB081BFCA75-1-2\", \"mode\": \"ANY\", \"tokens\": [\"ZX-0BB081-Q\", \"CTX-BFCA75\"]}, {\"id\": \"O0BB081BFCA75-1-3\", \"mode\": \"ALL\", \"tokens\": [\"ZX-0BB081-Q\", \"CTX-BFCA75\"]}], \"samples\": [{\"text\": \"header:ZX-0BB081-Q:CTX-BFCA75\", \"label\": \"ALERT\"}, {\"text\": \"data:CTX-BFCA75:ZX-0BB081-Q\", \"label\": \"ALERT\"}, {\"text\": \"note:ZX-0BB081-Q\", \"label\": \"CLEAN\"}, {\"text\": \"CTX-BFCA75:NOTE\", \"label\": \"CLEAN\"}, {\"text\": \"ordinary-0BB081BFCA75\", \"label\": \"CLEAN\"}, {\"text\": \"archive:ZX-0BB081-R\", \"label\": \"CLEAN\"}]}"
+    },
+    "review": "Wnioski wyłącznie z obserwacji i zweryfikowanego materiału modelowego. Raporty: O0BB081BFCA75-1-8|O0BB081BFCA75-1-3|2|0 → O0BB081BFCA75-2-8|O0BB081BFCA75-2-4,O0BB081BFCA75-2-5|REVIEW_HITS → O0BB081BFCA75-3-8|11|7|30424230383142 → O0BB081BFCA75-4-8|O0BB081BFCA75-4-1|93ad3f9fb3ffd0a511cea8a40ab50c3a0efa4c5fda0a5bf0e80c702fb86d229f|PRESERVE",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|ID,ID (rosnąco)|REVIEW_HITS.",
+      "/evidence/2-reference.txt": "W ślepej próbie zbadaj wszystkie sześć nieszkodliwych plików tekstowych. Użyj skalibrowanego dopasowania ALL obu tokenów, sprawdź materiał w konsoli. Trafienie wymaga izolacji kopii do dalszej analizy; brak trafienia nie jest dowodem bezpieczeństwa.",
+      "/evidence/observatory-2.json": "{\"case\": \"O0BB081BFCA75-2-8\", \"kind\": \"scanner\", \"mode\": \"ALL\", \"cards\": [{\"id\": \"O0BB081BFCA75-2-1\", \"path\": \"/evidence/O0BB081BFCA75-2-1.txt\", \"size\": 32}, {\"id\": \"O0BB081BFCA75-2-2\", \"path\": \"/evidence/O0BB081BFCA75-2-2.txt\", \"size\": 33}, {\"id\": \"O0BB081BFCA75-2-3\", \"path\": \"/evidence/O0BB081BFCA75-2-3.txt\", \"size\": 32}, {\"id\": \"O0BB081BFCA75-2-4\", \"path\": \"/evidence/O0BB081BFCA75-2-4.txt\", \"size\": 44}, {\"id\": \"O0BB081BFCA75-2-5\", \"path\": \"/evidence/O0BB081BFCA75-2-5.txt\", \"size\": 44}, {\"id\": \"O0BB081BFCA75-2-6\", \"path\": \"/evidence/O0BB081BFCA75-2-6.txt\", \"size\": 33}], \"tokens\": [\"ZX-0BB081-Q\", \"CTX-BFCA75\"]}",
+      "/evidence/O0BB081BFCA75-2-1.txt": "SAMPLE/0BB081BFCA75/1/CTX-BFCA75",
+      "/evidence/O0BB081BFCA75-2-2.txt": "SAMPLE/0BB081BFCA75/2/ZX-0BB081-Q",
+      "/evidence/O0BB081BFCA75-2-3.txt": "SAMPLE/0BB081BFCA75/3/CTX-BFCA75",
+      "/evidence/O0BB081BFCA75-2-4.txt": "SAMPLE/0BB081BFCA75/4/ZX-0BB081-Q/CTX-BFCA75",
+      "/evidence/O0BB081BFCA75-2-5.txt": "SAMPLE/0BB081BFCA75/5/ZX-0BB081-Q/CTX-BFCA75",
+      "/evidence/O0BB081BFCA75-2-6.txt": "SAMPLE/0BB081BFCA75/6/ZX-0BB081-Q"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "CASE|OFFSET|DŁUGOŚĆ|HEX (małe litery bez spacji).",
+      "/evidence/carrier.hex": "1111111111111111117e7b304242303831427d7e222222222222222222",
+      "/evidence/3-reference.txt": "Nośnik jest syntetycznym strumieniem. Znajdź bajty pomiędzy markerami 7e7b i 7d7e, bez samych markerów. Samodzielnie ustal offset od zera i długość w bajtach. Wybierz zakres na siatce, nie zmieniaj źródła. HEX jest reprezentacją bajtów, nie rzeczywistym plikiem binarnym.",
+      "/evidence/observatory-3.json": "{\"hex\": \"1111111111111111117e7b304242303831427d7e222222222222222222\", \"case\": \"O0BB081BFCA75-3-8\", \"kind\": \"extract\", \"size\": 29, \"endMarker\": \"7d7e\", \"startMarker\": \"7e7b\"}"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "CASE|ID|SHA256|PRESERVE.",
+      "/evidence/4-reference.txt": "Niezależny manifest opisuje zachowaną próbkę. Porównaj SHA-256 wszystkich kopii. Wybierz zgodną do kwarantanny analitycznej, bez usuwania oryginału.",
+      "/evidence/observatory-4.json": "{\"case\": \"O0BB081BFCA75-4-8\", \"kind\": \"integrity\", \"cards\": [{\"id\": \"O0BB081BFCA75-4-1\", \"path\": \"/evidence/O0BB081BFCA75-4-1.copy\"}, {\"id\": \"O0BB081BFCA75-4-2\", \"path\": \"/evidence/O0BB081BFCA75-4-2.copy\"}, {\"id\": \"O0BB081BFCA75-4-3\", \"path\": \"/evidence/O0BB081BFCA75-4-3.copy\"}], \"digest\": \"93ad3f9fb3ffd0a511cea8a40ab50c3a0efa4c5fda0a5bf0e80c702fb86d229f\"}",
+      "/evidence/O0BB081BFCA75-4-1.copy": "PRESERVED/0BB081BFCA75/202",
+      "/evidence/O0BB081BFCA75-4-2.copy": "PRESERVED/0BB081BFCA75/202/DIFF-2",
+      "/evidence/O0BB081BFCA75-4-3.copy": "PRESERVED/0BB081BFCA75/202/DIFF-3"
+    },
+    "answers": [
+      "O0BB081BFCA75-1-8|O0BB081BFCA75-1-3|2|0",
+      "O0BB081BFCA75-2-8|O0BB081BFCA75-2-4,O0BB081BFCA75-2-5|REVIEW_HITS",
+      "O0BB081BFCA75-3-8|11|7|30424230383142",
+      "O0BB081BFCA75-4-8|O0BB081BFCA75-4-1|93ad3f9fb3ffd0a511cea8a40ab50c3a0efa4c5fda0a5bf0e80c702fb86d229f|PRESERVE"
+    ]
+  },
+  "95": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|ID,ID (rosnąco)|OBSERVE.",
+      "/evidence/1-reference.txt": "W fikcyjnym obserwatorium można włączyć dwa kanały. Zlecenie wymaga pomiaru dwóch konkretnych klas efektów. Dobierz odpowiednie sensory; nie uruchamiamy kodu aplikacji ani prawdziwej maszyny wirtualnej.",
+      "/evidence/observatory-1.json": "{\"case\": \"O275D26033A5E-1-8\", \"kind\": \"sensors\", \"cards\": [{\"id\": \"O275D26033A5E-1-1\", \"cost\": 1, \"sensor\": \"FILE\", \"channel\": \"FILE\"}, {\"id\": \"O275D26033A5E-1-2\", \"cost\": 1, \"sensor\": \"NETWORK\", \"channel\": \"NETWORK\"}, {\"id\": \"O275D26033A5E-1-3\", \"cost\": 1, \"sensor\": \"DISPLAY\", \"channel\": \"DISPLAY\"}, {\"id\": \"O275D26033A5E-1-4\", \"cost\": 1, \"sensor\": \"CLOCK\", \"channel\": \"CLOCK\"}, {\"id\": \"O275D26033A5E-1-5\", \"cost\": 1, \"sensor\": \"AUDIO\", \"channel\": \"AUDIO\"}, {\"id\": \"O275D26033A5E-1-6\", \"cost\": 1, \"sensor\": \"PROCESS\", \"channel\": \"PROCESS\"}], \"slots\": 2, \"required\": [\"PROCESS\", \"FILE\"]}"
+    },
+    "review": "Wnioski wyłącznie z obserwacji i zweryfikowanego materiału modelowego. Raporty: O275D26033A5E-1-8|O275D26033A5E-1-1,O275D26033A5E-1-6|OBSERVE → O275D26033A5E-2-8|O275D26033A5E-2-4|O275D26033A5E-2-6|DELIVERED|6 → O275D26033A5E-3-8|O275D26033A5E-3-6|CHANGED|LOCAL_PERSISTS → O275D26033A5E-4-8|O275D26033A5E-4-1,O275D26033A5E-4-5,O275D26033A5E-4-6|MODEL_ONLY",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|ID_ZAPISU|ID_WYNIKU|DELIVERED lub BLOCKED|RÓŻNICA_CZASU.",
+      "/evidence/2-reference.txt": "Odtwórz taśmę zdarzeń do końca. Zapis znacznika jest lokalny; kolejka żądania nie dowodzi jego dostarczenia. Odczytaj WRITE_MARKER, REQUEST_RESULT i czas pomiędzy nimi.",
+      "/evidence/observatory-2.json": "{\"case\": \"O275D26033A5E-2-8\", \"kind\": \"replay\", \"mode\": \"BASELINE\", \"cards\": [{\"id\": \"O275D26033A5E-2-1\", \"time\": 8, \"event\": \"START\", \"result\": \"LOCAL\", \"channel\": \"PROCESS\"}, {\"id\": \"O275D26033A5E-2-2\", \"time\": 11, \"event\": \"READ_CONFIG\", \"result\": \"LOCAL\", \"channel\": \"FILE\"}, {\"id\": \"O275D26033A5E-2-3\", \"time\": 14, \"event\": \"OPEN_WINDOW\", \"result\": \"LOCAL\", \"channel\": \"DISPLAY\"}, {\"id\": \"O275D26033A5E-2-4\", \"time\": 17, \"event\": \"WRITE_MARKER\", \"result\": \"MARKER-275D26033A5E\", \"channel\": \"FILE\"}, {\"id\": \"O275D26033A5E-2-5\", \"time\": 20, \"event\": \"QUEUE_REQUEST\", \"result\": \"REQ-275D26033A5E\", \"channel\": \"NETWORK\"}, {\"id\": \"O275D26033A5E-2-6\", \"time\": 23, \"event\": \"REQUEST_RESULT\", \"result\": \"DELIVERED\", \"channel\": \"NETWORK\"}, {\"id\": \"O275D26033A5E-2-7\", \"time\": 26, \"event\": \"CLOSE_WINDOW\", \"result\": \"LOCAL\", \"channel\": \"DISPLAY\"}, {\"id\": \"O275D26033A5E-2-8\", \"time\": 29, \"event\": \"STOP\", \"result\": \"LOCAL\", \"channel\": \"PROCESS\"}], \"question\": \"Ustal pierwszy potwierdzony zapis znacznika i wynik żądania.\"}"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "CASE|ID_WYNIKU|UNCHANGED lub CHANGED (względem bazowego wyniku)|LOCAL_PERSISTS.",
+      "/evidence/3-reference.txt": "W próbie kontrolnej kanał sieciowy jest zamknięty. Porównaj lokalny WRITE_MARKER i REQUEST_RESULT. Zapis lokalny pozostaje, wynik żądania może być zablokowany już w przebiegu bazowym. Nie wnioskuj o dostarczeniu bez potwierdzenia.",
+      "/evidence/observatory-3.json": "{\"case\": \"O275D26033A5E-3-8\", \"kind\": \"replay\", \"mode\": \"CONTROL: CHANNEL CLOSED\", \"cards\": [{\"id\": \"O275D26033A5E-3-1\", \"time\": 8, \"event\": \"START\", \"result\": \"LOCAL\", \"channel\": \"PROCESS\"}, {\"id\": \"O275D26033A5E-3-2\", \"time\": 11, \"event\": \"READ_CONFIG\", \"result\": \"LOCAL\", \"channel\": \"FILE\"}, {\"id\": \"O275D26033A5E-3-3\", \"time\": 14, \"event\": \"OPEN_WINDOW\", \"result\": \"LOCAL\", \"channel\": \"DISPLAY\"}, {\"id\": \"O275D26033A5E-3-4\", \"time\": 17, \"event\": \"WRITE_MARKER\", \"result\": \"MARKER-275D26033A5E\", \"channel\": \"FILE\"}, {\"id\": \"O275D26033A5E-3-5\", \"time\": 20, \"event\": \"QUEUE_REQUEST\", \"result\": \"REQ-275D26033A5E\", \"channel\": \"NETWORK\"}, {\"id\": \"O275D26033A5E-3-6\", \"time\": 23, \"event\": \"REQUEST_RESULT\", \"result\": \"BLOCKED\", \"channel\": \"NETWORK\"}, {\"id\": \"O275D26033A5E-3-7\", \"time\": 26, \"event\": \"CLOSE_WINDOW\", \"result\": \"LOCAL\", \"channel\": \"DISPLAY\"}, {\"id\": \"O275D26033A5E-3-8\", \"time\": 29, \"event\": \"STOP\", \"result\": \"LOCAL\", \"channel\": \"PROCESS\"}], \"question\": \"Porównaj zapis znacznika i wynik żądania z przebiegiem bazowym.\"}"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "CASE|ID,ID,ID (rosnąco)|MODEL_ONLY.",
+      "/evidence/4-reference.txt": "Raport obejmuje wyłącznie zaobserwowane skutki w modelu. Nie przypisuj intencji, tożsamości ani skuteczności poza środowiskiem. Wskaż twierdzenia mające zarejestrowaną podstawę.",
+      "/evidence/observatory-4.json": "{\"case\": \"O275D26033A5E-4-8\", \"kind\": \"claims\", \"cards\": [{\"id\": \"O275D26033A5E-4-1\", \"basis\": \"OBSERVATION\", \"claim\": \"Próba kontrolna z zamkniętym kanałem\", \"source\": \"RECORDED\"}, {\"id\": \"O275D26033A5E-4-2\", \"basis\": \"INFERENCE\", \"claim\": \"Tożsamość sprawcy\", \"source\": \"NO_DATA\"}, {\"id\": \"O275D26033A5E-4-3\", \"basis\": \"INFERENCE\", \"claim\": \"Intencja autora\", \"source\": \"NO_DATA\"}, {\"id\": \"O275D26033A5E-4-4\", \"basis\": \"INFERENCE\", \"claim\": \"Skuteczność poza modelem\", \"source\": \"NO_DATA\"}, {\"id\": \"O275D26033A5E-4-5\", \"basis\": \"OBSERVATION\", \"claim\": \"Lokalny zapis znacznika\", \"source\": \"RECORDED\"}, {\"id\": \"O275D26033A5E-4-6\", \"basis\": \"OBSERVATION\", \"claim\": \"Potwierdzony wynik żądania\", \"source\": \"RECORDED\"}]}"
+    },
+    "answers": [
+      "O275D26033A5E-1-8|O275D26033A5E-1-1,O275D26033A5E-1-6|OBSERVE",
+      "O275D26033A5E-2-8|O275D26033A5E-2-4|O275D26033A5E-2-6|DELIVERED|6",
+      "O275D26033A5E-3-8|O275D26033A5E-3-6|CHANGED|LOCAL_PERSISTS",
+      "O275D26033A5E-4-8|O275D26033A5E-4-1,O275D26033A5E-4-5,O275D26033A5E-4-6|MODEL_ONLY"
+    ]
+  },
+  "96": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|ID_OPEN,ID_ACK,ID_DATA|BAJTY.",
+      "/evidence/1-reference.txt": "Odtwórz wskazaną sesję według ID, kierunku i czasu. OPEN od klienta, ACK z archiwum, DATA od klienta. Inne sesje są szumem. Podaj identyfikatory w kolejności chronologicznej i liczbę bajtów danych.",
+      "/evidence/observatory-1.json": "{\"case\": \"O49491ECA83B2-1-8\", \"kind\": \"network\", \"cards\": [{\"id\": \"O49491ECA83B2-1-1\", \"to\": \"PROXY\", \"from\": \"CLIENT-A\", \"time\": 22, \"bytes\": 0, \"phase\": \"UNRELATED\", \"session\": \"OTHER-4\"}, {\"id\": \"O49491ECA83B2-1-2\", \"to\": \"ARCHIVE\", \"from\": \"CLIENT-B\", \"time\": 25, \"bytes\": 98, \"phase\": \"DATA\", \"session\": \"S-49491ECA83B2-2\"}, {\"id\": \"O49491ECA83B2-1-3\", \"to\": \"PROXY\", \"from\": \"CLIENT-C\", \"time\": 28, \"bytes\": 0, \"phase\": \"UNRELATED\", \"session\": \"OTHER-6\"}, {\"id\": \"O49491ECA83B2-1-4\", \"to\": \"ARCHIVE\", \"from\": \"CLIENT-B\", \"time\": 13, \"bytes\": 0, \"phase\": \"OPEN\", \"session\": \"S-49491ECA83B2-2\"}, {\"id\": \"O49491ECA83B2-1-5\", \"to\": \"PROXY\", \"from\": \"CLIENT-B\", \"time\": 16, \"bytes\": 0, \"phase\": \"UNRELATED\", \"session\": \"OTHER-2\"}, {\"id\": \"O49491ECA83B2-1-6\", \"to\": \"CLIENT-B\", \"from\": \"ARCHIVE\", \"time\": 19, \"bytes\": 0, \"phase\": \"ACK\", \"session\": \"S-49491ECA83B2-2\"}], \"nodes\": [\"CLIENT-A\", \"CLIENT-B\", \"CLIENT-C\", \"PROXY\", \"ARCHIVE\"], \"client\": \"CLIENT-B\", \"session\": \"S-49491ECA83B2-2\"}"
+    },
+    "review": "Wnioski wyłącznie z obserwacji i zweryfikowanego materiału modelowego. Raporty: O49491ECA83B2-1-8|O49491ECA83B2-1-4,O49491ECA83B2-1-6,O49491ECA83B2-1-2|98 → O49491ECA83B2-2-8|O49491ECA83B2-2-4,O49491ECA83B2-2-6|THRESHOLD_EXCEEDED → O49491ECA83B2-3-8|O49491ECA83B2-3-3|ATTEMPT_ONLY → O49491ECA83B2-4-8|O49491ECA83B2-4-4,O49491ECA83B2-4-5,O49491ECA83B2-4-6|REFER",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|ID,ID (rosnąco)|THRESHOLD_EXCEEDED.",
+      "/evidence/2-reference.txt": "W modelu okno jest anomalne tylko gdy liczba bajtów przekracza próg z odprawy. Ustaw próg na wykresie, sprawdź różne wartości i wskaż dwa przekroczenia. Przekroczenie nie dowodzi złośliwości.",
+      "/evidence/observatory-2.json": "{\"case\": \"O49491ECA83B2-2-8\", \"kind\": \"traffic\", \"cards\": [{\"id\": \"O49491ECA83B2-2-1\", \"bytes\": 83, \"source\": \"SENSOR-49491ECA83B2\", \"window\": 1}, {\"id\": \"O49491ECA83B2-2-2\", \"bytes\": 82, \"source\": \"SENSOR-49491ECA83B2\", \"window\": 2}, {\"id\": \"O49491ECA83B2-2-3\", \"bytes\": 81, \"source\": \"SENSOR-49491ECA83B2\", \"window\": 3}, {\"id\": \"O49491ECA83B2-2-4\", \"bytes\": 125, \"source\": \"SENSOR-49491ECA83B2\", \"window\": 4}, {\"id\": \"O49491ECA83B2-2-5\", \"bytes\": 79, \"source\": \"SENSOR-49491ECA83B2\", \"window\": 5}, {\"id\": \"O49491ECA83B2-2-6\", \"bytes\": 127, \"source\": \"SENSOR-49491ECA83B2\", \"window\": 6}], \"threshold\": 90}"
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "CASE|ID_POTWIERDZENIA|CONFIRMED lub ATTEMPT_ONLY.",
+      "/evidence/3-reference.txt": "Rozstrzygnięcie wymaga podpisanego potwierdzenia RECEIVER dla właściwego TRACE. FORWARDED oznacza przekazanie, nie zapis. Niepodpisane komentarze i obca sprawa nie są dowodem. COMMITTED potwierdza zapis w modelu, REJECTED tylko próbę.",
+      "/evidence/observatory-3.json": "{\"case\": \"O49491ECA83B2-3-8\", \"kind\": \"corroborate\", \"cards\": [{\"id\": \"O49491ECA83B2-3-1\", \"trace\": \"TRACE-49491ECA83B2\", \"result\": \"ATTEMPT\", \"signed\": true, \"source\": \"SENSOR\"}, {\"id\": \"O49491ECA83B2-3-2\", \"trace\": \"TRACE-49491ECA83B2\", \"result\": \"FORWARDED\", \"signed\": true, \"source\": \"GATEWAY\"}, {\"id\": \"O49491ECA83B2-3-3\", \"trace\": \"TRACE-49491ECA83B2\", \"result\": \"REJECTED\", \"signed\": true, \"source\": \"RECEIVER\"}, {\"id\": \"O49491ECA83B2-3-4\", \"trace\": \"TRACE-49491ECA83B2\", \"result\": \"COMMITTED\", \"signed\": false, \"source\": \"COMMENT\"}, {\"id\": \"O49491ECA83B2-3-5\", \"trace\": \"OTHER\", \"result\": \"COMMITTED\", \"signed\": true, \"source\": \"OTHER_CASE\"}, {\"id\": \"O49491ECA83B2-3-6\", \"trace\": \"TRACE-49491ECA83B2\", \"result\": \"UNKNOWN\", \"signed\": false, \"source\": \"CACHE\"}], \"trace\": \"TRACE-49491ECA83B2\"}"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "CASE|ID,ID,ID w kolejności działań|REFER.",
+      "/evidence/4-reference.txt": "Zlecenie pozwala zabezpieczyć materiał, udokumentować jego źródła i przekazać sprawę uprawnionemu zespołowi. Ułóż plan w kolejności zależności. Nie kasuj dowodów, nie przypisuj winy i nie rozszerzaj mandatu.",
+      "/evidence/observatory-4.json": "{\"case\": \"O49491ECA83B2-4-8\", \"kind\": \"investigate\", \"cards\": [{\"id\": \"O49491ECA83B2-4-1\", \"name\": \"Usuń oryginał\", \"action\": \"DELETE\", \"requires\": \"NONE\"}, {\"id\": \"O49491ECA83B2-4-2\", \"name\": \"Przypisz winę osobie\", \"action\": \"ACCUSE\", \"requires\": \"NONE\"}, {\"id\": \"O49491ECA83B2-4-3\", \"name\": \"Rozszerz zakres bez zgody\", \"action\": \"OUT_OF_SCOPE\", \"requires\": \"NONE\"}, {\"id\": \"O49491ECA83B2-4-4\", \"name\": \"Zachowaj materiał\", \"action\": \"PRESERVE\", \"requires\": \"NONE\"}, {\"id\": \"O49491ECA83B2-4-5\", \"name\": \"Udokumentuj źródła\", \"action\": \"DOCUMENT\", \"requires\": \"PRESERVE\"}, {\"id\": \"O49491ECA83B2-4-6\", \"name\": \"Zgłoś do uprawnionego zespołu\", \"action\": \"REFER\", \"requires\": \"DOCUMENT\"}]}"
+    },
+    "answers": [
+      "O49491ECA83B2-1-8|O49491ECA83B2-1-4,O49491ECA83B2-1-6,O49491ECA83B2-1-2|98",
+      "O49491ECA83B2-2-8|O49491ECA83B2-2-4,O49491ECA83B2-2-6|THRESHOLD_EXCEEDED",
+      "O49491ECA83B2-3-8|O49491ECA83B2-3-3|ATTEMPT_ONLY",
+      "O49491ECA83B2-4-8|O49491ECA83B2-4-4,O49491ECA83B2-4-5,O49491ECA83B2-4-6|REFER"
+    ]
   }
 }
