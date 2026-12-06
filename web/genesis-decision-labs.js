@@ -8,7 +8,7 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.te
 const button=(text,action)=>{const b=el('button',text);b.type='button';b.addEventListener('click',action);return b};
 const bytes=s=>s.match(/../g).map(v=>parseInt(v,16)),hex=arr=>arr.map(x=>x.toString(16).padStart(2,'0')).join(' ');
 const coverage=c=>['Rozruch','Dziennik','Alokacja'].filter((_,i)=>c&(1<<i)).join(' + ');
-function render(mission,stage,files,root){
+function render(mission,stage,files,root,before=null){
  const l=labs[mission];if(!l||!files||stage>=4)return;
  const path='/evidence/decision-'+(stage+1)+'.json';
  if(!files[path])return;
@@ -71,8 +71,8 @@ function render(mission,stage,files,root){
  }
  default:throw Error('Nieobsługiwane stanowisko');
  }
- const actions=el('div',null,'decision-actions');actions.append(button('Odczytaj dane w konsoli',()=>shell('cat '+path)),button('Wyczyść próbę',()=>{const next=board.nextSibling;board.remove();render(mission,stage,files,{append:n=>root.insertBefore(n,next)});}));board.append(actions);
- root.append(board);
+ const actions=el('div',null,'decision-actions');actions.append(button('Odczytaj dane w konsoli',()=>shell('cat '+path)),button('Wyczyść próbę',()=>{const next=board.nextSibling;board.remove();render(mission,stage,files,root,next);}));board.append(actions);
+ root.insertBefore(board,before);
 }
 window.GenesisDecisionLabs=Object.freeze({labs,render,questions:Object.fromEntries(Object.entries(labs).map(([m,l])=>[m,l.phases.map((p,i)=>p+'. Złóż raport zgodny z odprawą etapu '+(i+1)+'.')]))});
 })();

@@ -78,7 +78,7 @@ console.log('PASS: R16 JS syntax, wiring, tester UI, OP005/006 SIEM/forensics an
 const requirements = JSON.parse(file('scripts/fixtures/foundation-stage-map.json'));
 const nice = JSON.parse(file('web/genesis-nice-official.json'));
 const ecsf = JSON.parse(file('web/genesis-ecsf-official.json'));
-for (const mission of Array.from({length:87},(_,i)=>i+1)) {
+for (const mission of Array.from({length:90},(_,i)=>i+1)) {
   const rows = requirements.filter(row => row.mission === mission);
   const kinds = new Set();
   for (const row of rows) {
@@ -89,7 +89,7 @@ for (const mission of Array.from({length:87},(_,i)=>i+1)) {
       kinds.add(element.element_type);
       // NICE 2.2.0 includes standalone statements. Role coverage uses only published relationships.
       const links = nice.relationships.filter(rel => rel.dest_element_identifier === row.element_id);
-      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783','S0794','T1949'].includes(row.element_id)) assert.equal(links.length, 0);
+      if (['K1195','S0528','S0375','K0968','K0971','K1015','K0159','S0208','K1000','S0523','T1954','T1924','T1846','K0176','T1676','T1669','K0998','S0221','S0768','S0783','S0794','T1949','S0749','K0993'].includes(row.element_id)) assert.equal(links.length, 0);
       else assert.ok(links.some(rel => rel.source_element_identifier.includes('-WRL-') || rel.source_element_identifier.startsWith('NF-COM-')));
     } else {
       const [type, statement] = row.element_id.split(':');
@@ -99,7 +99,7 @@ for (const mission of Array.from({length:87},(_,i)=>i+1)) {
   }
   assert.deepEqual(kinds, new Set(['task','knowledge','skill','ecsf']));
 }
-console.log('PASS: OP001–OP087 catalog identifiers, work roles, T/K/S and ECSF coverage.');
+console.log('PASS: OP001–OP090 catalog identifiers, work roles, T/K/S and ECSF coverage.');
 
 const curriculum=JSON.parse(file('web/genesis-cyber-curriculum.json'));
 assert.equal(curriculum.missions.length,600);
@@ -224,3 +224,32 @@ const kit=labCases[87],kitRows=kit.stage2['/evidence/2-records.txt'].split('\n')
 for(const row of kitRows){const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(kit.stage2[row[1]]))).toString('hex');if(digest!==row[3])bad.push(row[0],digest);}
 assert.equal(bad.join('|'),kit.answers[1]);
 console.log('PASS: OP085–087 graph tracing, header reading, toolkit scheduling and stage isolation.');
+
+runInNewContext(file('web/genesis-decision-labs.js'),labVM);
+assert.equal(Object.keys(labVM.window.GenesisDecisionLabs.labs).length,3);
+for(const m of [88,89,90]){
+ const fixture=labCases[m];
+ assert.equal(fixture.answers.length,4);
+ assert.equal(new Set(requirements.filter(r=>r.mission===m).map(r=>r.stage)).size,4);
+ const seen=new Set();
+ for(let stage=1;stage<=4;stage++){
+  const files=fixture[stage===1?'files':'stage'+stage];
+  const board=JSON.parse(files['/evidence/decision-'+stage+'.json']);
+  assert.ok(board.kind);assert.ok(!seen.has(board.kind)||m===90&&board.kind==='schedule');seen.add(board.kind);
+  assert.ok(!JSON.stringify(files).includes(fixture.answers[stage-1]),'Full answer leaked');
+  assert.ok(files['/evidence/brief-'+stage+'.txt']);
+  if(board.kind==='hash'){
+   const matches=[];
+   for(const c of board.cards){
+    const raw=await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(files[c.path]));
+    const digest=Buffer.from(raw).toString('hex');
+    if(digest===board.digest)matches.push(c.id);
+   }
+   assert.deepEqual(matches,[fixture.answers[stage-1].split('|')[0]]);
+  }
+ }
+}
+const accord=labCases[90];const original=JSON.parse(accord.files['/evidence/decision-1.json']);const revised=JSON.parse(accord.stage2['/evidence/decision-2.json']);
+const originalStarts=accord.answers[0].split('|').slice(1,4).map(Number);
+assert.ok(originalStarts.some((s,i)=>s<revised.cards[i].earliest||s+revised.cards[i].duration>revised.cards[i].deadline));
+console.log('PASS: OP088–090 decision stage isolation, actual hashes, distinct mechanics, revised mandate.');

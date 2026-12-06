@@ -1,0 +1,5 @@
+# OP088–090 — Quality Gate: distinct decision laboratories
+
+**Mechanics:** bounded budget portfolio (256 candidate subsets), byte/bit microscope, little-endian extent simulation; competing falsifiable models, parity recovery and blind hash verification; exclusive resource scheduling, revised mandate and minimal disclosure.
+
+No command returns the finished report. Boards let learners test their own hypotheses and read raw evidence. Each stage is server validated. All data are synthetic. 30 min is a target, not a measured result. The lab design competencies K0853 and K0854 are deferred because processing a forensic image is not designing a forensic lab. T1671 is deferred because the task does not perform exfiltration. ECSF 185 remains planned elsewhere. S0749 and K0993 are official standalone statements with no fabricated work-role links. 48 cases independently solved, 96 payload digests checked (32 expected matches). No actual OS or disk image, only teaching byte arrays and text payloads.
