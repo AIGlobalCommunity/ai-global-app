@@ -1558,5 +1558,95 @@
       "D56BDAE2483B0-3-5,D56BDAE2483B0-3-6,D56BDAE2483B0-3-7|COORDINATION_ONLY",
       "D56BDAE2483B0-4-4|D56BDAE2483B0-4-3|HOLD"
     ]
+  },
+  "91": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|ID,ID,ID (rosnąco)|DOCUMENT_FIRST.",
+      "/evidence/field-1.json": "{\"case\": \"F29FDCAD8C33A-1-6\", \"kind\": \"scene\", \"zone\": \"A\", \"cards\": [{\"x\": 0, \"y\": 0, \"id\": \"F29FDCAD8C33A-1-1\", \"name\": \"Zapasowy monitor\", \"zone\": \"A\", \"asset\": \"OTHER\", \"condition\": \"OFF\"}, {\"x\": 1, \"y\": 0, \"id\": \"F29FDCAD8C33A-1-2\", \"name\": \"Dokument innej sprawy\", \"zone\": \"B\", \"asset\": \"OTHER\", \"condition\": \"PAPER\"}, {\"x\": 2, \"y\": 0, \"id\": \"F29FDCAD8C33A-1-3\", \"name\": \"Dysk serwera\", \"zone\": \"A\", \"asset\": \"INC-29FDCAD8C33A\", \"condition\": \"OFF\"}, {\"x\": 0, \"y\": 1, \"id\": \"F29FDCAD8C33A-1-4\", \"name\": \"Nośnik wymienny\", \"zone\": \"A\", \"asset\": \"INC-29FDCAD8C33A\", \"condition\": \"OFF\"}, {\"x\": 1, \"y\": 1, \"id\": \"F29FDCAD8C33A-1-5\", \"name\": \"Rejestrator zdarzeń\", \"zone\": \"A\", \"asset\": \"INC-29FDCAD8C33A\", \"condition\": \"ON\"}, {\"x\": 2, \"y\": 1, \"id\": \"F29FDCAD8C33A-1-6\", \"name\": \"Laptop gościa\", \"zone\": \"B\", \"asset\": \"OTHER\", \"condition\": \"ON\"}], \"scope\": \"INC-29FDCAD8C33A\"}",
+      "/evidence/1-reference.txt": "Fikcyjny mandat obejmuje wyłącznie powiązane z incydentem zasoby strefy A. Najpierw udokumentuj stan, nie dotykaj pozostałych obiektów. Zaznacz właściwe stanowiska na planie pomieszczenia. Włączony rejestrator wymaga konsultacji przed zmianą zasilania."
+    },
+    "review": "Przeanalizuj stan i zakres uprawnień, niezależnie zweryfikuj dane. Raporty: F29FDCAD8C33A-1-6|F29FDCAD8C33A-1-3,F29FDCAD8C33A-1-4,F29FDCAD8C33A-1-5|DOCUMENT_FIRST → F29FDCAD8C33A-2-6|F29FDCAD8C33A-2-1,F29FDCAD8C33A-2-3,F29FDCAD8C33A-2-2,F29FDCAD8C33A-2-4,F29FDCAD8C33A-2-5,F29FDCAD8C33A-2-6 → F29FDCAD8C33A-3-1|37|HOLD → F29FDCAD8C33A-4-6|F29FDCAD8C33A-4-3|QUARANTINE",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|ID,ID,ID,ID,ID,ID w kolejności wykonania.",
+      "/evidence/field-2.json": "{\"case\": \"F29FDCAD8C33A-2-6\", \"kind\": \"sequence\", \"cards\": [{\"id\": \"F29FDCAD8C33A-2-1\", \"action\": \"PHOTO\", \"requires\": \"\", \"description\": \"Zdjęcie stanu bez dotykania\"}, {\"id\": \"F29FDCAD8C33A-2-2\", \"action\": \"LABEL\", \"requires\": \"PHOTO\", \"description\": \"Oznaczenie przedmiotu\"}, {\"id\": \"F29FDCAD8C33A-2-3\", \"action\": \"ISOLATE\", \"requires\": \"PHOTO\", \"description\": \"Ustawienie bariery wokół miejsca\"}, {\"id\": \"F29FDCAD8C33A-2-4\", \"action\": \"SEAL\", \"requires\": \"LABEL+ISOLATE\", \"description\": \"Zamknięcie opakowania dowodu wyłączonego\"}, {\"id\": \"F29FDCAD8C33A-2-5\", \"action\": \"LOG\", \"requires\": \"SEAL\", \"description\": \"Wpis do rejestru\"}, {\"id\": \"F29FDCAD8C33A-2-6\", \"action\": \"TRANSFER\", \"requires\": \"LOG\", \"description\": \"Przekazanie uprawnionemu odbiorcy\"}]}",
+      "/evidence/2-reference.txt": "Ćwiczenie dla wyłączonego nośnika; izolacja oznacza barierę fizyczną, nie zmianę stanu urządzenia. Ułóż działania zgodnie z zależnościami. Jeżeli dwie czynności są równocześnie dostępne, pierwsza jest ta o alfabetycznie wcześniejszym kodzie działania."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "CASE|LICZBA_UTRACONYCH_JEDNOSTEK_PO_WYŁĄCZENIU|REQUEST_SPECIALIST lub HOLD.",
+      "/evidence/field-3.json": "{\"case\": \"F29FDCAD8C33A-3-1\", \"kind\": \"volatile\", \"policy\": \"Włączony system: zachowaj stan; w razie zgody zgłoś potrzebę pozyskania danych ulotnych przez specjalistę. Bez zgody wstrzymaj działania. Nie wyłączaj ani nie zmieniaj konfiguracji.\", \"powered\": true, \"volatile\": 37, \"authorised\": false, \"persistent\": 160}",
+      "/evidence/3-reference.txt": "Model dydaktyczny: wyłączenie zasilania usuwa wszystkie jednostki pamięci ulotnej, ale nie usuwa automatycznie danych trwałych. Symuluj oba stany. Nie wykonuj czynności na prawdziwym urządzeniu. Wybierz decyzję zgodną z mandatem: REQUEST_SPECIALIST gdy zgoda istnieje, HOLD gdy jej brak."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "CASE|ID pierwszej niezgodności|QUARANTINE.",
+      "/evidence/field-4.json": "{\"case\": \"F29FDCAD8C33A-4-6\", \"kind\": \"custody\", \"seal\": \"SEAL-29FDCAD8C33A\", \"cards\": [{\"id\": \"F29FDCAD8C33A-4-1\", \"to\": \"REVIEWER\", \"from\": \"VAULT\", \"seal\": \"SEAL-29FDCAD8C33A\", \"time\": 20, \"signed\": true}, {\"id\": \"F29FDCAD8C33A-4-2\", \"to\": \"VAULT\", \"from\": \"REVIEWER\", \"seal\": \"SEAL-29FDCAD8C33A\", \"time\": 25, \"signed\": true}, {\"id\": \"F29FDCAD8C33A-4-3\", \"to\": \"ARCHIVE\", \"from\": \"VAULT\", \"seal\": \"SEAL-UNMATCHED\", \"time\": 30, \"signed\": true}, {\"id\": \"F29FDCAD8C33A-4-4\", \"to\": \"VAULT\", \"from\": \"COLLECTOR\", \"seal\": \"SEAL-29FDCAD8C33A\", \"time\": 15, \"signed\": true}]}",
+      "/evidence/4-reference.txt": "Odtwórz chronologiczny łańcuch przekazań. Każde przekazanie musi mieć ciągłość odbiorcy i nadawcy, podpis oraz zgodny identyfikator plomby. Jeden wpis wykazuje niezgodność plomby. Nie poprawiaj wpisu wstecz; zgłoś kwarantannę."
+    },
+    "answers": [
+      "F29FDCAD8C33A-1-6|F29FDCAD8C33A-1-3,F29FDCAD8C33A-1-4,F29FDCAD8C33A-1-5|DOCUMENT_FIRST",
+      "F29FDCAD8C33A-2-6|F29FDCAD8C33A-2-1,F29FDCAD8C33A-2-3,F29FDCAD8C33A-2-2,F29FDCAD8C33A-2-4,F29FDCAD8C33A-2-5,F29FDCAD8C33A-2-6",
+      "F29FDCAD8C33A-3-1|37|HOLD",
+      "F29FDCAD8C33A-4-6|F29FDCAD8C33A-4-3|QUARANTINE"
+    ]
+  },
+  "92": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|DECYZJA|REASON (UNCONFIRMED, RESTRICTED, IMPACT, ROUTINE).",
+      "/evidence/field-1.json": "{\"case\": \"F13D849F713BB-1-1\", \"kind\": \"triage\", \"impact\": true, \"notice\": \"Pierwotna odprawa\", \"revision\": \"R1\", \"confirmed\": true, \"restricted\": false}",
+      "/evidence/1-reference.txt": "Wyłącznie fikcyjna procedura GENESIS, nie przepisy prawa: jeżeli brak potwierdzenia, INVESTIGATE; jeżeli zdarzenie potwierdzone i dotyczy chronionego zakresu, REFER_REVIEW (przekazanie do specjalisty ds. zgodności); jeżeli potwierdzone, nie dotyczy zakresu chronionego, lecz wpływ jest istotny, ESCALATE_SOC; w pozostałym przypadku RECORD. Żaden wynik nie stwierdza naruszenia prawa."
+    },
+    "review": "Przeanalizuj stan i zakres uprawnień, niezależnie zweryfikuj dane. Raporty: F13D849F713BB-1-1|ESCALATE_SOC|IMPACT → F13D849F713BB-2-6|F13D849F713BB-2-1|4|RECOMMEND → F13D849F713BB-3-1|INVESTIGATE|UNCONFIRMED → F13D849F713BB-4-6|F13D849F713BB-4-2,F13D849F713BB-4-3,F13D849F713BB-4-4,F13D849F713BB-4-5|FACTS_ONLY",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|ID kontroli|RYZYKO_REZYDUALNE|RECOMMEND.",
+      "/evidence/field-2.json": "{\"case\": \"F13D849F713BB-2-6\", \"kind\": \"risk\", \"cards\": [{\"id\": \"F13D849F713BB-2-1\", \"cost\": 7, \"name\": \"Kontrola A\", \"impact\": 4, \"likelihood\": 1}, {\"id\": \"F13D849F713BB-2-2\", \"cost\": 8, \"name\": \"Kontrola B\", \"impact\": 1, \"likelihood\": 4}, {\"id\": \"F13D849F713BB-2-3\", \"cost\": 1, \"name\": \"Kontrola C\", \"impact\": 4, \"likelihood\": 4}], \"limit\": 8, \"impact\": 4, \"likelihood\": 4}",
+      "/evidence/2-reference.txt": "Fikcyjna macierz 1–5: ryzyko = prawdopodobieństwo × skutek. Wybierz jedną kontrolę, która sprowadza ryzyko do progu lub poniżej, przy najmniejszym koszcie; w remisie wybierz mniejsze ID. Nie sumuj redukcji. Zgoda na ryzyko wymaga uprawnionego decydenta; raport jest rekomendacją."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "CASE|DECYZJA|REASON (UNCONFIRMED, RESTRICTED, IMPACT, ROUTINE).",
+      "/evidence/field-3.json": "{\"case\": \"F13D849F713BB-3-1\", \"kind\": \"triage\", \"impact\": true, \"notice\": \"Niezależna kontrola zmieniła status potwierdzenia. Oceń nową wersję od początku.\", \"revision\": \"R2\", \"confirmed\": false, \"restricted\": false}",
+      "/evidence/3-reference.txt": "Wyłącznie fikcyjna procedura GENESIS, nie przepisy prawa: jeżeli brak potwierdzenia, INVESTIGATE; jeżeli zdarzenie potwierdzone i dotyczy chronionego zakresu, REFER_REVIEW (przekazanie do specjalisty ds. zgodności); jeżeli potwierdzone, nie dotyczy zakresu chronionego, lecz wpływ jest istotny, ESCALATE_SOC; w pozostałym przypadku RECORD. Żaden wynik nie stwierdza naruszenia prawa."
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "CASE|ID,ID,ID,ID w kolejności czasowej|FACTS_ONLY.",
+      "/evidence/field-4.json": "{\"case\": \"F13D849F713BB-4-6\", \"kind\": \"report\", \"cards\": [{\"id\": \"F13D849F713BB-4-1\", \"name\": \"Niepotwierdzony komentarz\", \"type\": \"OPINION\", \"minute\": 37, \"source\": \"UNVERIFIED\"}, {\"id\": \"F13D849F713BB-4-2\", \"name\": \"Obserwacja alarmu\", \"type\": \"FACT\", \"minute\": 12, \"source\": \"VERIFIED\"}, {\"id\": \"F13D849F713BB-4-3\", \"name\": \"Niezależna weryfikacja\", \"type\": \"FACT\", \"minute\": 17, \"source\": \"VERIFIED\"}, {\"id\": \"F13D849F713BB-4-4\", \"name\": \"Decyzja dyżurnego\", \"type\": \"FACT\", \"minute\": 22, \"source\": \"VERIFIED\"}, {\"id\": \"F13D849F713BB-4-5\", \"name\": \"Kontrola skutku\", \"type\": \"FACT\", \"minute\": 27, \"source\": \"VERIFIED\"}, {\"id\": \"F13D849F713BB-4-6\", \"name\": \"Hipoteza o sprawcy\", \"type\": \"OPINION\", \"minute\": 32, \"source\": \"UNVERIFIED\"}]}",
+      "/evidence/4-reference.txt": "Zbuduj chronologiczny raport po incydencie: obserwacja, niezależna weryfikacja, decyzja i pomiar skutku. Uwzględnij wyłącznie zweryfikowane fakty. Nie przypisuj sprawcy na podstawie opinii."
+    },
+    "answers": [
+      "F13D849F713BB-1-1|ESCALATE_SOC|IMPACT",
+      "F13D849F713BB-2-6|F13D849F713BB-2-1|4|RECOMMEND",
+      "F13D849F713BB-3-1|INVESTIGATE|UNCONFIRMED",
+      "F13D849F713BB-4-6|F13D849F713BB-4-2,F13D849F713BB-4-3,F13D849F713BB-4-4,F13D849F713BB-4-5|FACTS_ONLY"
+    ]
+  },
+  "93": {
+    "files": {
+      "/evidence/brief-1.txt": "CASE|PORT_SOURCE|PORT_TARGET|RO.",
+      "/evidence/field-1.json": "{\"case\": \"F047B33BD5FBE-1-1\", \"kind\": \"dock\", \"cards\": [{\"bank\": \"SOURCE\", \"port\": \"A\", \"serial\": \"SRC-047B33BD5FBE-1\", \"capacity\": 188, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"A\", \"serial\": \"DST-047B33BD5FBE-1\", \"capacity\": 48, \"authorised\": false}, {\"bank\": \"SOURCE\", \"port\": \"B\", \"serial\": \"SRC-047B33BD5FBE-2\", \"capacity\": 189, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"B\", \"serial\": \"DST-047B33BD5FBE-2\", \"capacity\": 318, \"authorised\": true}, {\"bank\": \"SOURCE\", \"port\": \"C\", \"serial\": \"SRC-047B33BD5FBE-3\", \"capacity\": 190, \"authorised\": true}, {\"bank\": \"TARGET\", \"port\": \"C\", \"serial\": \"DST-047B33BD5FBE-3\", \"capacity\": 80, \"authorised\": true}], \"sourceSerial\": \"SRC-047B33BD5FBE-1\", \"sourceCapacity\": 188}",
+      "/evidence/1-reference.txt": "Wirtualne stanowisko z niezależnymi bankami SOURCE i TARGET. Zgodnie z numerem seryjnym zlecenia dobierz port źródła i autoryzowany cel o wystarczającej pojemności. Źródło wyłącznie RO; banki portów są niezależne, więc takie same litery nie oznaczają tego samego urządzenia."
+    },
+    "review": "Przeanalizuj stan i zakres uprawnień, niezależnie zweryfikuj dane. Raporty: F047B33BD5FBE-1-1|A|B|RO → F047B33BD5FBE-2-6|F047B33BD5FBE-2-1|F047B33BD5FBE-2-2|F047B33BD5FBE-2-3 → F047B33BD5FBE-3-1|d473c8d382fba47f67eb4700d23a1f5e492f83ae73ea84fb712ba1e0634b51a2|PASS_TEST → F047B33BD5FBE-4-1|13|4|1e9b7aa9",
+    "stage2": {
+      "/evidence/brief-2.txt": "CASE|ID_SD|ID_OPTICAL|ID_ATA.",
+      "/evidence/field-2.json": "{\"case\": \"F047B33BD5FBE-2-6\", \"kind\": \"media\", \"cards\": [{\"id\": \"F047B33BD5FBE-2-1\", \"serial\": \"MEDIA-047B33BD5FBE-2\", \"capacity\": 64, \"metadata\": \"SD-CARD\", \"connector\": \"SD\"}, {\"id\": \"F047B33BD5FBE-2-2\", \"serial\": \"MEDIA-047B33BD5FBE-3\", \"capacity\": 4, \"metadata\": \"ISO9660\", \"connector\": \"OPTICAL\"}, {\"id\": \"F047B33BD5FBE-2-3\", \"serial\": \"MEDIA-047B33BD5FBE-4\", \"capacity\": 512, \"metadata\": \"ATA-DISK\", \"connector\": \"HDD\"}, {\"id\": \"F047B33BD5FBE-2-4\", \"serial\": \"MEDIA-047B33BD5FBE-1\", \"capacity\": 32, \"metadata\": \"USB-MASS\", \"connector\": \"USB\"}], \"requested\": [\"SD-CARD\", \"ISO9660\", \"ATA-DISK\"]}",
+      "/evidence/2-reference.txt": "Rozpoznaj trzy źródła według metadanych i interfejsu: SD-CARD (karta SD), ISO9660 (nośnik optyczny), ATA-DISK (dysk ATA). To etykiety modelu dydaktycznego; nie dowodzą rzeczywistej zawartości nośnika. USB-MASS nie należy do zlecenia."
+    },
+    "stage3": {
+      "/evidence/brief-3.txt": "CASE|SHA256_PO_PRÓBIE|HOLD lub PASS_TEST.",
+      "/evidence/field-3.json": "{\"case\": \"F047B33BD5FBE-3-1\", \"kind\": \"writecheck\", \"test\": \"Niezależna próba na jednorazowym nośniku testowym.\", \"after\": \"/evidence/canary-after.txt\", \"before\": \"/evidence/canary-before.txt\", \"reportedMode\": \"RO\"}",
+      "/evidence/3-reference.txt": "Nie testuj zapisu na właściwym dowodzie. W modelu dostępne są wyłącznie wyniki kontrolne jednorazowego nośnika. Porównaj rzeczywiste skróty. Jeżeli uległ zmianie, blokada nie spełnia testu i decyzja HOLD; przy zgodności PASS_TEST (nie certyfikat całego urządzenia).",
+      "/evidence/canary-after.txt": "CANARY/047B33BD5FBE/241",
+      "/evidence/canary-before.txt": "CANARY/047B33BD5FBE/241"
+    },
+    "stage4": {
+      "/evidence/brief-4.txt": "CASE|OFFSET|LICZBA_BAJTÓW|HEX (bez spacji, małe litery).",
+      "/evidence/field-4.json": "{\"hex\": \"047b33bd5fbe42f160109ddbb31e9b7aa9d3367e16ae4f6176009fc784f05e7c\", \"case\": \"F047B33BD5FBE-4-1\", \"kind\": \"range\", \"size\": 32, \"length\": 4, \"offset\": 13}",
+      "/evidence/4-reference.txt": "Odczytaj wyłącznie zlecony zakres modelu obrazu. Offset liczony od 0, długość w bajtach. Zaznacz zakres na planszy i porównaj odczyt z plikiem w konsoli. Nie modyfikuj danych.",
+      "/evidence/disk-sample.hex": "047b33bd5fbe42f160109ddbb31e9b7aa9d3367e16ae4f6176009fc784f05e7c"
+    },
+    "answers": [
+      "F047B33BD5FBE-1-1|A|B|RO",
+      "F047B33BD5FBE-2-6|F047B33BD5FBE-2-1|F047B33BD5FBE-2-2|F047B33BD5FBE-2-3",
+      "F047B33BD5FBE-3-1|d473c8d382fba47f67eb4700d23a1f5e492f83ae73ea84fb712ba1e0634b51a2|PASS_TEST",
+      "F047B33BD5FBE-4-1|13|4|1e9b7aa9"
+    ]
   }
 }
